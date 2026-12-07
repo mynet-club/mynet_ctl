@@ -17,6 +17,15 @@ strlen/memchr 段错误，或 `node_num[0]` 读空表。
 gnb_es segfault（libc strlen 扫垃圾字符串，n182）；同日 mac 排雷「换四件不重启 +
 忘补签」又翻一次车。规则 R2 早就有，缺的是**执行** —— 于是有了死限和本规程。
 
+**事故锚点（2026-11-28，本机 181 起不来）**：04:52 一批四件落进 `/opt/mynet/bin`，
+mtime 同批（看着合规），内容是**跨代**——`gnb`/`gnb_es` 为 1.6.8（`Build Time [Oct  1
+2026,15:31:26]`），`gnb_ctl` 为 1.6.9（`[Nov 18 2026,12:40:11]`）。四件与 `/usr/local/bin`
+同名散件**逐字节相同**（sha256 比对），即「把 PATH 散件拷进节点 bin」。症状：托盘与
+`mynet service start gnb` 一律被死限拒跑 ⇒ 用户侧「本机启动不起来」，而直接手起 `gnb`
+却能连——正是本规程要拦的那条歧路。处置：`make -f Makefile.Darwin clean` 后一次 make
+四件（16:40:05–06 同批、均 1.6.9）、备份旧件、同批落位、逐件补签，`mynet service restart
+gnb` 放行；散件收进备份，`gnb` 不再留 PATH，仅 `gnb_ctl` 软链到 `/opt/mynet/bin` 供诊断。
+
 ## 2. 机器死限（违者拒跑，不是告警）
 
 判据两段（`CheckGNBSuite`）：
@@ -75,3 +84,10 @@ gnb_es segfault（libc strlen 扫垃圾字符串，n182）；同日 mac 排雷�
 - 规则 SSOT：[`spec/paths.md`](spec/paths.md) R2（同构建配套 / 禁止捡异构建）
 - 死限实现：`mynet_agent/shared/utils/gnb_suite.go`（判据、放行点、注释含事故根因）
 - 相关事故排障：[`troubleshoot-connectivity.md`](troubleshoot-connectivity.md)（`gnb_ctl 读出垃圾` 一行）
+
+**本机（mac）常驻口径（2026-11-28 清理后）**：`/opt/mynet/bin` 只允许「同批四件 +
+至多一个同批回滚集」；同名 `.bak-*`、`backup-*` 混代副本一律不留（它们是「直接手起」和
+「拷错件」的弹药库）。PATH 只保留 `gnb_ctl` → `/opt/mynet/bin/gnb_ctl` 软链供诊断，
+**`gnb` 不进 PATH**——避免再有人绕过 Mynet 直接起。残留全机扫描口径：
+`strings <bin> | grep -m1 "GNB version"` 逐件核对；`grep -rl "GNB version Dev <旧版本>"`
+查遗留（压缩归档与客户机镜像查不到，需单独 tar 列表核）。
