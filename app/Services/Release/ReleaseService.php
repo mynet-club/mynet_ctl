@@ -37,7 +37,10 @@ class ReleaseService
         // ⚠️ 扩展名以**上传件**为准，不是平台默认：OpenWrt 的平台默认 ext=tgz，
         // 但运行包是 **.ipk**（原生安装包）—— 重算会把它写成 tgz（O6「显式 ipk
         // 扩展名」实测踩过）。上传件无扩展名时才回落平台默认。
-        $ext = strtolower((string) $file->getClientOriginalExtension());
+        $origName = strtolower((string) $file->getClientOriginalName());
+        $ext = str_ends_with($origName, '.tar.gz')
+            ? 'tar.gz'
+            : strtolower((string) $file->getClientOriginalExtension());
         if ($ext === '') {
             throw new RuntimeException('上传件缺少扩展名，无法判定产物类型（kind）');
         }
@@ -45,7 +48,7 @@ class ReleaseService
         // filename 不可反解析的假件，download_url 只能落 fallback 假链。
         $kind = $this->domain->artifactKindForExt($ext);
         if ($kind === '') {
-            throw new RuntimeException("未知的产物扩展名 .{$ext}，仅允许 installer（exe/dmg/pkg/ipk）或 archive（tgz/zip/tar.gz）");
+            throw new RuntimeException("未知的产物扩展名 .{$ext}，仅允许 installer（exe/dmg/pkg/ipk）、apk 或 archive（tgz/zip/tar.gz）");
         }
 
         $filename = $this->domain->generateFilename($product, $platform, $arch, $version, $ext);
@@ -71,6 +74,16 @@ class ReleaseService
 
             $releaseId = $this->generateId();
 
+            $channel = isset($data['channel']) && in_array($data['channel'], ['dev', 'beta', 'stable'], true)
+                ? $data['channel']
+                : (($data['is_stable'] ?? true) ? 'stable' : 'beta');
+            $isStable = array_key_exists('is_stable', $data)
+                ? (bool) $data['is_stable']
+                : ($channel === 'stable');
+            $rolloutPercent = isset($data['rollout_percent'])
+                ? max(0, min(100, (int) $data['rollout_percent']))
+                : 100;
+
             $release = Release::create([
                 'release_id' => $releaseId,
                 'product' => $product,
@@ -83,9 +96,18 @@ class ReleaseService
                 'file_path' => $path,
                 'file_size' => $size,
                 'sha256' => $sha256,
+                'signature' => isset($data['signature']) && trim((string) $data['signature']) !== ''
+                    ? trim((string) $data['signature'])
+                    : null,
                 'download_url' => $this->buildDownloadUrl('release', $releaseId, $filename),
                 'changelog' => $data['changelog'] ?? null,
-                'is_stable' => $data['is_stable'] ?? true,
+                'is_stable' => $isStable,
+                'channel' => $channel,
+                'rollout_percent' => $rolloutPercent,
+                'min_version' => isset($data['min_version']) && trim((string) $data['min_version']) !== ''
+                    ? trim((string) $data['min_version'])
+                    : null,
+                'paused' => (bool) ($data['paused'] ?? false),
                 'is_latest' => false,
                 'uploaded_by' => $data['uploaded_by'] ?? null,
                 'status' => 1,

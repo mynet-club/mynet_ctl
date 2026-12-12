@@ -61,6 +61,27 @@ class ManifestController extends Controller
     }
 
     /**
+     * GET /d/{product}/latest.json
+     *
+     * Tauri v2 tauri-plugin-updater 专用静态更新清单端点。
+     * 支持 ?channel=stable|beta|dev（默认 stable）。
+     */
+    public function tauriLatest(Request $request, string $product): JsonResponse
+    {
+        $channel = $request->query('channel');
+        $payload = $this->service->getTauriUpdaterManifest(
+            $product,
+            is_string($channel) ? strtolower(trim($channel)) : null
+        );
+
+        if ($payload === null) {
+            return response()->json(['message' => "No signed Tauri updater release found for product: {$product}"], 404);
+        }
+
+        return response()->json($payload);
+    }
+
+    /**
      * GET /d/conventions.json
      *
      * 统一命名规范：产品/平台/架构矩阵、文件命名模式、uname 映射。

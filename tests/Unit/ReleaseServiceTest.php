@@ -48,10 +48,21 @@ class ReleaseServiceTest extends TestCase
     public function test_upload_persists_kind_installer_for_ipk(): void
     {
         Storage::fake('local');
-        $release = $this->upload('lua', 'openwrt', 'all', 'v1.0.0', 'lua_openwrt_all_v1.0.0.ipk');
+        $release = $this->upload('luci', 'openwrt', 'all', 'v1.0.0', 'luci_openwrt_all_v1.0.0.ipk');
 
         $this->assertSame('installer', $release->kind);
-        $this->assertSame('lua_openwrt_all_v1.0.0.ipk', $release->filename);
+        $this->assertSame('luci_openwrt_all_v1.0.0.ipk', $release->filename);
+    }
+
+    public function test_upload_persists_kind_apk_and_coexists_with_ipk(): void
+    {
+        Storage::fake('local');
+        $ipk = $this->upload('luci', 'openwrt', 'all', 'v1.0.0', 'luci_openwrt_all_v1.0.0.ipk');
+        $apk = $this->upload('luci', 'openwrt', 'all', 'v1.0.0', 'luci_openwrt_all_v1.0.0.apk');
+
+        $this->assertSame('installer', $ipk->kind);
+        $this->assertSame('apk', $apk->kind);
+        $this->assertSame('luci_openwrt_all_v1.0.0.apk', $apk->filename);
     }
 
     public function test_upload_persists_kind_archive_for_tgz(): void
@@ -65,15 +76,15 @@ class ReleaseServiceTest extends TestCase
     public function test_manifest_reads_back_kind_and_real_filename(): void
     {
         Storage::fake('local');
-        $this->upload('lua', 'openwrt', 'all', 'v1.0.0', 'lua_openwrt_all_v1.0.0.ipk');
+        $this->upload('luci', 'openwrt', 'all', 'v1.0.0', 'luci_openwrt_all_v1.0.0.ipk');
 
-        $manifest = $this->manifest->getManifest('lua');
+        $manifest = $this->manifest->getManifest('luci');
         $this->assertNotNull($manifest);
         $artifacts = $manifest['versions']['v1.0.0']['artifacts'];
         $this->assertCount(1, $artifacts);
 
         $a = $artifacts[0];
-        $this->assertSame('lua_openwrt_all_v1.0.0.ipk', $a['file']);
+        $this->assertSame('luci_openwrt_all_v1.0.0.ipk', $a['file']);
         $this->assertSame('ipk', $a['ext']);
         $this->assertSame('installer', $a['kind']);
     }
@@ -81,12 +92,12 @@ class ReleaseServiceTest extends TestCase
     public function test_manifest_url_keeps_real_extension(): void
     {
         Storage::fake('local');
-        $this->upload('lua', 'openwrt', 'all', 'v1.0.0', 'lua_openwrt_all_v1.0.0.ipk');
+        $this->upload('luci', 'openwrt', 'all', 'v1.0.0', 'luci_openwrt_all_v1.0.0.ipk');
 
-        $artifacts = $this->manifest->getManifest('lua')['versions']['v1.0.0']['artifacts'];
+        $artifacts = $this->manifest->getManifest('luci')['versions']['v1.0.0']['artifacts'];
 
         // URL 必须以落库文件名收尾（含 .ipk）——用平台默认 ext 生成会指向不存在的 .tgz
-        $this->assertStringEndsWith('/d/lua/lua_openwrt_all_v1.0.0.ipk', $artifacts[0]['url']);
+        $this->assertStringEndsWith('/d/luci/luci_openwrt_all_v1.0.0.ipk', $artifacts[0]['url']);
     }
 
     // =========================================================================
@@ -177,6 +188,14 @@ class ReleaseServiceTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('无效的产品类型');
         $this->upload('tui', 'linux', 'amd64', 'v1.0.0', 'mynet_linux_amd64_v1.0.0.tgz');
+    }
+
+    public function test_upload_rejects_retired_product_lua(): void
+    {
+        Storage::fake('local');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('无效的产品类型');
+        $this->upload('lua', 'openwrt', 'all', 'v1.0.0', 'lua_openwrt_all_v1.0.0.ipk');
     }
 
     // =========================================================================

@@ -55,8 +55,9 @@ class ManifestServiceTest extends TestCase
     public function test_apps_index_includes_unreleased_products(): void
     {
         $result = $this->service->getAppsIndex();
-        // lua 无 release 但仍在现役 PRODUCTS；client 已退役（C3-08），不得出现在产品面
-        $this->assertArrayHasKey('lua', $result['products']);
+        // luci 无 release 但仍在现役 PRODUCTS；client 与 lua 已退役，不得出现在产品面
+        $this->assertArrayHasKey('luci', $result['products']);
+        $this->assertArrayNotHasKey('lua', $result['products']);
         $this->assertArrayNotHasKey('client', $result['products']);
     }
 

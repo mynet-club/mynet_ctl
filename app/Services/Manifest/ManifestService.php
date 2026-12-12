@@ -277,7 +277,7 @@ class ManifestService
                     ?: (new ReleaseDomainService)->generateFilename($internalProduct, $release->platform, $release->arch, $release->version, $ext);
                 $url = rtrim(config('app.url'), '/')."/d/{$displayName}/{$dlFilename}";
 
-                $artifacts[] = [
+                $artifactEntry = [
                     'os' => $release->platform,
                     'arch' => $archFull,
                     'file' => $release->filename,
@@ -287,6 +287,10 @@ class ManifestService
                     'size' => (int) $release->file_size,
                     'sha256' => $release->sha256,
                 ];
+                if (! empty($release->signature)) {
+                    $artifactEntry['signature'] = $release->signature;
+                }
+                $artifacts[] = $artifactEntry;
 
                 $checksums[$release->filename] = $release->sha256;
 
@@ -301,11 +305,17 @@ class ManifestService
             }
 
             $firstRelease = $versionReleases->first();
-            $channel = $firstRelease->is_stable ? 'stable' : 'beta';
+            $channel = $firstRelease->channel ?: ($firstRelease->is_stable ? 'stable' : 'beta');
+            $rolloutPercent = $firstRelease->rollout_percent !== null ? (int) $firstRelease->rollout_percent : 100;
+            $paused = (bool) $versionReleases->contains(fn ($r) => (bool) ($r->paused ?? false));
+            $minVersion = $firstRelease->min_version ?: null;
 
             $versions[$version] = [
                 'released_at' => $firstRelease->created_at->toIso8601String(),
                 'channel' => $channel,
+                'rollout_percent' => $rolloutPercent,
+                'min_version' => $minVersion,
+                'paused' => $paused,
                 'checksums' => $checksums,
                 'matrix' => array_values($matrixMap),
                 'artifacts' => $artifacts,
@@ -316,18 +326,132 @@ class ManifestService
         // 版本排序：依赖语义化版本（gnb 的 v1.6.0.a 也能 fallback 到字符串排序）
         uksort($versions, fn ($a, $b) => $this->compareVersionDesc($a, $b));
 
+        // 从已排序版本表中按渠道提取各渠道最新非熔断版本
+        $latestByChannel = ['stable' => $latestStableVersion, 'beta' => null, 'dev' => null];
+        foreach ($versions as $ver => $meta) {
+            if (! empty($meta['paused'])) {
+                continue;
+            }
+            $ch = $meta['channel'] ?? 'stable';
+            if (array_key_exists($ch, $latestByChannel) && $latestByChannel[$ch] === null) {
+                $latestByChannel[$ch] = $ver;
+            }
+        }
+
         return [
             'schema_version' => '1.1',
             'project' => $product,             // 对客户端暴露外部名称
             'generated_at' => now()->toIso8601String(),
             'latest' => [
-                'stable' => $latestStableVersion,
-                'beta' => null,
-                'nightly' => null,
+                'stable' => $latestByChannel['stable'],
+                'beta' => $latestByChannel['beta'],
+                'dev' => $latestByChannel['dev'],
+                'nightly' => $latestByChannel['dev'],
             ],
-            'latest_stable' => $latestStableVersion,
+            'latest_stable' => $latestByChannel['stable'],
             'versions' => $versions,
         ];
+    }
+
+    /**
+     * 生成 Tauri v2 tauri-plugin-updater 专用的 latest.json 清单。
+     *
+     * 仅返回未熔断（paused=false）、渠道匹配且携带有效签名的最高版本。
+     *
+     * @param  string       $product  产品名（默认 mynet_desktop）
+     * @param  string|null  $channel  订阅渠道（stable|beta|dev，默认 stable）
+     */
+    public function getTauriUpdaterManifest(string $product = 'mynet_desktop', ?string $channel = null): ?array
+    {
+        $internalProduct = $this->toInternalName($product);
+        $subChannel = in_array($channel, ['stable', 'beta', 'dev'], true) ? $channel : 'stable';
+
+        $releases = Release::where('product', $internalProduct)
+            ->where('status', 1)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        if ($releases->isEmpty()) {
+            return null;
+        }
+
+        $allowedChannels = match ($subChannel) {
+            'dev' => ['stable', 'beta', 'dev'],
+            'beta' => ['stable', 'beta'],
+            default => ['stable'],
+        };
+
+        $versionGroups = $releases->groupBy('version')->all();
+        uksort($versionGroups, fn ($a, $b) => $this->compareVersionDesc($a, $b));
+
+        $domain = new ReleaseDomainService;
+        $baseUrl = rtrim(config('app.url'), '/');
+
+        foreach ($versionGroups as $version => $group) {
+            $first = $group->first();
+            $verChannel = $first->channel ?: ($first->is_stable ? 'stable' : 'beta');
+            if (! in_array($verChannel, $allowedChannels, true)) {
+                continue;
+            }
+            if ($group->contains(fn ($r) => (bool) ($r->paused ?? false))) {
+                continue;
+            }
+
+            $platforms = [];
+            foreach ($group as $release) {
+                if (empty($release->signature)) {
+                    continue;
+                }
+                $target = $this->toTauriTarget($release->platform, $release->arch);
+                if ($target === null) {
+                    continue;
+                }
+                $ext = strtolower(pathinfo($release->filename, PATHINFO_EXTENSION) ?: '');
+                if (isset($platforms[$target]) && ! in_array($ext, ['gz', 'tgz', 'zip', 'exe'], true)) {
+                    continue;
+                }
+                $displayName = $domain->getProductFilenamePrefix($internalProduct);
+                $dlFilename = $release->filename
+                    ?: $domain->generateFilename($internalProduct, $release->platform, $release->arch, $release->version, $ext ?: 'tgz');
+                $platforms[$target] = [
+                    'signature' => $release->signature,
+                    'url' => "{$baseUrl}/d/{$displayName}/{$dlFilename}",
+                ];
+            }
+
+            if ($platforms === []) {
+                continue;
+            }
+
+            return [
+                'version' => ltrim((string) $version, 'v'),
+                'notes' => trim((string) ($first->release_notes ?: "MyNet Desktop {$version}")),
+                'pub_date' => $first->created_at ? $first->created_at->toIso8601String() : now()->toIso8601String(),
+                'platforms' => $platforms,
+            ];
+        }
+
+        return null;
+    }
+
+    private function toTauriTarget(string $platform, string $arch): ?string
+    {
+        $p = strtolower(trim($platform));
+        $a = strtolower(trim($arch));
+        $tauriArch = match ($a) {
+            'arm64', 'aarch64' => 'aarch64',
+            'amd64', 'x86_64', 'x64' => 'x86_64',
+            default => null,
+        };
+        if ($tauriArch === null) {
+            return null;
+        }
+        return match ($p) {
+            'darwin', 'macos' => "darwin-{$tauriArch}",
+            'windows', 'win' => "windows-{$tauriArch}",
+            'linux' => "linux-{$tauriArch}",
+            default => null,
+        };
     }
 
     // -------------------------------------------------------------------------

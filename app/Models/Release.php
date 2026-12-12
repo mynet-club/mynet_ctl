@@ -12,8 +12,9 @@ class Release extends Model
 
     protected $fillable = [
         'release_id', 'product', 'version', 'platform', 'arch', 'variant', 'kind',
-        'filename', 'file_path', 'file_size', 'sha256', 'download_url',
-        'changelog', 'is_stable', 'is_latest', 'download_cnt',
+        'filename', 'file_path', 'file_size', 'sha256', 'signature', 'download_url',
+        'changelog', 'is_stable', 'channel', 'rollout_percent', 'min_version', 'paused',
+        'is_latest', 'download_cnt',
         'uploaded_by', 'status',
     ];
 
@@ -22,6 +23,8 @@ class Release extends Model
         'file_size' => 'integer',
         'download_cnt' => 'integer',
         'is_stable' => 'boolean',
+        'rollout_percent' => 'integer',
+        'paused' => 'boolean',
         'is_latest' => 'boolean',
         'status' => 'boolean',
     ];

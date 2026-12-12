@@ -20,11 +20,13 @@ class ReleaseDomainService
     // 2026-10-13 G4/C3-08 裁决：tui/client/@mynet 插件面整面退役 —— 不再出现在
     // 对外清单/上传白名单；历史 filename 仍可精确下载（见 ALL_PRODUCTS / parseFilename）。
     const PRODUCTS = [
-        'mynet_agent' => ['name' => 'MyNet Agent', 'alias' => null, 'lang' => 'go', 'desc' => '节点侧全套（mynetd + mynet + mynet_gateway）'],
+        'mynet_agent' => ['name' => 'MyNet Agent', 'alias' => null, 'lang' => 'go', 'desc' => '命令行版（mynetd + mynet + gnb，无托盘）'],
+        'mynet_lite' => ['name' => 'MyNet Lite', 'alias' => null, 'lang' => 'go', 'desc' => '轻量 WebUI 版（mynetd 含 WebUI + gnb；PC 附带 mynet_tray）'],
+        'mynet_desktop' => ['name' => 'MyNet Desktop', 'alias' => null, 'lang' => 'rust', 'desc' => '桌面完整版（Tauri 桌面端 + mynetd 含 WebUI + gnb）'],
         'gnb' => ['name' => 'GNB',          'alias' => null,    'lang' => 'c',    'desc' => 'GNB P2P 组网核心'],
         'utc' => ['name' => 'UTC',          'alias' => null,    'lang' => 'c',    'desc' => 'UDP→TCP 隧道转换器'],
-        'proxy' => ['name' => 'MyNet Proxy',  'alias' => null,    'lang' => 'node', 'desc' => 'Mihomo 代理管理器'],
-        'lua' => ['name' => 'MyNet Lua',    'alias' => null,    'lang' => 'lua',  'desc' => 'OpenWrt LuCI 插件（.ipk）'],
+        'proxy' => ['name' => 'MyNet Proxy',  'alias' => null,    'lang' => 'node',  'desc' => 'Mihomo 代理管理器'],
+        'luci' => ['name' => 'MyNet LuCI',   'alias' => null,    'lang' => 'ucode', 'desc' => 'OpenWrt LuCI 插件（JS + ucode，.ipk / .apk）'],
     ];
 
     // 已退役：仅用于历史文件名反解析/别名，不再对外展示、不再接受新上传。
@@ -32,6 +34,7 @@ class ReleaseDomainService
     const RETIRED_PRODUCTS = [
         'tui' => ['name' => 'MyNet TUI',    'alias' => 'mynet', 'lang' => 'go',   'desc' => 'Go 终端客户端（已退役，历史件仍按 filename 下载）'],
         'client' => ['name' => 'MyNet Client', 'alias' => null,    'lang' => 'node', 'desc' => 'Node.js 跨平台客户端（已退役）'],
+        'lua' => ['name' => 'MyNet Lua',    'alias' => null,    'lang' => 'lua',  'desc' => 'OpenWrt LuCI 插件（旧版 Lua .ipk，已退役，历史件仍按 filename 下载）'],
     ];
 
     /** 现役 + 退役：parseFilename / 历史 identity 用全集 */
@@ -65,6 +68,7 @@ class ReleaseDomainService
     // ═══════════════════════════════════════════════════════════════════════
     const ARTIFACT_KINDS = [
         'installer' => ['exe', 'dmg', 'pkg', 'ipk'],
+        'apk' => ['apk'],
         'archive' => ['tgz', 'zip', 'tar.gz'],
     ];
 
@@ -236,7 +240,7 @@ class ReleaseDomainService
         // 扩展名白名单含**原生安装器**（exe/dmg/pkg）：desktop 侧的 Windows 安装器、
         // macOS pkg/dmg 与自更新归档（tgz/zip）是不同 artifact kind，都要能反解析
         // （否则 buildDownloadUrl 落到无前缀 fallback）。
-        if (! preg_match('/^([a-z0-9_]+)_(linux|openwrt-sdk|openwrt|darwin|windows|freebsd|openbsd)_([a-z0-9\-]+)_(v[0-9a-z.\-]+)\.(tgz|zip|tar\.gz|ipk|exe|dmg|pkg)$/i', $filename, $m)) {
+        if (! preg_match('/^([a-z0-9_]+)_(linux|openwrt-sdk|openwrt|darwin|windows|freebsd|openbsd)_([a-z0-9\-]+)_(v[0-9a-z.\-]+)\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)$/i', $filename, $m)) {
             return null;
         }
 

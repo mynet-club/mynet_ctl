@@ -212,6 +212,7 @@ class ReleaseFilenameTest extends TestCase
         foreach (['exe', 'dmg', 'pkg', 'ipk'] as $ext) {
             $this->assertSame('installer', $this->svc->artifactKindForExt($ext), "{$ext} 应为 installer");
         }
+        $this->assertSame('apk', $this->svc->artifactKindForExt('apk'), 'apk 应为独立 kind=apk（与 ipk 共存不撞键）');
         foreach (['tgz', 'zip', 'tar.gz'] as $ext) {
             $this->assertSame('archive', $this->svc->artifactKindForExt($ext), "{$ext} 应为 archive");
         }
@@ -220,7 +221,7 @@ class ReleaseFilenameTest extends TestCase
         $this->assertSame('', $this->svc->artifactKindForExt(''));
     }
 
-    /** parseFilename 必须一并给出 kind（windows 的 zip 归档 vs exe 安装器同名同版本也要分得开）。 */
+    /** parseFilename 必须一并给出 kind（windows 的 zip 归档 vs exe 安装器、openwrt ipk vs apk 都要分得开）。 */
     public function test_parse_filename_returns_kind(): void
     {
         $exe = $this->svc->parseFilename('mynet_agent_windows_amd64_v1.0.0.exe');
@@ -229,35 +230,56 @@ class ReleaseFilenameTest extends TestCase
         $this->assertSame('archive', $zip['kind']);
         $ipk = $this->svc->parseFilename('mynet_agent_openwrt_mipsel_v1.0.0.ipk');
         $this->assertSame('installer', $ipk['kind']);
+        $apk = $this->svc->parseFilename('mynet_agent_openwrt_mipsel_v1.0.0.apk');
+        $this->assertSame('apk', $apk['kind']);
     }
 
     /**
-     * O6 冻结：OpenWrt ipk 的外部文件名（SDK 产出的 `mynet-agent_*.ipk` /
-     * `luci-app-mynet_*.ipk` 不在 ctl 枚举里 → 必须在出包侧改名成本形态）。
-     *    runtime  = mynet_agent_openwrt_<arch>_<ver>.ipk（架构相关）
-     *    LuCI 壳  = lua_openwrt_all_<ver>.ipk（opkg arch=all）
+     * OpenWrt 外部文件名（23.05/24.10 出 .ipk，25.12+ 出 .apk；LuCI 产品已从 lua 演进为 luci）：
+     *    runtime  = mynet_agent_openwrt_<arch>_<ver>.{ipk,apk}
+     *    LuCI 壳  = luci_openwrt_all_<ver>.{ipk,apk}
+     *    历史 lua = 仅保留反解析用于旧文件下载，不再允许上传
      */
-    public function test_openwrt_ipk_frozen_names(): void
+    public function test_openwrt_ipk_and_apk_frozen_names(): void
     {
         $this->assertSame(
             'mynet_agent_openwrt_amd64_v1.0.0.ipk',
             $this->svc->generateFilename('mynet_agent', 'openwrt', 'amd64', 'v1.0.0', 'ipk')
         );
         $this->assertSame(
-            'lua_openwrt_all_v1.0.0.ipk',
-            $this->svc->generateFilename('lua', 'openwrt', 'all', 'v1.0.0', 'ipk')
+            'mynet_agent_openwrt_amd64_v1.0.0.apk',
+            $this->svc->generateFilename('mynet_agent', 'openwrt', 'amd64', 'v1.0.0', 'apk')
+        );
+        $this->assertSame(
+            'luci_openwrt_all_v1.0.0.ipk',
+            $this->svc->generateFilename('luci', 'openwrt', 'all', 'v1.0.0', 'ipk')
+        );
+        $this->assertSame(
+            'luci_openwrt_all_v1.0.0.apk',
+            $this->svc->generateFilename('luci', 'openwrt', 'all', 'v1.0.0', 'apk')
         );
 
-        // 反解析回 product/platform/arch/kind，且组合有效
         $rt = $this->svc->parseFilename('mynet_agent_openwrt_amd64_v1.0.0.ipk');
         $this->assertSame('mynet_agent', $rt['product']);
         $this->assertSame('openwrt', $rt['platform']);
         $this->assertSame('amd64', $rt['arch']);
         $this->assertSame('installer', $rt['kind']);
 
-        $luci = $this->svc->parseFilename('lua_openwrt_all_v1.0.0.ipk');
-        $this->assertSame('lua', $luci['product']);
+        $rtApk = $this->svc->parseFilename('mynet_agent_openwrt_amd64_v1.0.0.apk');
+        $this->assertSame('mynet_agent', $rtApk['product']);
+        $this->assertSame('apk', $rtApk['ext']);
+        $this->assertSame('apk', $rtApk['kind']);
+
+        $luci = $this->svc->parseFilename('luci_openwrt_all_v1.0.0.apk');
+        $this->assertSame('luci', $luci['product']);
         $this->assertSame('all', $luci['arch']);
+        $this->assertSame('apk', $luci['kind']);
+
+        // 退役的 lua 历史件仍可反解析下载，但 validateProduct 必须拒收上传
+        $legacy = $this->svc->parseFilename('lua_openwrt_all_v1.0.0.ipk');
+        $this->assertSame('lua', $legacy['product']);
+        $this->assertFalse($this->svc->validateProduct('lua'));
+        $this->assertTrue($this->svc->validateProduct('luci'));
 
         $this->assertTrue($this->svc->validateCombination('openwrt', 'all'), 'openwrt 需接受 arch=all（LuCI 壳）');
         $this->assertTrue($this->svc->validateArch('all'));
