@@ -65,7 +65,7 @@ class ReleaseController extends Controller
             'variant' => 'nullable|string',
             'changelog' => 'nullable|string',
             'is_stable' => 'nullable|boolean',
-            'signature' => 'nullable|string|max:255',
+            'signature' => 'nullable|string|max:2048',
             'channel' => 'nullable|string|in:dev,beta,stable',
             'rollout_percent' => 'nullable|integer|min:0|max:100',
             'min_version' => 'nullable|string|max:64',
