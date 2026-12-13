@@ -266,7 +266,9 @@ class ManifestService
                     ? "{$release->arch}-{$release->variant}"
                     : $release->arch;
 
-                $ext = pathinfo($release->filename, PATHINFO_EXTENSION) ?: 'tgz';
+                $ext = str_ends_with(strtolower((string) $release->filename), '.tar.gz')
+                    ? 'tar.gz'
+                    : (pathinfo($release->filename, PATHINFO_EXTENSION) ?: 'tgz');
 
                 // 统一使用 /d/ 分发路径
                 // ⚠️ URL 的文件名必须用**落库的 filename**（含真实扩展名）：
@@ -406,7 +408,9 @@ class ManifestService
                 if ($target === null) {
                     continue;
                 }
-                $ext = strtolower(pathinfo($release->filename, PATHINFO_EXTENSION) ?: '');
+                $ext = str_ends_with(strtolower((string) $release->filename), '.tar.gz')
+                    ? 'tar.gz'
+                    : strtolower(pathinfo($release->filename, PATHINFO_EXTENSION) ?: '');
                 if (isset($platforms[$target]) && ! in_array($ext, ['gz', 'tgz', 'zip', 'exe'], true)) {
                     continue;
                 }
