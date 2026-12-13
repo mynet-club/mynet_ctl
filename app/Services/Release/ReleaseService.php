@@ -7,8 +7,11 @@ use App\Models\DownloadLog;
 use App\Models\Release;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ReleaseService
 {
@@ -58,14 +61,26 @@ class ReleaseService
             throw new RuntimeException("生成的文件名无法反解析，拒绝登记: {$filename}");
         }
         if (Release::where('filename', $filename)->exists()) {
-            throw new RuntimeException("filename 已存在（精确身份唯一），拒绝重复登记: {$filename}");
+            throw new ConflictHttpException("filename 已存在（精确身份唯一），拒绝重复登记: {$filename}");
         }
         $path = "releases/{$product}/{$version}/{$filename}";
+
+        $channel = isset($data['channel']) && in_array($data['channel'], ['dev', 'beta', 'stable'], true)
+            ? $data['channel']
+            : (($data['is_stable'] ?? true) ? 'stable' : 'beta');
+        $isStable = array_key_exists('is_stable', $data)
+            ? (bool) $data['is_stable']
+            : ($channel === 'stable');
+
+        // 预发布版本（含连字符，如 -rc.1 / -beta.1 / -dev）严禁污染 stable 渠道
+        if (str_contains($version, '-') && ($channel === 'stable' || $isStable)) {
+            throw new RuntimeException("预发布版本 {$version} 禁止发布到 stable 渠道（请指定 channel=beta|dev 且 is_stable=0）");
+        }
 
         $sha256 = hash_file('sha256', $file->getRealPath());
         $size = $file->getSize();
 
-        DB::transaction(function () use ($data, $file, $filename, $path, $sha256, $size, $product, $version, $platform, $arch, $variant, $kind, &$release) {
+        DB::transaction(function () use ($data, $file, $filename, $path, $sha256, $size, $product, $version, $platform, $arch, $variant, $kind, $channel, $isStable, &$release) {
             Storage::disk('local')->putFileAs(
                 "releases/{$product}/{$version}",
                 $file,
@@ -73,13 +88,6 @@ class ReleaseService
             );
 
             $releaseId = $this->generateId();
-
-            $channel = isset($data['channel']) && in_array($data['channel'], ['dev', 'beta', 'stable'], true)
-                ? $data['channel']
-                : (($data['is_stable'] ?? true) ? 'stable' : 'beta');
-            $isStable = array_key_exists('is_stable', $data)
-                ? (bool) $data['is_stable']
-                : ($channel === 'stable');
             $rolloutPercent = isset($data['rollout_percent'])
                 ? max(0, min(100, (int) $data['rollout_percent']))
                 : 100;
@@ -158,11 +166,13 @@ class ReleaseService
     {
         $release = Release::active()->where('release_id', $releaseId)->firstOrFail();
 
+        $absolutePath = $this->resolveExistingFilePath($release);
+
         Release::where('id', $release->id)->increment('download_cnt');
 
         $this->logDownload('release', $releaseId, $ip, $userAgent);
 
-        return Storage::disk('local')->path($release->file_path);
+        return $absolutePath;
     }
 
     /**
@@ -179,10 +189,32 @@ class ReleaseService
             ->where('filename', $filename)
             ->firstOrFail();
 
+        $absolutePath = $this->resolveExistingFilePath($release);
+
         Release::where('id', $release->id)->increment('download_cnt');
         $this->logDownload('release', $release->release_id, $ip, $userAgent);
 
-        return Storage::disk('local')->path($release->file_path);
+        return $absolutePath;
+    }
+
+    /**
+     * 校验磁盘文件真实存在，防止数据库有记录但文件缺失时抛出未捕获 FileNotFoundException 返回 HTTP 500。
+     */
+    private function resolveExistingFilePath(Release $release): string
+    {
+        $absolutePath = Storage::disk('local')->path($release->file_path);
+        if (! is_file($absolutePath)) {
+            Log::error('Release artifact file missing on storage', [
+                'release_id' => $release->release_id,
+                'product' => $release->product,
+                'version' => $release->version,
+                'filename' => $release->filename,
+                'file_path' => $release->file_path,
+            ]);
+            throw new NotFoundHttpException("Release artifact file missing on storage: {$release->filename}");
+        }
+
+        return $absolutePath;
     }
 
     /**

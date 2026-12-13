@@ -73,12 +73,16 @@ class ReleaseController extends Controller
             'file' => 'required|file|max:102400', // 100MB
         ]);
 
-        $release = $this->service->upload(
-            array_merge($request->except('file'), [
-                'uploaded_by' => $request->attributes->get('api_token')?->token_id,
-            ]),
-            $request->file('file')
-        );
+        try {
+            $release = $this->service->upload(
+                array_merge($request->except('file'), [
+                    'uploaded_by' => $request->attributes->get('api_token')?->token_id,
+                ]),
+                $request->file('file')
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => $release], 201);
     }

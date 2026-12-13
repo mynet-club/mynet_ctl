@@ -78,6 +78,7 @@ trait CreatesCtlTables
             ['release_id' => 1005, 'product' => 'proxy', 'version' => 'v1.0.0', 'platform' => 'linux', 'arch' => 'amd64', 'filename' => 'proxy_linux_amd64_v1.0.0.tgz', 'file_path' => 'releases/proxy_linux_amd64_v1.0.0.tgz', 'file_size' => 768000, 'sha256' => str_repeat('e', 64), 'is_stable' => 1, 'is_latest' => 1],
         ];
 
+        \Illuminate\Support\Facades\Storage::fake('local');
         foreach ($releases as $r) {
             DB::table('releases')->insert(array_merge($r, [
                 'status' => 1,
@@ -86,6 +87,7 @@ trait CreatesCtlTables
                 'created_at' => now(),
                 'updated_at' => now(),
             ]));
+            \Illuminate\Support\Facades\Storage::disk('local')->put($r['file_path'], 'TEST-ARTIFACT-BYTES');
         }
     }
 }

@@ -6,6 +6,8 @@ use App\Domain\Release\Services\ReleaseDomainService;
 use App\Models\Plugin;
 use App\Models\Release;
 use App\Services\Script\ScriptService;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * ManifestService
@@ -229,27 +231,24 @@ class ManifestService
         $releases = Release::where('product', $internalProduct)
             ->where('status', 1)
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->filter(fn (Release $r) => $this->releaseFileExists($r))
+            ->values();
 
         if ($releases->isEmpty()) {
             return null;
         }
 
-        // 找全局最新稳定版（任意 platform/arch 中，同 version 即可）
-        $latestStableVersion = Release::where('product', $internalProduct)
-            ->where('status', 1)
-            ->where('is_stable', 1)
-            ->where('is_latest', 1)
-            ->orderBy('created_at', 'desc')
-            ->value('version');
+        // 找全局最新稳定版（从已验证文件存在的发布记录中提取，避免指向缺失文件的脏版本）
+        $latestStableVersion = $releases
+            ->first(fn (Release $r) => (bool) $r->is_stable && (bool) $r->is_latest)
+            ?->version;
 
         // 仍兼容：如无 is_latest 标记，退回按创建时间取最新稳定版的 version
         if (! $latestStableVersion) {
-            $latestStableVersion = Release::where('product', $internalProduct)
-                ->where('status', 1)
-                ->where('is_stable', 1)
-                ->orderBy('created_at', 'desc')
-                ->value('version');
+            $latestStableVersion = $releases
+                ->first(fn (Release $r) => (bool) $r->is_stable)
+                ?->version;
         }
 
         // 按版本分组
@@ -371,7 +370,9 @@ class ManifestService
         $releases = Release::where('product', $internalProduct)
             ->where('status', 1)
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->filter(fn (Release $r) => $this->releaseFileExists($r))
+            ->values();
 
         if ($releases->isEmpty()) {
             return null;
@@ -459,6 +460,29 @@ class ManifestService
     }
 
     // -------------------------------------------------------------------------
+
+    /**
+     * 检查 release 对应的物理归档文件是否存在于存储盘上。
+     * 防止数据库存在脏记录而文件缺失时，清单继续暴露坏链导致客户端下载 500/404。
+     */
+    private function releaseFileExists(Release $release): bool
+    {
+        if (empty($release->file_path)) {
+            return false;
+        }
+        if (Storage::disk('local')->exists($release->file_path)) {
+            return true;
+        }
+        Log::warning('Manifest skipped release with missing storage file', [
+            'release_id' => $release->release_id,
+            'product' => $release->product,
+            'version' => $release->version,
+            'filename' => $release->filename,
+            'file_path' => $release->file_path,
+        ]);
+
+        return false;
+    }
 
     /** "mynet" 等外部别名 → 内部产品名 */
     private function toInternalName(string $external): string

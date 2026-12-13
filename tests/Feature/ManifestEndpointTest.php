@@ -209,6 +209,64 @@ class ManifestEndpointTest extends TestCase
         $this->get('/d/gnb/gnb_linux_amd64_v1.6.0.zip')->assertNotFound();
     }
 
+    public function test_download_missing_storage_file_returns_404_not_500_and_does_not_increment_counter(): void
+    {
+        // 模拟数据库有记录但磁盘文件缺失（GNB HTTP 500 根因）
+        Storage::disk('local')->delete('releases/gnb_linux_amd64_v1.6.0.tgz');
+
+        $this->get('/d/gnb/gnb_linux_amd64_v1.6.0.tgz')->assertNotFound();
+
+        $cnt = \Illuminate\Support\Facades\DB::table('releases')
+            ->where('filename', 'gnb_linux_amd64_v1.6.0.tgz')
+            ->value('download_cnt');
+        $this->assertSame(0, (int) $cnt, '缺失文件返回 404 时不得污染下载计数');
+    }
+
+    public function test_manifest_excludes_release_whose_storage_file_is_missing(): void
+    {
+        Storage::disk('local')->delete('releases/gnb_linux_amd64_v1.6.0.tgz');
+
+        $response = $this->getJson('/d/gnb/manifest.json')->assertOk();
+        $artifacts = $response->json()['versions']['v1.6.0']['artifacts'];
+        $this->assertCount(1, $artifacts, '缺文件的脏记录应从 manifest 中过滤');
+        $this->assertSame('gnb_linux_arm64_v1.6.0.tgz', $artifacts[0]['file']);
+    }
+
+    public function test_upload_rejects_prerelease_version_on_stable_channel(): void
+    {
+        $service = app(\App\Services\Release\ReleaseService::class);
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('mynet_lite_darwin_arm64_v0.5.0-rc.5.tar.gz', 'FAKE-TAR');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('禁止发布到 stable 渠道');
+
+        $service->upload([
+            'product' => 'mynet_lite',
+            'version' => 'v0.5.0-rc.5',
+            'platform' => 'darwin',
+            'arch' => 'arm64',
+            'channel' => 'stable',
+            'is_stable' => true,
+        ], $file);
+    }
+
+    public function test_upload_rejects_duplicate_filename_with_409_conflict(): void
+    {
+        $service = app(\App\Services\Release\ReleaseService::class);
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('gnb_linux_amd64_v1.6.0.tgz', 'FAKE-TAR');
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\ConflictHttpException::class);
+
+        $service->upload([
+            'product' => 'gnb',
+            'version' => 'v1.6.0',
+            'platform' => 'linux',
+            'arch' => 'amd64',
+            'channel' => 'stable',
+            'is_stable' => true,
+        ], $file);
+    }
+
     // =========================================================================
     // conventions.json
     // =========================================================================
