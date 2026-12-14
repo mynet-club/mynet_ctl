@@ -58,9 +58,14 @@ class ReleaseSigningManifestTest extends TestCase
         Storage::fake('local');
         $svc = app(ReleaseService::class);
 
-        $darwinFile = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.tar.gz', 64, 'application/gzip');
-        $winFile = UploadedFile::fake()->create('mynet_desktop_windows_amd64_v0.5.0.exe', 64, 'application/octet-stream');
-        $pausedFile = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.1.tar.gz', 64, 'application/gzip');
+        $darwinPkg = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.pkg', 64, 'application/octet-stream');
+        $darwinUpdater = UploadedFile::fake()->create('MyNet.app.tar.gz', 64, 'application/gzip');
+        $winExe = UploadedFile::fake()->create('mynet_desktop_windows_amd64_v0.5.0.exe', 64, 'application/octet-stream');
+        $winUpdater = UploadedFile::fake()->create('MyNet_x64-setup.nsis.zip', 64, 'application/zip');
+        $pausedPkg = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.1.pkg', 64, 'application/octet-stream');
+        $pausedUpdater = UploadedFile::fake()->create('MyNet-051.app.tar.gz', 64, 'application/gzip');
+
+        $v1Sig = 'v1:deadbeef:'.base64_encode(str_repeat('A', 64));
 
         $svc->upload([
             'product' => 'mynet_desktop',
@@ -68,18 +73,20 @@ class ReleaseSigningManifestTest extends TestCase
             'platform' => 'darwin',
             'arch' => 'arm64',
             'channel' => 'stable',
-            'signature' => 'minisig-darwin-050',
+            'signature' => $v1Sig,
+            'tauri_updater_signature' => 'minisig-darwin-050',
             'is_stable' => true,
-        ], $darwinFile);
+        ], $darwinPkg, $darwinUpdater);
         $svc->upload([
             'product' => 'mynet_desktop',
             'version' => 'v0.5.0',
             'platform' => 'windows',
             'arch' => 'amd64',
             'channel' => 'stable',
-            'signature' => 'minisig-win-050',
+            'signature' => $v1Sig,
+            'tauri_updater_signature' => 'minisig-win-050',
             'is_stable' => true,
-        ], $winFile);
+        ], $winExe, $winUpdater);
         $svc->upload([
             'product' => 'mynet_desktop',
             'version' => 'v0.5.1',
@@ -87,14 +94,17 @@ class ReleaseSigningManifestTest extends TestCase
             'arch' => 'arm64',
             'channel' => 'stable',
             'paused' => true,
-            'signature' => 'minisig-darwin-051',
+            'signature' => $v1Sig,
+            'tauri_updater_signature' => 'minisig-darwin-051',
             'is_stable' => true,
-        ], $pausedFile);
+        ], $pausedPkg, $pausedUpdater);
 
         $latest = app(ManifestService::class)->getTauriUpdaterManifest('mynet_desktop', 'stable');
         $this->assertNotNull($latest);
         $this->assertSame('0.5.0', $latest['version']);
         $this->assertSame('minisig-darwin-050', $latest['platforms']['darwin-aarch64']['signature']);
+        $this->assertStringEndsWith('_updater.app.tar.gz', $latest['platforms']['darwin-aarch64']['url']);
         $this->assertSame('minisig-win-050', $latest['platforms']['windows-x86_64']['signature']);
+        $this->assertStringEndsWith('_updater.nsis.zip', $latest['platforms']['windows-x86_64']['url']);
     }
 }

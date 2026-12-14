@@ -66,6 +66,8 @@ class ReleaseController extends Controller
             'changelog' => 'nullable|string',
             'is_stable' => 'nullable|boolean',
             'signature' => 'nullable|string|max:2048',
+            'tauri_updater_signature' => 'nullable|string|max:4096',
+            'tauri_updater_file' => 'nullable|file|max:102400',
             'channel' => 'nullable|string|in:dev,beta,stable',
             'rollout_percent' => 'nullable|integer|min:0|max:100',
             'min_version' => 'nullable|string|max:64',
@@ -75,10 +77,11 @@ class ReleaseController extends Controller
 
         try {
             $release = $this->service->upload(
-                array_merge($request->except('file'), [
+                array_merge($request->except(['file', 'tauri_updater_file']), [
                     'uploaded_by' => $request->attributes->get('api_token')?->token_id,
                 ]),
-                $request->file('file')
+                $request->file('file'),
+                $request->file('tauri_updater_file')
             );
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);

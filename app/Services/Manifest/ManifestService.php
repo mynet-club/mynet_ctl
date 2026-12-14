@@ -291,6 +291,11 @@ class ManifestService
                 if (! empty($release->signature)) {
                     $artifactEntry['signature'] = $release->signature;
                 }
+                $artifactEntry['channel'] = $release->channel ?: ($release->is_stable ? 'stable' : 'beta');
+                if ($release->tauri_updater_sha256 && $release->tauri_updater_signature) {
+                    $artifactEntry['updater_sha256'] = $release->tauri_updater_sha256;
+                    $artifactEntry['updater_signature'] = $release->tauri_updater_signature;
+                }
                 $artifacts[] = $artifactEntry;
 
                 $checksums[$release->filename] = $release->sha256;
@@ -391,36 +396,40 @@ class ManifestService
         $baseUrl = rtrim(config('app.url'), '/');
 
         foreach ($versionGroups as $version => $group) {
+            $group = $group->filter(fn (Release $r) => in_array(
+                $r->channel ?: ($r->is_stable ? 'stable' : 'beta'), $allowedChannels, true
+            ));
             $first = $group->first();
-            $verChannel = $first->channel ?: ($first->is_stable ? 'stable' : 'beta');
-            if (! in_array($verChannel, $allowedChannels, true)) {
-                continue;
-            }
-            if ($group->contains(fn ($r) => (bool) ($r->paused ?? false))) {
+            if (! $first || $group->contains(fn ($r) => (bool) ($r->paused ?? false))) {
                 continue;
             }
 
             $platforms = [];
             foreach ($group as $release) {
-                if (empty($release->signature)) {
+                $updaterSig = trim((string) ($release->tauri_updater_signature ?? ''));
+                $updaterFilename = trim((string) ($release->tauri_updater_filename ?? ''));
+                $updaterPath = trim((string) ($release->tauri_updater_file_path ?? ''));
+                $updaterSha256 = trim((string) ($release->tauri_updater_sha256 ?? ''));
+
+                // P3/U01/U03：严禁推断或转换 MyNet v1 签名，必须具备独立的 Tauri 更新归档、摘要与 Tauri 签名
+                if ($updaterSig === '' || str_starts_with($updaterSig, 'v1:')
+                    || $updaterFilename === '' || $updaterPath === '' || $updaterSha256 === '') {
+                    continue;
+                }
+                if (! $this->tauriUpdaterArtifactValid($release, $updaterPath, $updaterSha256)) {
                     continue;
                 }
                 $target = $this->toTauriTarget($release->platform, $release->arch);
                 if ($target === null) {
                     continue;
                 }
-                $ext = str_ends_with(strtolower((string) $release->filename), '.tar.gz')
-                    ? 'tar.gz'
-                    : strtolower(pathinfo($release->filename, PATHINFO_EXTENSION) ?: '');
-                if (isset($platforms[$target]) && ! in_array($ext, ['gz', 'tgz', 'zip', 'exe'], true)) {
+                if (! $this->isAllowedTauriUpdaterArchive($release->platform, $updaterFilename)) {
                     continue;
                 }
                 $displayName = $domain->getProductFilenamePrefix($internalProduct);
-                $dlFilename = $release->filename
-                    ?: $domain->generateFilename($internalProduct, $release->platform, $release->arch, $release->version, $ext ?: 'tgz');
                 $platforms[$target] = [
-                    'signature' => $release->signature,
-                    'url' => "{$baseUrl}/d/{$displayName}/{$dlFilename}",
+                    'signature' => $updaterSig,
+                    'url' => "{$baseUrl}/d/{$displayName}/{$updaterFilename}",
                 ];
             }
 
@@ -430,13 +439,57 @@ class ManifestService
 
             return [
                 'version' => ltrim((string) $version, 'v'),
-                'notes' => trim((string) ($first->release_notes ?: "MyNet Desktop {$version}")),
+                'notes' => trim((string) ($first->changelog ?: "MyNet Desktop {$version}")),
                 'pub_date' => $first->created_at ? $first->created_at->toIso8601String() : now()->toIso8601String(),
                 'platforms' => $platforms,
             ];
         }
 
         return null;
+    }
+
+    private function tauriUpdaterArtifactValid(Release $release, string $updaterPath, string $expectedSha256): bool
+    {
+        if (! Storage::disk('local')->exists($updaterPath)) {
+            Log::warning('Tauri updater skipped release with missing updater artifact', [
+                'release_id' => $release->release_id,
+                'product' => $release->product,
+                'version' => $release->version,
+                'tauri_updater_filename' => $release->tauri_updater_filename,
+            ]);
+
+            return false;
+        }
+        $absPath = Storage::disk('local')->path($updaterPath);
+        if (! is_file($absPath)) {
+            return false;
+        }
+        $actualSha = hash_file('sha256', $absPath);
+        if (! hash_equals(strtolower($expectedSha256), strtolower((string) $actualSha))) {
+            Log::warning('Tauri updater skipped release with sha256 mismatch', [
+                'release_id' => $release->release_id,
+                'product' => $release->product,
+                'version' => $release->version,
+                'tauri_updater_filename' => $release->tauri_updater_filename,
+            ]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function isAllowedTauriUpdaterArchive(string $platform, string $filename): bool
+    {
+        $lower = strtolower($filename);
+        $p = strtolower(trim($platform));
+
+        return match ($p) {
+            'darwin', 'macos' => str_ends_with($lower, '.tar.gz') || str_ends_with($lower, '.tgz'),
+            'windows', 'win' => str_ends_with($lower, '.zip'),
+            'linux' => str_ends_with($lower, '.tar.gz') || str_ends_with($lower, '.tgz'),
+            default => false,
+        };
     }
 
     private function toTauriTarget(string $platform, string $arch): ?string

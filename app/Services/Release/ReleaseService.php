@@ -20,9 +20,9 @@ class ReleaseService
     ) {}
 
     /**
-     * 上传并发布一个新版本
+     * 上传并发布一个新版本（可选附带独立的 Tauri updater 归档与签名）
      */
-    public function upload(array $data, UploadedFile $file): Release
+    public function upload(array $data, UploadedFile $file, ?UploadedFile $tauriUpdaterFile = null): Release
     {
         $this->validateUpload($data);
 
@@ -77,15 +77,50 @@ class ReleaseService
             throw new RuntimeException("预发布版本 {$version} 禁止发布到 stable 渠道（请指定 channel=beta|dev 且 is_stable=0）");
         }
 
+        $tauriUpdaterSig = isset($data['tauri_updater_signature'])
+            ? trim((string) $data['tauri_updater_signature'])
+            : '';
+        $tauriUpdaterFilename = null;
+        $tauriUpdaterPath = null;
+        $tauriUpdaterSha256 = null;
+
+        if ($tauriUpdaterFile !== null || $tauriUpdaterSig !== '') {
+            if ($tauriUpdaterFile === null || $tauriUpdaterSig === '') {
+                throw new RuntimeException('Tauri 更新归档文件（tauri_updater_file）与 Tauri 签名（tauri_updater_signature）必须成对提供');
+            }
+            if (str_starts_with($tauriUpdaterSig, 'v1:')) {
+                throw new RuntimeException('禁止将 MyNet v1 元数据签名填入 tauri_updater_signature');
+            }
+            $updaterOrig = strtolower((string) $tauriUpdaterFile->getClientOriginalName());
+            $updaterExt = $this->extractTauriUpdaterExt($updaterOrig);
+            if ($updaterExt === '') {
+                throw new RuntimeException("不支持的 Tauri 更新归档格式: {$updaterOrig}（仅允许 tar.gz/tgz/zip，禁止直接提交 pkg/dmg）");
+            }
+            $tauriUpdaterFilename = $this->buildTauriUpdaterFilename($product, $platform, $arch, $version, $updaterExt);
+            if (Release::where('tauri_updater_filename', $tauriUpdaterFilename)->orWhere('filename', $tauriUpdaterFilename)->exists()) {
+                throw new ConflictHttpException("tauri_updater_filename 已存在，拒绝重复登记: {$tauriUpdaterFilename}");
+            }
+            $tauriUpdaterPath = "releases/{$product}/{$version}/updater/{$tauriUpdaterFilename}";
+            $tauriUpdaterSha256 = hash_file('sha256', $tauriUpdaterFile->getRealPath());
+        }
+
         $sha256 = hash_file('sha256', $file->getRealPath());
         $size = $file->getSize();
 
-        DB::transaction(function () use ($data, $file, $filename, $path, $sha256, $size, $product, $version, $platform, $arch, $variant, $kind, $channel, $isStable, &$release) {
+        DB::transaction(function () use ($data, $file, $tauriUpdaterFile, $filename, $path, $sha256, $size, $tauriUpdaterFilename, $tauriUpdaterPath, $tauriUpdaterSha256, $tauriUpdaterSig, $product, $version, $platform, $arch, $variant, $kind, $channel, $isStable, &$release) {
             Storage::disk('local')->putFileAs(
                 "releases/{$product}/{$version}",
                 $file,
                 $filename
             );
+
+            if ($tauriUpdaterFile !== null && $tauriUpdaterFilename !== null) {
+                Storage::disk('local')->putFileAs(
+                    "releases/{$product}/{$version}/updater",
+                    $tauriUpdaterFile,
+                    $tauriUpdaterFilename
+                );
+            }
 
             $releaseId = $this->generateId();
             $rolloutPercent = isset($data['rollout_percent'])
@@ -107,6 +142,10 @@ class ReleaseService
                 'signature' => isset($data['signature']) && trim((string) $data['signature']) !== ''
                     ? trim((string) $data['signature'])
                     : null,
+                'tauri_updater_filename' => $tauriUpdaterFilename,
+                'tauri_updater_file_path' => $tauriUpdaterPath,
+                'tauri_updater_sha256' => $tauriUpdaterSha256,
+                'tauri_updater_signature' => $tauriUpdaterSig !== '' ? $tauriUpdaterSig : null,
                 'download_url' => $this->buildDownloadUrl('release', $releaseId, $filename),
                 'changelog' => $data['changelog'] ?? null,
                 'is_stable' => $isStable,
@@ -187,14 +226,66 @@ class ReleaseService
     {
         $release = Release::active()
             ->where('filename', $filename)
+            ->first();
+
+        if ($release !== null) {
+            $absolutePath = $this->resolveExistingFilePath($release);
+            Release::where('id', $release->id)->increment('download_cnt');
+            $this->logDownload('release', $release->release_id, $ip, $userAgent);
+
+            return $absolutePath;
+        }
+
+        $updaterRelease = Release::active()
+            ->where('tauri_updater_filename', $filename)
             ->firstOrFail();
 
-        $absolutePath = $this->resolveExistingFilePath($release);
-
-        Release::where('id', $release->id)->increment('download_cnt');
-        $this->logDownload('release', $release->release_id, $ip, $userAgent);
+        $absolutePath = $this->resolveExistingUpdaterFilePath($updaterRelease);
+        Release::where('id', $updaterRelease->id)->increment('download_cnt');
+        $this->logDownload('release', $updaterRelease->release_id, $ip, $userAgent);
 
         return $absolutePath;
+    }
+
+    public function hasActiveTauriUpdaterFilename(string $filename): bool
+    {
+        return Release::active()->where('tauri_updater_filename', $filename)->exists();
+    }
+
+    private function resolveExistingUpdaterFilePath(Release $release): string
+    {
+        $relPath = (string) ($release->tauri_updater_file_path ?? '');
+        $absolutePath = $relPath !== '' ? Storage::disk('local')->path($relPath) : '';
+        if ($relPath === '' || ! is_file($absolutePath)) {
+            Log::error('Tauri updater artifact file missing on storage', [
+                'release_id' => $release->release_id,
+                'product' => $release->product,
+                'version' => $release->version,
+                'tauri_updater_filename' => $release->tauri_updater_filename,
+                'tauri_updater_file_path' => $release->tauri_updater_file_path,
+            ]);
+            throw new NotFoundHttpException("Tauri updater artifact file missing on storage: {$release->tauri_updater_filename}");
+        }
+
+        return $absolutePath;
+    }
+
+    private function extractTauriUpdaterExt(string $filename): string
+    {
+        foreach (['app.tar.gz', 'appimage.tar.gz', 'nsis.zip', 'msi.zip', 'tar.gz', 'tgz', 'zip'] as $suffix) {
+            if (str_ends_with($filename, '.'.$suffix)) {
+                return $suffix;
+            }
+        }
+
+        return '';
+    }
+
+    private function buildTauriUpdaterFilename(string $product, string $platform, string $arch, string $version, string $ext): string
+    {
+        $prefix = $this->domain->getProductFilenamePrefix($product);
+
+        return "{$prefix}_{$platform}_{$arch}_{$version}_updater.{$ext}";
     }
 
     /**

@@ -12,7 +12,9 @@ class Release extends Model
 
     protected $fillable = [
         'release_id', 'product', 'version', 'platform', 'arch', 'variant', 'kind',
-        'filename', 'file_path', 'file_size', 'sha256', 'signature', 'download_url',
+        'filename', 'file_path', 'file_size', 'sha256', 'signature',
+        'tauri_updater_filename', 'tauri_updater_file_path', 'tauri_updater_sha256', 'tauri_updater_signature',
+        'download_url',
         'changelog', 'is_stable', 'channel', 'rollout_percent', 'min_version', 'paused',
         'is_latest', 'download_cnt',
         'uploaded_by', 'status',

@@ -119,7 +119,8 @@ class ManifestController extends Controller
      */
     public function downloadRelease(Request $request, string $product, string $filename): BinaryFileResponse
     {
-        if (! $this->domainService->parseFilename($filename)) {
+        if (! $this->domainService->parseFilename($filename)
+            && ! $this->releaseService->hasActiveTauriUpdaterFilename($filename)) {
             abort(404, 'Invalid filename format');
         }
 
