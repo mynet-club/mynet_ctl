@@ -239,7 +239,7 @@ tar xzf mynet_linux_amd64_v1.4.0.tgz && cd mynet/
    - 非 root: `~/.local/bin/mynet` → 安装目录
 5. **安装系统服务**：
    - Linux root: systemd `mynetd.service`
-   - macOS: launchd `com.mynet.mynetd.plist`
+   - macOS: launchd `club.mynet.mynetd.plist`
    - OpenWrt: init.d `/etc/init.d/mynet`
 6. **环境配置**：非 root 用户写入 `~/.mynet/env`，追加到 shell profile
 

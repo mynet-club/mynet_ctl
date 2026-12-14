@@ -163,5 +163,5 @@ CLI：proxy dns-hook dns set <IP或域名...>、dns clear、dns status [--json]�
 | 再打开拉起服务 | kickstart/bootstrap（必要时授权） | `sc start` | `systemctl start` / init.d |
 | 加速页/首页/托盘节点状态 | 共用 `exit_probe` 字段 | 同 | 同 |
 
-服务登记名 SSOT：`utils.ServiceNameMynetd = "mynetd"` / `LaunchdLabelMynetd = "com.mynet.mynetd"`。
+服务登记名 SSOT：`utils.ServiceNameMynetd = "mynetd"` / `LaunchdLabelMynetd = "club.mynet.mynetd"`。
 交叉编译：`GOOS=windows|linux` 的 mynet / mynetd / mynet_tray 与 `go test -c` 通过。

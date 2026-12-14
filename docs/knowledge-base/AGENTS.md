@@ -150,6 +150,12 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 - 发布产物验收：`strings mynetd | grep crumb-page` 应能命中内嵌页；不得依赖运行时目录。
 - 开发：`go run -tags dev ./cmd/mynetd`，改 `mynetd/localapi/webui/` 即生效。
 
+### 1.10 编译机只读铁律（2026-12-12 用户裁定，不可违反）
+
+- **严禁在编译机（`root@192.168.100.20:/opt/mynet-club`）直接修改源码、提交 commit 或维护独立分支。**
+- **本机（`/Users/arthur/Devel/WorkSpaceAI/mynet-club`）是唯一源码修改与 Git 提交权威（SSOT）**：所有开发、合并、冲突处理、`git commit` 与 `git push` 必须在本机完成。
+- **编译机只做编译构建与打包**：流程固定为「本机修改 → 上传（`rsync`）至编译机 → 编译机执行构建/校验/打包 → 仅下载构建产物（APK / `.pkg` / `.exe` / `.tgz` 等）」，**严禁将编译机源码反向拉回本机覆盖**。
+
 ---
 
 ## 2. 工作方法（踩坑得来的教训）
