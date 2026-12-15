@@ -102,7 +102,7 @@ E 防火墙放行 + 回程
 
 | 层 | 文件/机制 | 作用 |
 |---|---|---|
-| **GNB 层** | `driver/gnb/conf/<id>/route.conf` | **地址宣告**：哪个 nodeid 拥有哪些 IP/网段（含非 /24 的友好网段） |
+| **GNB 层** | `conf/<form>/<id>/route.conf`（D4-E 节点目录；旧 `driver/gnb/conf/<id>/` 未迁移节点仍在） | **地址宣告**：哪个 nodeid 拥有哪些 IP/网段（含非 /24 的友好网段） |
 | **L6 系统层** | `$MYNET/conf/route.conf` → `mynet apply` 写 OS 路由 | 两节点**不在同一 /24** 时的系统路由；跨驱动桥也在这层 |
 
 **实测结论**：GNB 的 `route.conf` **不是递归路由表**——只宣告「地址归属」，不保证「任意 dst 经该节点转发」。跨驱动要 **双驱动节点显式转发**（TCP 桥 / SNAT），符合产品规则「智能同类型直连」。
@@ -202,7 +202,7 @@ E 防火墙放行 + 回程
 for s in 50 200 280 290 400 1400; do ping -c 1 -s $s -t 2 <ip>; done
 
 # ② 对照本机 node.conf 是否有 zip（与对端一致）
-grep -E 'zip|crypto' $MYNET_HOME/driver/gnb/conf/<nodeId>/node.conf
+grep -E 'zip|crypto' $MYNET_HOME/conf/<form>/<nodeId>/node.conf   # D4-E；旧路径 driver/gnb/conf/<nodeId>/
 
 # ③ 对等检查
 mynet config parity --json
@@ -294,7 +294,7 @@ curl -s 'localhost:8096/api/v1/logs?lines=40'
 for s in 50 288 290 1400; do ping -c 1 -s $s -t 2 <ip>; done
 
 # 停止是否干净
-mynet service stop gnb && ls $MYNET_HOME/driver/gnb/conf/<id>/gnb.pid
+mynet service stop gnb && ls $MYNET_HOME/conf/<form>/<id>/gnb.pid   # D4-E；旧路径 driver/gnb/conf/<id>/
 ```
 
 ---

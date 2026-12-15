@@ -731,7 +731,7 @@ nameserver 顺序：[peer VIP, smart IP]
 - **唯一写面**：`localapi POST /api/v1/plugin/proxy` —— 写意图（`proxy_intent.json`）+ 投影驱动
   （`plugin apply proxy`）+ 派发 **`mynet proxy apply`**（只刷 proxy 段：nft/ip rule/table/DNS，
   **不碰 OS 路由/防火墙/接口/默认网关**）+ 回写云端。
-- **驱动投影唯一入口**：`mynet plugin apply proxy`（gnb → `driver/gnb/conf/<id>/proxy.conf`；wg → 待补）。
+- **驱动投影唯一入口**：`mynet plugin apply proxy`（gnb → `conf/<form>/<id>/proxy.conf`，D4-E 节点目录；旧 `driver/gnb/conf/<id>/` 位置已退役；wg → 待补）。
 - **Lua 侧已退役**：`scripts/proxy/{proxy.sh,route_policy.sh}` 与 plugin 钩子删除；控制器 proxy
   端点只走桥、**无 Lua 回退**（回退会成第二个 writer）。
 

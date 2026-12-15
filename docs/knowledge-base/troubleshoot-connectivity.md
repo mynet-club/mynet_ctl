@@ -109,8 +109,8 @@ ls -la "$(dirname "$(ps ... | awk '{print $NF}')")"   # gnb_ctl 是否同目录
 
 | 平台 | 活 conf 常见位 | 备注 |
 |---|---|---|
-| Linux 生产 | `/var/lib/mynet/driver/gnb/conf/<id>` | 私钥在 `security/` |
-| OpenWrt | `/etc/mynet/driver/gnb/conf/<id>` | ifname 可能是 `gnb_tun_16` |
+| Linux 生产 | `/opt/mynet/conf/<form>/<id>`（D4-E；旧 `/var/lib/mynet/driver/gnb/conf/<id>` 未迁移节点仍在） | 私钥在 `security/` |
+| OpenWrt | `/etc/mynet/conf/<form>/<id>`（旧 `/etc/mynet/driver/gnb/conf/<id>` 未迁移节点仍在） | ifname 可能是 `gnb_tun_16` |
 | macOS | `/opt/mynet/...`（默认）；旧树 `/var/lib/mynet`、`/usr/local/opt/mynet` 为 legacy | 以 ps 为准 |
 | Windows | `C:\mynet\driver\gnb\conf\<id>` | `gnb.exe -c C:\mynet\...` |
 

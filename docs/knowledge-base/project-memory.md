@@ -2,6 +2,11 @@
 
 # 项目记忆（2026-10-10 刷新，上一次 10-08）
 
+> ⚠️ **时效注记（2026-12-16）**：本文是 2026-10 为主的过程记忆。文内「当前基线」表（10-13 快照）的
+> HEAD/未推送数字**已过时**，现状以各仓 `git log` 为准；「下一次开工」指向的 H/DC 工作包已被
+> dev-plan #75–77（S11–S13）与 2026-12 的 RC/rc6-onboarding/UTC 线接续。产品命名现行口径
+> `mynet`/`mynet-lite`/`mynet-cli`（`mynet_agent_*` 仅历史件），见 `conventions.md`。
+
 ## 持续有效的约定
 
 - workspace：`/Users/arthur/Devel/WorkSpaceAI/mynet-club`。业务后端为 `mynet_api/`，旧目录 `mynet_back/` 已改名。
@@ -62,6 +67,8 @@ GUI 的 20 测试通过与类型基线 202 错误/39 文件来自既有实施记
 
 ## 下一次开工
 
+> ⚠️ 2026-12-16 注：本节编排是 2026-10-15 时点。现行开工导航见 `README.md` §3.0 三层读法 + dev-plan §3 顺序表（#75–77）。
+
 **跨平台规划入口（2026-10-10，整体 workspace review）**：读 [审查报告](workspace-review-20261010.md) 与 [安装/运行/构建规划](spec/platform-lifecycle-build-playbook.md)。发现安装器/CLI 的 Windows 常驻机制、macOS label/path/home、Linux权限/env分叉，OpenWrt UCI兜底与Ops合同断层、条件编译/自更新/发行解析缺口；均未修复。下一步 H0→H1/H2，发行 H4 可准备，OpenWrt O1/O6 遵循这些共同合同。最新本机验证：agent make check通过、API471/4690/1skip、ctl54/426/1skip、GUI41 tests与类型棘轮194条/38文件；desktop39项、GNB主通道52项包内单测、UTC实际测试入口通过；web单测缺依赖跳过、OpenWrt目标Lua5.1未验。UTC工作树另有gateway_session进行中变更，本轮只读review与测试，不改其工作；旧“搁置”描述不代表其当前代码无进展。
 
 **H0 生命周期合同（2026-10-10 本轮，只开发 / 不实施 H6 现网迁移）**：
@@ -97,9 +104,9 @@ GUI 的 20 测试通过与类型基线 202 错误/39 文件来自既有实施记
 - 合同差距 **G-11 关闭**；fixture 台账同步删 G-8/G-11。未提交、未 push。
 
 **H4 发行（部分，2026-10-10 本轮，agent 仓）**：
-- `Makefile` `DIST_MATRIX` 改为五元组 `platform:goos:goarch:ctlarch:tags`，新增 **openwrt 归档变体** `openwrt:linux:mipsle:mipsel:openwrt` → 产物 `mynet_agent_openwrt_mipsel_<ver>.tgz`（`-tags openwrt`，无 embed）。
+- `Makefile` `DIST_MATRIX` 改为五元组 `platform:goos:goarch:ctlarch:tags`，新增 **openwrt 归档变体** `openwrt:linux:mipsle:mipsel:openwrt` → 产物 `mynet_agent_openwrt_mipsel_<ver>.tgz`（`-tags openwrt`，无 embed；⚠️ 现行产物名为 `mynet-cli_openwrt_mipsel_*`，2026-12-15 命名收口）。
 - dist 循环改为**不依赖词分割**的显式 if/else（探针曾在 zsh 下暴露 `-tags embed` 被当单参数）；openwrt 变体不拷 `webui.html`；INSTALL.md 按 `packaging/<platform>/`。
-- `packaging/openwrt/INSTALL.md`：手工落位改指 `mynet_agent_openwrt_mipsel_*`，并写明通用 linux 包在 OpenWrt 上会拒绝装配。
+- `packaging/openwrt/INSTALL.md`：手工落位改指 `mynet_agent_openwrt_mipsel_*`（现名 `mynet-cli_openwrt_mipsel_*`），并写明通用 linux 包在 OpenWrt 上会拒绝装配。
 - fixture：`TestOpenWrtBuildUsesOpenWrtTag`（build_openwrt.yml 带 `-tags openwrt`）、`TestDistMatrixHasOpenWrtVariant`。
 - 验证：`/bin/sh` 端到端探针产出 4 变体（tgz/zip），后端取证 linux=systemd / openwrt=procd / darwin·win=无；`go test ./...` 全绿、`make guard` 通过。
 - **H4 剩余**：ctl `ReleaseAdminController` 上传白名单缺 `mynet_agent`（`in:tui,gnb,utc,client`）、`variant` 被当 `ext` 传参、`parseFilename` 不收 exe/pkg/dmg（R8/G-8）；desktop workflow 输入（G-12）。**ctl 侧未改**。

@@ -10,7 +10,7 @@
 
 | 做 | 不做 |
 |---|---|
-| systemd / launchd / Windows 计划任务 | 业务逻辑（归 mynetd / mynet） |
+| systemd / launchd / Windows SCM（委托 `mynet install` 薄壳，不再 schtasks） | 业务逻辑（归 mynetd / mynet） |
 | 二进制布局与 PATH、conf 模板、logrotate | WebUI 业务（归 mynet_gui / localapi） |
 | 安装器：tgz / macOS .pkg+.dmg / Windows NSIS | 长期保留 Node 客户端 |
 
@@ -22,7 +22,7 @@
 | macOS | `.dmg` → `.pkg` | `make pack-dmg` |
 | Windows | `.exe`（NSIS） | `make pack-nsis` |
 
-产物命名前缀：**`mynet_agent_*`**（不是 `agent_*`）。
+产物命名前缀：**`mynet_*` / `mynet-lite_*` / `mynet-cli_*`**（2026-12-15 收口；`mynet_agent_*` 为退役旧名，仅历史件。不是 `agent_*`）。
 完整安装/卸载见 `docs/INSTALL.md`。
 
 ## 知识库

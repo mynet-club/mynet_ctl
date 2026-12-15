@@ -8,7 +8,7 @@
 | **角色** | 软件分发中心 + 配置部署桥 |
 
 ## 核心职责
-- Binary 分发（gnb, utc, tui, client）
+- Binary 分发（mynet, mynet-lite, mynet-cli, gnb, utc, proxy, luci；历史件 tui/client 按 filename 下载）
 - 脚本分发（install.sh, upgrade.sh, service scripts）
 - 插件管理（heartbeat, proxy, updater）
 - Manifest 接口（apps.json, manifest.json）

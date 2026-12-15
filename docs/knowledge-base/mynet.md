@@ -296,105 +296,88 @@ mynetd 只翻译成 `exec mynet <子命令>`，系统能力全在执行器。
 
 ## 5. 守护进程（mynetd）
 
-mynetd 是独立二进制，以 root 运行，负责持续监控和心跳上报。
+mynetd 是独立二进制，常驻运行（launchd/systemd 拉起），负责本机 API/WebUI、心跳上报与指令分派。
 
 ### 5.1 运行模式
 
 | 模式 | 命令 | 说明 |
 |------|------|------|
-| 单次 | `mynetd` | 执行一次心跳后退出（适合 cron） |
-| 守护 | `mynetd -d` | 持续运行，默认每 300 秒心跳 |
+| 常驻（默认） | `mynetd`（由 launchd/systemd 拉起） | 持续运行；本机 API 面 + **每 30 秒**心跳 |
+| 单次 | `mynetd --once` | 执行一次心跳后退出（调试用；**无 `-d` 参数**） |
 
-### 5.2 心跳周期
+（`cmd/mynetd/main.go:39-42,745`）
+
+### 5.2 心跳周期（30s）
 
 ```
-1. 收集系统指标（CPU、内存、磁盘 — via gopsutil）
-2. 收集 VPN 接口状态（ifname、IP、up/down）
-3. 收集对等节点连通性数据
-4. 用 Ed25519 私钥签名心跳数据（gzip 压缩）
-5. POST /api/v1/monitor/heartbeat → 服务端
-6. 处理响应：
-   - 更新节点状态
-   - 执行服务端下发的远程命令（查 command.{platform}.json 映射）
-   - 将命令执行结果回调到服务端（截断 10KB）
+1. 首拍收集系统指标（执行器 mynet metrics --json 首采；后续拍只发存活心跳，mynetd 不含 gopsutil）
+2. 收集 VPN 接口状态（vpn_interfaces）+ 可选扩展监控（node_monitor）
+3. 签名：X25519 DH shared + HMAC-SHA256（头 X-Node-Id / X-Timestamp / X-Node-Signature；无 gzip）
+4. POST /api/v1/node/heartbeat → 服务端（旧 /monitor/heartbeat 2026-09-28 归档）
+5. 命令不随心跳响应下发：GET /api/v1/node/commands 拉取 → 执行
+   → PATCH /api/v1/node/commands/{id}/result 回写（结果截断 10KB，截断发生在后端）
 ```
+
+（`cmd/mynetd/heartbeat.go:64-105`、`backclient.go:257,326,381`、`mynet/keys/node_face.go:17`）
 
 ### 5.3 公钥同步
 
-由 `mynet refresh-routes --node-id N` 完成，也由守护进程通过远程命令自动触发：
-
-```
-1. 读取 driver/gnb/conf/{nodeId}/route.conf
-2. 提取所有对等节点 ID（排除自身）
-3. POST /api/v1/monitor/router-keys {node_ids: [...]}（心跳签名认证）
-4. 将返回的公钥（64 字符 hex）写入 ed25519/{peerNodeId}.public
-5. 增量更新：内容相同不覆盖，新增/变更才写入
-```
+密钥**随 `GET /api/v1/node/bundle`（BundleEnvelope）下发**，由 WriteConfig 落盘
+`conf/<form>/<nodeId>/ed25519/{peer}.public`（64 hex）；`mynet refresh-routes` / `refresh-config`
+**只渲染本地 bundle、不访问网络**，`mynet refresh-keys` 仅做本地投影与指纹核对。
+（`mynet/cmd_refresh.go:27-29,463-472`、`backclient.go:400`）
 
 ---
 
-## 6. 自更新机制
+## 6. 自更新机制（`mynet update` → `upgrade.InstallWith`）
 
-`mynet-updater` 是独立二进制，在主程序退出后执行替换：
+**不存在独立的 mynet-updater 二进制**（全仓零引用）。现行流程：
 
-### 单文件更新（legacy）
-
-```bash
-mynet-updater <旧路径> <新路径> [重启参数...]
-# 1. 等待父进程退出
-# 2. 备份旧文件 → {path}.backup
-# 3. 复制新文件覆盖旧路径
-# 4. 设置可执行权限
-# 5. exec 启动新版本
+```
+1. 下载更新包（tgz/zip，产品前缀 mynet_/mynet-lite_/mynet-cli_）
+2. Ed25519 发布验签（内嵌公钥 mynet/upgrade/pubkeys.go）+ sha256 必校验
+3. 解包 → 备份旧件 <name>.bak
+4. 成对原子替换 mynet + mynetd（两个二进制一起换，防版本错配）
+5. 版本自检；失败回滚 .bak
+6. mynetd 启动看门狗（upgrade_pending.json）：新版本起不来则自动回滚并拉黑该版本
 ```
 
-### 全目录更新（当前主流）
-
-```bash
-mynet-updater --full-update <当前目录> <新目录> [重启参数...]
-# 1. 等待主程序退出
-# 2. 创建时间戳备份目录 {dir}.backup.{timestamp}
-# 3. 备份关键文件：bin/mynet, bin/mynet-updater, bin/mynetd
-# 4. 遍历新目录，复制所有文件到当前目录
-# 5. 设置可执行权限
-# 6. 清理临时目录
-# 7. exec 启动新版本
-```
-
-**失败回滚**：任何步骤出错自动恢复备份。日志写入 `/tmp/mynet-updater.log`。
+下载/替换动作委托 mynet 执行器（B2：mynetd 不做系统能力）。
+（`mynet/upgrade/install.go:22-31,235-268`、`upgrade/agent.go:52-70`、`cmd/mynetd/upgrade_loop.go:27-53`）
 
 ---
 
 ## 7. 与 CTL 的交互
 
-mynet 客户端通过以下 CTL 端点获取软件和配置：
+mynet 客户端通过以下 CTL 端点获取软件和配置（CTL **只有 `/api/v2/` REST 与 `/d/` 分发两类**，无 /api/v1）：
 
 | 请求 | CTL 端点 | 用途 |
 |------|----------|------|
-| 应用索引 | `GET ctl.mynet.club/api/v1/apps.json` | 获取所有产品列表 |
-| 版本清单 | `GET ctl.mynet.club/api/v1/{product}/manifest.json` | 获取产品最新版本信息 |
-| 二进制下载 | `GET ctl.mynet.club/api/v1/releases/{id}/download/{file}` | 下载 tgz 安装包 |
-| 架构检测脚本 | `GET ctl.mynet.club/api/v1/detect/openwrt.sh` | OpenWrt 硬件检测 |
+| 应用索引 | `GET ctl.mynet.club/d/apps.json` | 获取所有产品列表 |
+| 版本清单 | `GET ctl.mynet.club/d/{product}/manifest.json` | 获取产品最新版本信息 |
+| 二进制下载 | `GET ctl.mynet.club/d/{product}/{filename}`（或 REST `GET /api/v2/releases/{id}/download/{filename}`） | 下载安装包（tgz/zip/exe/dmg/pkg/ipk/apk） |
+| 架构检测脚本 | `GET ctl.mynet.club/d/detect/openwrt.sh` | OpenWrt 硬件检测 |
 
-config.json 中 `downloads.apps_index_url` 配置了起始 URL（历史遗留指向 `download.mynet.club`，新版已改为 `ctl.mynet.club`）。
+基址硬编码 `https://ctl.mynet.club`，可用环境变量 `MYNET_APPS_INDEX` 覆盖
+（无 `downloads.apps_index_url` 配置键，`mynet/cmd_gate.go:234-237`）。
 
 ---
 
 ## 8. 与 mynet_api 的交互
 
-客户端通过以下 mynet_api API 获取配置（Bearer token 认证，X-Zone-ID 头）：
+客户端通过以下 mynet_api 端点获取配置（Bearer token 认证，**`X-Tenant-ID` 头**，非 X-Zone-ID）：
 
 | 请求 | mynet_api 端点 | 用途 |
 |------|-----------------|------|
 | 登录 | `POST /api/v1/auth/login` | 获取 auth_token + refresh_token |
 | 登出 | `POST /api/v1/auth/logout` | 注销 |
-| 刷新 Token | `POST /api/v1/auth/refresh` | 自动续期 |
-| 验证 Token | `GET /api/v1/auth/verify` | 检查有效性 |
-| Zone 列表 | `GET /api/v1/zones` | 获取用户的 Zone |
-| 节点列表 | `GET /api/v1/nodes` | 获取 Zone 下的节点 |
+| 刷新 Token | `POST /api/v1/auth/refresh-token` | 自动续期（公开端点） |
+| 校验 | `GET /api/v1/auth/me` | 检查有效性（无 /auth/verify） |
+| 租户列表 | `GET /api/v1/user/tenants/` | 获取用户的租户（原 /api/v1/zones） |
+| 节点列表 | `GET /api/v1/nodes` | 获取租户下的节点 |
 | 节点配置 | `GET /api/v1/nodes/{id}/config?render_conf=1` | 获取服务端渲染的 node.conf |
-| 节点状态 | `GET /api/v1/nodes/{id}/status-info` | 查询节点状态 |
-| 上报状态 | `PUT /api/v1/nodes/{id}/status` | 上报 online/offline |
-| 心跳 | `POST /api/v1/monitor/heartbeat` | 守护进程心跳（Ed25519 签名） |
-| 路由公钥 | `POST /api/v1/monitor/router-keys` | 批量获取对等节点公钥 |
-| 命令回调 | `POST /api/v1/monitor/command-callback` | 上报远程命令执行结果 |
+| 节点状态 | `GET /api/v1/nodes/{id}/status` | 查询节点状态（原 status-info） |
+| 上报状态 | `PATCH /api/v1/nodes/{id}/status` | 上报 online/offline（原 PUT） |
+| 心跳 | `POST /api/v1/node/heartbeat` | 守护进程心跳（HMAC-SHA256-DH 签名） |
+| 配置包 | `GET /api/v1/node/bundle` | 密钥 + 配置随 BundleEnvelope 下发（原 monitor/router-keys 不再被 agent 调用） |
+| 命令回写 | `PATCH /api/v1/node/commands/{id}/result` | 上报远程命令执行结果 |

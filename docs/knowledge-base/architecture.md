@@ -12,7 +12,7 @@
 
 ```
 Layer 1: GNB 进程启动
-  gnb -c driver/gnb/conf/{nodeId}/
+  gnb -c conf/<form>/{nodeId}/          # D4-E 节点唯一存放位（旧 driver/gnb/conf 仅 legacy 兜底）
   ↓ 创建 TUN 接口，绑定 UDP 端口
 
 Layer 2: 路由注入
@@ -42,33 +42,25 @@ mynetd（常驻，纯通信） ──分派──▶ mynet（执行器）──�
 > 下图是常用形状速查，冲突时以 paths 为准。
 
 ```
-$MYNET_HOME/                           # /opt/mynet 或 ~/.local/mynet
-├── bin/                               # mynet, mynetd, mynet-updater
+$MYNET_HOME/                           # 系统级唯一（无用户级模式）
+├── bin/                               # mynet, mynetd, mynet_tray + gnb 四件套（D4-E 同居 prefix）
 ├── conf/                              # 应用层配置
-│   ├── config.json                    # API URL、下载源、刷新间隔
+│   ├── config.json / gateways.json    # API URL、网关
 │   ├── credential.json                # 守护进程凭证（user_id, token, machine_id）
 │   ├── mynet.conf                     # Shell KEY=VALUE 运行时配置
-│   ├── command.{platform}.json        # 远程命令映射
-│   └── proxy/                         # 代理相关配置
-├── driver/                            # VPN 驱动（多驱动扩展）
-│   └── gnb/
-│       ├── bin/                       # gnb, gnb_ctl, gnb_crypto, gnb_es
-│       └── conf/{nodeId}/             # 每节点独立
-│           ├── node.conf · address.conf · route.conf
-│           ├── ed25519/               # 公钥
-│           ├── security/              # 密钥对（.private 权限 0o600）
-│           ├── gnb.map                # 运行时映射（gnb 自产，只读）
-│           └── gnb.pid
-├── scripts/services/                  # 跨平台服务管理脚本
+│   └── <form>/{nodeId}/               # D4-E 节点唯一存放位
+│       ├── node.conf · address.conf · route.conf
+│       ├── ed25519/                   # 公钥
+│       ├── security/                  # 密钥对（.private 权限 0o600）
+│       ├── gnb.map · gnb.pid          # gnb -c 同源默认落这
 └── var/logs/
 ```
 
-**$MYNET_HOME 路径决策**：
-- root：`/opt/mynet`（Linux/macOS/BSD）；OpenWrt `/etc/mynet`
-- 普通用户：`~/.local/mynet`（Linux）、`~/Library/Application Support/MyNet`（macOS）
-- 开发模式（未设置）：降级到 `~/.config/mynet/`
+**$MYNET_HOME 路径决策**（系统级唯一，`shared/utils/paths.go:527-538`）：
+- unix：`/opt/mynet`；OpenWrt：`/etc/mynet`；Windows：`C:\ProgramData\MyNet`
+- 无普通用户模式、无 `~/.config` 降级（旧口径已废弃）
 
-**两层配置**：应用层 `$MYNET_HOME/conf/` vs 驱动层 `driver/gnb/conf/{nodeId}/`。
+**两层配置**：应用层 `$MYNET_HOME/conf/` vs 驱动层 `conf/<form>/{nodeId}/`。
 **编码与布局正交**：`node_keys` 存 hex；写 wg 配置时转 base64 44 字符（见 `AGENTS.md` §1.4）。
 
 ### 认证（三层三套凭证）
@@ -86,19 +78,19 @@ $MYNET_HOME/                           # /opt/mynet 或 ~/.local/mynet
 - 人用会话（cookie），机器用密钥。
 - **gateway 不鉴权**——纯透传 + 连接状态表；鉴权一律归后端。
 - X25519 签不了名 → 节点面走 **DH 不走签名**，一套驱动密钥通吃 gnb/wg。
-- 心跳：`POST /api/v2/monitor/heartbeat`，`X-Node-Id` + `X-Timestamp` + `X-Node-Signature`（HMAC-SHA256）。
-- 用户 Token 刷新：API 401 → `POST /auth/token/refresh`。
+- 心跳：`POST /api/v1/node/heartbeat`，`X-Node-Id` + `X-Timestamp` + `X-Node-Signature`（HMAC-SHA256；旧 /monitor/* 2026-09-28 归档）。
+- 用户 Token 刷新：API 401 → `POST /api/v1/auth/refresh-token`。
 
 详见 [`spec/node-keying.md`](spec/node-keying.md) · [`spec/auth.md`](spec/auth.md)。
 
 ### 配置同步协议
 
 ```
-1. GET /api/v2/nodes/{nodeId}/config-bundle
+1. GET /api/v1/node/bundle（节点面 BundleEnvelope；旧 config-bundle 已下架）
    → { node_id, files: { node.conf, address.conf, route.conf },
        keys: { ed25519, security }, version }
 
-2. 写入 driver/gnb/conf/{nodeId}/；security/*.private 权限 0o600
+2. 写入 conf/<form>/{nodeId}/（D4-E）；security/*.private 权限 0o600
 
 3. 校验：node.conf + address.conf 非空，ed25519/ 至少一个 .public，security/ 有 .private
 
@@ -112,17 +104,17 @@ $MYNET_HOME/                           # /opt/mynet 或 ~/.local/mynet
 
 ```
 1. GET ctl.mynet.club/d/apps.json
-   → { products: { gnb, mynet_agent, utc, … } }
+   → { products: { mynet, mynet-lite, mynet-cli, gnb, utc, proxy, luci, … } }
 
 2. GET /d/{product}/manifest.json
    → { latest_stable, versions: { v…: { artifacts: [{ os, arch, file, url }] } } }
 
 3. 平台匹配：exact → alias (darwin↔macos, amd64↔x86_64) → probe URL
 
-4. GET /d/{product}/{file}.tgz → 解压到 driver/{vpnType}/bin/
+4. GET /d/{product}/{file}（tgz/zip/exe/dmg/pkg/ipk/apk）→ 解压到 <prefix>/bin/（D4-E，无 driver/ 安装层）
 ```
 
-产物前缀统一 **`mynet_agent_*`**（不是 `agent_*`）。命名矩阵见 [`conventions.md`](conventions.md)。
+产物前缀按产品 **`mynet_*` / `mynet-lite_*` / `mynet-cli_*`**（`mynet_agent_*` 退役旧名，仅历史件；不是 `agent_*`）。命名矩阵见 [`conventions.md`](conventions.md)。
 
 ## 数据库架构
 

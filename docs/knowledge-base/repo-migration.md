@@ -50,7 +50,7 @@ mynet-club/                          workspace（本仓，只放文档与索引�
 └── mynet_utc/          [挂载 repo]  UDP→TCP 隧道（独立可选组件）
 ```
 
-**命名**：产物前缀统一 `mynet_agent_*`（`conventions.md` 现为 `agent_*`，需同步改）。
+**命名**（2026-09 时口径）：产物前缀统一 `mynet_agent_*`。⚠️ 现行口径已收口为产品前缀 `mynet_*`/`mynet-lite_*`/`mynet-cli_*`（2026-12-15，见 `conventions.md` 产品标识），`mynet_agent_*` 仅历史件。
 
 ---
 
@@ -299,7 +299,7 @@ pre-push 才是「不推坏东西」的关口（DoD 要求「测试通过」，�
 
 - **`mynet_openwrt`（改造）**：`rc.mynet` 从 `rc.common` 改 procd；`node.lua` 的 `start_gnb`/`stop_gnb` 改委托 procd；`system.lua` 的 `_handle_heartbeat_commands`/`_report_command_result` 收窄为纯执行器；`_gnb_peer_heal` 判据改造（原依赖已下架的 `mynet_proxy`）后搬进 mynetd。
 - **`mynet_desktop`（新建）**：从零写，参考 `mynet_openwrt` 的职责边界。
-- **`mynet_ctl` / `mynet_gnb` / `mynet_utc`**：只挂载，不改。`mynet_ctl` 的 `docs/knowledge-base/` 是文档中枢，`conventions.md` 的产物前缀要改成 `mynet_agent_*`。
+- **`mynet_ctl` / `mynet_gnb` / `mynet_utc`**：只挂载，不改。`mynet_ctl` 的 `docs/knowledge-base/` 是文档中枢，产物前缀以 `conventions.md` 为准（2026-12-15 起 `mynet_*`/`mynet-lite_*`/`mynet-cli_*`）。
 
 ---
 

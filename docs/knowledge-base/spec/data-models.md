@@ -69,13 +69,13 @@
 NODE_ID="3722810996882027"
 ZONE_ID="1396569674824134"
 VPN_IF="gnb_tun"
-GNB_BIN="/opt/mynet/driver/gnb/bin/gnb"
-CONF_DIR="/opt/mynet/driver/gnb/conf/3722810996882027"
+GNB_BIN="/opt/mynet/bin/gnb"
+CONF_DIR="/opt/mynet/conf/online/3722810996882027"   # D4-E：conf/<form>/<nodeId>
 ```
 
 ---
 
-## 4. GNB 配置文件（driver/gnb/conf/{node_id}/）
+## 4. GNB 配置文件（conf/<form>/<node_id>/，D4-E 节点唯一存放位；旧 driver/gnb/conf/ 已退役）
 
 ### node.conf
 
@@ -204,7 +204,7 @@ PEER_VIP="10.182.236.1"
 
 ## 8. gnb.pid — 进程状态文件
 
-**路径：** `$MYNET_HOME/driver/gnb/conf/{node_id}/gnb.pid`
+**路径：** `$MYNET_HOME/conf/<form>/<node_id>/gnb.pid`（gnb `-c` 同源默认；旧 driver/gnb/conf/ 位置已退役）
 
 ```json
 {
@@ -248,12 +248,12 @@ PEER_VIP="10.182.236.1"
 **客户端写入映射：**
 
 ```
-files["node.conf"]         → driver/gnb/conf/{node_id}/node.conf  [patch: daemon on→off]
-files["address.conf"]      → driver/gnb/conf/{node_id}/address.conf
-files["route.conf"]        → driver/gnb/conf/{node_id}/route.conf
-keys.ed25519[{id}]         → driver/gnb/conf/{node_id}/ed25519/{id}.public
-keys.security.private      → driver/gnb/conf/{node_id}/security/{node_id}.private
-keys.security.public       → driver/gnb/conf/{node_id}/security/{node_id}.public
+files["node.conf"]         → conf/<form>/<node_id>/node.conf  [patch: daemon on→off]
+files["address.conf"]      → conf/<form>/<node_id>/address.conf
+files["route.conf"]        → conf/<form>/<node_id>/route.conf
+keys.ed25519[{id}]         → conf/<form>/<node_id>/ed25519/{id}.public
+keys.security.private      → conf/<form>/<node_id>/security/{node_id}.private
+keys.security.public       → conf/<form>/<node_id>/security/{node_id}.public
 ```
 
 ---

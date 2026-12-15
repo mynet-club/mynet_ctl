@@ -21,7 +21,7 @@
 | **mynet_api** | Laravel 12 | api.mynet.club（API）<br>console.mynet.club（租户管理） | **xiawo** 同上 | `/data/app/mynet.club/api` | 发布流水线 `deploy`（推荐）<br>人工 `./manage-prod.sh deploy` |
 | **mynet_gui** | Vue 3 / Quasar | my.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/my/public` | 发布流水线 `deploy`（推荐）<br>人工 `bash deployment.sh` |
 | **mynet_web** | 静态站点 | www.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/www` | ⚠️ **无部署脚本** |
-| **mynet_gateway** | Go | gw.mynet.club | **`.180`** `172.26.3.227` | `/opt/mynet-stage/bin/` | systemd `mynet-gateway.service` |
+| **mynet_gateway** | Go（源码在 mynet_agent：`cmd/mynet_gateway` + `gateway/`，非独立仓） | gw.mynet.club | **`.180`** `172.26.3.227` | `/opt/mynet-stage/bin/` | systemd `mynet-gateway.service` |
 | **sub / xray / client** | 工具面 | sub/xray/client.mynet.club | **`.180`** 留 | 各自路径 | 不随业务迁移 |
 
 **xiawo**（Lightsail `xiawo`，公网 `18.141.199.14`，私网 `172.26.4.91`，Debian 13）：
@@ -44,11 +44,13 @@ MariaDB 10.11 保留作只读备份（≥7 天）。
 
 | 项目 | 类型 | 产物 | 打包入口 |
 |------|------|------|---------|
-| **mynet_agent** | Go | 5 平台 × 3 二进制（`mynet` / `mynetd` / `mynet_gateway`）+ `checksums.txt` | `make dist` |
+| **mynet_agent** | Go | 12 腿矩阵 × 2~3 二进制（`mynet` / `mynetd`，darwin/windows 另 `mynet_tray`）+ `checksums.txt`，产物 `mynet-cli_*.{tgz\|zip}`（**不含 mynet_gateway**，属服务端组件） | `make dist` |
 | **mynet_openwrt** | LuCI 壳 + ubus 桥 + ipk | `luci-app-mynet.ipk`、`mynet-agent` ipk | `make package/.../compile`（缺 `files/mynetd` 时**拒绝产出空壳 ipk**） |
-| **mynet_desktop** | 平台适配 | systemd unit / launchd plist / 安装脚本 | ⚠️ **无打包入口**（`make lint` / `make test` 目前是占位） |
-| **mynet_gnb** | opengnb fork | gnb 二进制（**我们自己 patch 过的树**，非上游原件） | 见 `packages/`（补丁 + `rebase.sh`）；导入 ctl 用 §3 的 `import_gnb_*.sh` |
+| **mynet_desktop** | 平台适配 | macOS .pkg/.dmg、Windows NSIS .exe、Linux 包、Tauri app | `make pack-pkg/pack-dmg/pack-nsis/pack-cli/pack-linux/pack-all`、`make release-*`（lint/test 为真检查） |
+| **mynet_gnb** | opengnb fork | gnb 二进制（**自有版本树**，2026-11-03 裁定不走补丁包交付） | `packages/`（导出补丁串 + RELEASE-SOURCES 提交溯源；`rebase.sh` 已不存在）；导入 ctl 用 §3 的 `import_gnb_*.sh` |
 | **mynet_utc** | UDP→TCP 隧道 | 二进制 | `./build.sh`（符号链接 → `scripts/dev/build.sh`） |
+| **mynet_release** | 发布治理仓 | tag 批准记录 + 发布流水线配置（`release.json` 消费方） | 不部署；tag 由发布流水线写批准（AGENTS §2.6） |
+| **mynet_android** / **mynet_ios** | 移动端 | 客户端应用 | 各自平台构建链（未接入 ctl 分发） |
 
 ### 1.3 已退役 / 不在本 workspace
 
@@ -89,13 +91,13 @@ MariaDB 10.11 保留作只读备份（≥7 天）。
 | Back 部署 | [mynet_api/scripts/release_deploy.sh](../../../mynet_api/scripts/release_deploy.sh) + [manage-prod.sh](../../../mynet_api/manage-prod.sh) | artifact → 远端守卫 → 备份（配置/数据 + code.tar.gz）→ rsync(`.rsyncignore`) → composer → 权限 → FPM → 健康检查。**不跑 migrate**；失败按 stamp 自动回滚 |
 | Back 备份 / 恢复 | [mynet_api/deploy/](../../../mynet_api/deploy/) | `backup.sh` / `restore.sh` / `backup-drill.sh` / `install-cron.sh`（V3-5，数据库） |
 | GUI 部署 | [mynet_gui/scripts/release_deploy.sh](../../../mynet_gui/scripts/release_deploy.sh)（发布）/ [deployment.sh](../../../mynet_gui/deployment.sh)（人工） | 版本目录 + 切换前快照 + `deployment-info` 健康检查；目标 `admin@xiawo` |
-| 客户端打包 | [mynet_agent/Makefile](../../../mynet_agent/Makefile) 的 `dist` 目标 | 5 平台 × 3 二进制 + checksums |
+| 客户端打包 | [mynet_agent/Makefile](../../../mynet_agent/Makefile) 的 `dist` 目标 | 12 腿 × mynet/mynetd(+mynet_tray) + checksums |
 | OpenWrt 打包 | [mynet_openwrt/Makefile](../../../mynet_openwrt/Makefile) | ipk |
 | gnb 导入 | [mynet_ctl/scripts/import_gnb_v1.6.4.sh](../../scripts/import_gnb_v1.6.4.sh) | 从 GitHub 拉 gnb release → `artisan release:import-gnb` |
 
 **已删除的入口**（曾在本文件里，但盘上已无对应物）：
 
-- `mynet_api/scripts/deployment/deploy-unified.sh` —— `mynet_api/scripts/` 整个目录已不存在，`manage-prod.sh` 取代它
+- `mynet_api/scripts/deployment/deploy-unified.sh` —— 已删，`manage-prod.sh` + `scripts/release_deploy.sh` 取代它（`mynet_api/scripts/` 现存 release_deploy/release_build/release_package/check.py 等 6 文件）
 - `mynet_client/pack.sh`、`mynet_lua/Makefile`、`mynet_lua/debug/sync.sh` —— 两个仓已退役（见 §1.3）
 
 ---
@@ -167,7 +169,7 @@ MariaDB 10.11 保留作只读备份（≥7 天）。
 
 ### 8.1 nginx server block
 
-配置**只有一处真相**：[`mynet_api/deploy/nginx.conf`](../../mynet_api/deploy/nginx.conf)
+配置**只有一处真相**：[`mynet_api/deploy/nginx.conf`](../../../mynet_api/deploy/nginx.conf)
 末尾的 `console.mynet.club` 段（2026-10-05 由「注释保留」转为可上线，因为 G-2/G-4/G-5 已真落）。
 本节**不复述配置内容**，只给动作与判据：
 
@@ -256,8 +258,8 @@ cd mynet_api && ./manage-prod.sh deploy
 
 | # | 件 | 何时跑 |
 |---|---|---|
-| 1 | **建库 DDL** [`mynet_api/deploy/schema/mynet_back-schema.sql`](../../mynet_api/deploy/schema/mynet_back-schema.sql)（E1，74 张） | 只在**新建库**时；现网已有库**不跑**它 |
-| 2 | **A5 归属列收紧** [`mynet_api/database/sql/2026_10_04_harden_owner_columns_not_null.sql`](../../mynet_api/database/sql/2026_10_04_harden_owner_columns_not_null.sql) | 先跑同目录的只读清单 `2026_10_04_owner_columns_null_inventory.sql`，按裁定回填完，再跑本件 |
+| 1 | **建库 DDL** [`mynet_api/deploy/schema/mynet_back-schema.sql`](../../../mynet_api/deploy/schema/mynet_back-schema.sql)（E1，74 张） | 只在**新建库**时；现网已有库**不跑**它 |
+| 2 | **A5 归属列收紧** [`mynet_api/database/sql/2026_10_04_harden_owner_columns_not_null.sql`](../../../mynet_api/database/sql/2026_10_04_harden_owner_columns_not_null.sql) | 先跑同目录的只读清单 `2026_10_04_owner_columns_null_inventory.sql`，按裁定回填完，再跑本件 |
 
 **第 2 件是 2026-10-05 新补的物件**，补的是一处「文档指向空气」：迁移件类注释与 dev-plan A5 行
 都写着「现网由 DBA 手工执行**同名的 `database/sql/` 脚本**」，而那个脚本此前**并不存在** ——

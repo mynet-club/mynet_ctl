@@ -1,8 +1,12 @@
 # MyNet 生态系统 API 完整规范
 
 > **SSOT** — 由 mynet_ctl（配置中心）统一维护  
-> 最后更新：2026-04-20  
+> 最后更新：2026-12-16（按 `php artisan route:list` 实测复核：mynet_api 522 条 / mynet_ctl 74 条）
 > 本文档包含：完整端点规范、请求/响应 JSON 结构、数据类型、中间件、客户端匹配分析、调用矩阵
+>
+> ⚠️ **版本前缀口径（2026-12-16 修正）**：mynet_api **全部路由在 `/api/v1/*`，零条 `/api/v2`**
+> （`app/Modules/VPN/routes/api.php:4` 明示 v1 only）。本文正文路径省略 `/api/v1` 前缀；
+> 旧文写的 `api/v2/…` 一律作废。mynet_ctl 的 `/api/v2/` 是**路由前缀**（历史原因），概念版本 v1。
 
 ---
 
@@ -58,10 +62,11 @@
 
 | 服务 | 域名 | API 前缀 | API 版本 | 职责 |
 |------|------|----------|----------|------|
-| **mynet_api** | api.mynet.club | `/api/v2/` | v2.x.y | 业务服务：认证、Zone、节点、路由、心跳 |
+| **mynet_api** | api.mynet.club | `/api/v1/` | v1.x.y | 业务服务：认证、租户（tenant）、节点、路由、心跳 |
 | **mynet_ctl** | ctl.mynet.club | `/api/v2/`* | v1.x.y | 配置中心：分发、下载、检测、Setup 代理 |
 
 > *CTL 当前路由前缀为 `/api/v2/`（历史原因），API 概念版本为 v1。
+> **mynet_api 侧不存在 /api/v2 路由**（实测 522 条全在 /api/v1）；Zone 在 API 面已更名 tenant。
 
 ### 客户端请求模式
 
@@ -69,11 +74,11 @@
 客户端启动 →
   1. GET ctl.mynet.club/d/apps.json              ← CTL: 产品索引
   2. GET ctl.mynet.club/d/{product}/manifest.json ← CTL: 版本清单
-  3. GET ctl.mynet.club/d/{product}/{file}.tgz    ← CTL: binary 下载
-  4. POST api.mynet.club/api/v2/auth/login        ← back: 认证
-  5. GET api.mynet.club/api/v2/user/zones         ← back: Zone 列表
-  6. GET api.mynet.club/api/v2/nodes/{id}/config-bundle ← back: 配置包
-  7. POST api.mynet.club/api/v2/monitor/heartbeat  ← back: 心跳上报
+  3. GET ctl.mynet.club/d/{product}/{file}        ← CTL: binary 下载
+  4. POST api.mynet.club/api/v1/auth/login        ← back: 认证
+  5. GET api.mynet.club/api/v1/user/tenants       ← back: 租户列表
+  6. GET api.mynet.club/api/v1/nodes/{id}/bundle  ← back: 配置包（config-bundle 已于 2026-10-13 下架）
+  7. POST api.mynet.club/api/v1/node/heartbeat    ← back: 心跳上报（旧 /monitor/* 2026-09-28 归档）
 ```
 
 ---
@@ -102,15 +107,15 @@
 
 | 方式 | 适用范围 | 请求头 |
 |------|----------|--------|
-| Sanctum Token | 用户 API（`/auth/refresh-token` 及以下所有） | `Authorization: Bearer {token}` |
+| Sanctum Token | 用户 API（登录后各端点） | `Authorization: Bearer {token}` |
 | Sanctum + Zone | 需要 Zone 上下文的 API | `Authorization: Bearer {token}` + `X-Zone-ID: {int}` |
-| HMAC-SHA256 | 节点心跳（`/monitor/*`） | `X-Node-Id: {int}` + `X-Timestamp: {int}` + `X-Node-Signature: {base64}` |
+| HMAC-SHA256 | 节点心跳（`/node/heartbeat`，旧 /monitor/* 归档） | `X-Node-Id: {int}` + `X-Timestamp: {int}` + `X-Node-Signature: {base64}` |
 | 无 | 公开端点（`/auth/login`, `/auth/register` 等） | — |
 
 **Zone 头行为（`api.zone` 中间件）**：
 - 必须发送 `X-Zone-ID`，值必须是当前用户所属的 Zone
 - 验证失败返回 `403 ZONE_ACCESS_DENIED`
-- 以下端点**不需要** Zone 头：`/auth/*`, `/user`, `/user/zones`, `/user/switch-zone`
+- 以下端点**不需要** Zone 头：`/auth/*`, `/user`, `/user/tenants`, `/user/tenants/switch`（旧 /user/zones、/user/switch-zone 已更名）
 
 ---
 
@@ -197,7 +202,7 @@ Response 201:
 
 #### POST /auth/refresh-token
 ```
-Middleware: auth:sanctum
+Middleware: 无（公开端点，凭 refresh_token 换发；`VPN/routes/api.php:56-62`，旧稿写 auth:sanctum 是错的）
 
 Request:
 {
@@ -238,9 +243,10 @@ Response 200:
 }
 ```
 
-#### GET /auth/verify-token
+#### ~~GET /auth/verify-token~~（路由不存在，2026-12-16 核实）
 ```
-Middleware: auth:sanctum（无 Zone 头）
+[已删除] 旧稿条目；路由表无此端点。
+（原稿：Middleware: auth:sanctum（无 Zone 头）
 
 Response 200:
 {
@@ -280,9 +286,10 @@ Request:
 }
 ```
 
-#### POST /auth/activate-account
+#### ~~POST /auth/activate-account~~（路由不存在；账号激活现走 `POST /auth/verify-email`，module-auth `routes/public.php`）
 ```
-Middleware: 无
+[已删除] 旧稿条目。
+（原稿：Middleware: 无
 
 Request:
 {
@@ -293,9 +300,10 @@ Request:
 }
 ```
 
-#### POST /auth/validate-session
+#### ~~POST /auth/validate-session~~（路由不存在，2026-12-16 核实）
 ```
-Middleware: auth:sanctum
+[已删除] 旧稿条目。
+（原稿：Middleware: auth:sanctum
 
 Request:
 {
@@ -341,9 +349,10 @@ Response 200:
 v1 差异: 返回简化版 (仅 id, name, email, zone_id)
 ```
 
-#### GET /users/search
+#### ~~GET /users/search~~（2026-10-13 治理下架；替代 `POST /social/search-users`）
 ```
-Middleware: auth:sanctum
+[已下架] 旧稿条目。
+（原稿：Middleware: auth:sanctum
 
 Query: ?q={string}&limit={int}
   q: required, min:1, max:255
@@ -568,9 +577,10 @@ Response 200:
 }
 ```
 
-#### GET /nodes/{id}/network-config (v1 独有)
+#### ~~GET /nodes/{id}/network-config~~（路由不存在，仅 PUT；读取走 `GET /nodes/{id}/configuration?section=network`）
 ```
-Middleware: auth:sanctum, api.zone
+[已删除] 旧稿条目。
+（原稿：Middleware: auth:sanctum, api.zone
 
 Response 200:
 {
@@ -646,7 +656,7 @@ Response 200:
 }
 ```
 
-#### POST /nodes/deviceinfo (v2) | PUT /nodes/deviceinfo (v1)
+#### POST /nodes/deviceinfo（v1 的 PUT 变体不存在，2026-12-16 核实）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -964,7 +974,7 @@ Response 200:
 }
 ```
 
-#### GET /nodes/{id}/config-bundle (v2 only)
+#### ~~GET /nodes/{id}/config-bundle~~（2026-10-13 G2 裁决下架；替代 `GET /nodes/{id}/bundle`）
 ```
 Middleware: auth:sanctum, api.zone
 Headers: If-None-Match (ETag 缓存)
@@ -1011,7 +1021,7 @@ Response Headers:
 
 ### 1.5 心跳监控端点 (NodeHeartbeatController)
 
-#### POST /monitor/heartbeat
+#### POST /node/heartbeat（旧 `/monitor/heartbeat` 2026-09-28 归档）
 ```
 Middleware: node.heartbeat.auth (HMAC-SHA256, 非 Sanctum)
 
@@ -1120,7 +1130,7 @@ Response 200 (VPN 接口全部 down):
 **command action 类型**:
 | action | 客户端行为 |
 |--------|-----------|
-| `config.refresh` | 重拉 config-bundle |
+| `config.refresh` | 重拉节点配置包（bundle） |
 | `service.restart` | 重启完整服务 |
 | `gnb.restart` | 仅重启 GNB |
 | `gnb.start` / `gnb.stop` | 启停 GNB |
@@ -1128,7 +1138,7 @@ Response 200 (VPN 接口全部 down):
 | `client.update` | 触发自更新 |
 | `client.report` | 立即上报状态 |
 
-#### PATCH /monitor/commands/{id}/result
+#### PATCH /node/commands/{id}/result（旧 `/monitor/commands/{id}/result` 2026-09-28 归档）
 ```
 Middleware: node.heartbeat.auth
 
@@ -1201,9 +1211,10 @@ Response 200:
 }
 ```
 
-#### GET /route/statistics
+#### ~~GET /route/statistics~~（2026-10-13 零消费者下架，`VPN/routes/api.php:173-175`）
 ```
-Middleware: auth:sanctum, api.zone
+[已下架] 旧稿条目。
+（原稿：Middleware: auth:sanctum, api.zone
 
 Response 200:
 { "success": true, "data": { ...路由统计... } }
@@ -1225,8 +1236,8 @@ Response 403:
 > 🚫 **2026-10-04 已下架**（`mynet_api@018a0c3`）：下面的 `destination` / `gateway` / `metric` /
 > `interface` 四列在 `routes` 表里**都不存在**（实列见 `2026_09_23_000001_create_vpn_business_tables.php:118-133`），
 > 端点返 200 但字段被静默丢弃 ⇒ 幻影端点。现在命中这条 URI 是 **405**（URI 在、方法不收）。
-> 状态开关走 `POST /route/bulk/status`，删除走 `DELETE /route/{id}`；GUI 只用后者。
-> 权威契约见 [openapi/后端.yaml](../api/openapi/后端.yaml)。
+> 状态开关**暂无端点**（原 `POST /route/bulk/status` 已随 2026-10-13 下架批移除）；删除走 `DELETE /route/{id}`。
+> 权威契约见 [openapi/back.yaml](../api/openapi/back.yaml)。
 
 ```
 Middleware: auth:sanctum, api.zone
@@ -1253,9 +1264,10 @@ Response 200:
 { "success": true, "message": "路由删除成功", "data": null }
 ```
 
-#### POST /route/bulk/status
+#### ~~POST /route/bulk/status~~（2026-10-13 下架；状态开关暂无替代端点）
 ```
-Middleware: auth:sanctum, api.zone
+[已下架] 旧稿条目。
+（原稿：Middleware: auth:sanctum, api.zone
 
 Request:
 {
@@ -1264,17 +1276,19 @@ Request:
 }
 ```
 
-#### DELETE /route/bulk
+#### ~~DELETE /route/bulk~~（2026-10-13 下架）
 ```
-Middleware: auth:sanctum, api.zone
+[已下架] 旧稿条目。
+（原稿：Middleware: auth:sanctum, api.zone
 
 Request:
 { "route_ids": [int] }                // required, array
 ```
 
-#### GET /route/node/{id} (render_conf 路由配置)
+#### ~~GET /route/node/{id}~~（2026-10-13 下架）
 ```
-Middleware: auth:sanctum, api.zone
+[已下架] 旧稿条目。
+（原稿：Middleware: auth:sanctum, api.zone
 
 Query: ?render_conf=1
 
@@ -1335,9 +1349,9 @@ Response 200:
 
 ---
 
-### 1.7 Zone 服务端点 (ZoneServiceController)
+### 1.7 租户服务端点（原 Zone 服务，路径已更名 `/services/*`，`VPN/routes/api.php:203-216`）
 
-#### GET /zones/services/indexes
+#### GET /services/indexes（原 /zones/services/indexes）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1373,7 +1387,7 @@ i|0|52.221.22.241|9016
 i|0|10.1.0.1|9001
 ```
 
-#### POST /zones/services/create
+#### POST /services/create（原 /zones/services/create）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1423,7 +1437,7 @@ Response 422 (端口含在地址中):
 }
 ```
 
-#### PUT /zones/services/update/{id}
+#### PUT /services/update/{id}（原 /zones/services/update/{id}）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1433,7 +1447,7 @@ Response 200:
 { "success": true, "message": "服务更新成功", "data": null }
 ```
 
-#### DELETE /zones/services/delete/{id}
+#### DELETE /services/delete/{id}（原 /zones/services/delete/{id}）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1441,7 +1455,7 @@ Response 200:
 { "success": true, "message": "服务删除成功", "data": null }
 ```
 
-#### POST /zones/services/share/{id}
+#### POST /services/share/{id}（原 /zones/services/share/{id}）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1454,7 +1468,7 @@ Response 200:
 { "success": true, "message": "服务分享成功", "data": null }
 ```
 
-#### DELETE /zones/services/share/{id}
+#### DELETE /services/share/{id}（原 /zones/services/share/{id}）
 ```
 Middleware: auth:sanctum, api.zone
 
@@ -1469,20 +1483,66 @@ Response 200:
 
 ---
 
-### 1.8 v1 vs v2 差异总结
+### 1.8 v1 vs v2 差异总结（历史存档，2026-12-16 口径修正）
 
-| 功能 | v1 端点 | v2 端点 | 变更类型 |
+⚠️ **双轨已塌缩**：mynet_api 现只有 `/api/v1/*` 一族路由（522 条，零条 api/v2），
+旧「v2 端点」列的合并形态就是**现行端点**，旧 v1 变体均已移除或下架。
+本表仅作旧客户端迁移对照，不再代表两套并存：
+
+| 功能 | 旧 v1 变体（已移除） | 现行端点 | 变更类型 |
 |------|---------|---------|----------|
 | 节点配置 | `GET /nodes/{id}/config` | `GET /nodes/{id}/configuration?section=` | 合并 |
-| 网络配置 | `GET /nodes/{id}/network-config` | `GET /nodes/{id}/configuration?section=network` | 合并 |
+| 网络配置 | `GET /nodes/{id}/network-config`（GET 已移除，仅 PUT） | `GET /nodes/{id}/configuration?section=network` | 合并 |
 | 密钥生成 | `POST /nodes/{id}/keys/generate` | `POST /nodes/{id}/keys` | 合并 |
 | 密钥上传 | `POST /nodes/{id}/keys/upload` | `POST /nodes/{id}/keys` | 合并 |
 | 状态检查 | `GET /nodes/{id}/status-check` | `GET /nodes/{id}/status` | 合并 |
 | 状态信息 | `GET /nodes/{id}/status-info` | `GET /nodes/{id}/status` | 合并 |
 | 批量设备信息 | `PUT /nodes/deviceinfo` | `POST /nodes/deviceinfo` | HTTP 方法改变 |
-| 配置包 | ❌ | `GET /nodes/{id}/config-bundle` | v2 新增 |
-| 统一配置 | ❌ | `GET /nodes/{id}/configuration` | v2 新增 |
-| 路由统计 | `GET /route/stats` (桩) | ❌ | v2 移除 |
+| 配置包 | `GET /nodes/{id}/config-bundle`（已下架） | `GET /nodes/{id}/bundle` | 替代 |
+| 统一配置 | ❌ | `GET /nodes/{id}/configuration` | 后加 |
+| 路由统计 | `GET /route/statistics` 等四条（已下架） | ❌（暂无替代） | 移除 |
+
+---
+
+### 1.9 近期新增端点登记（2026-10~12，2026-12-16 核实补登）
+
+> 正文 §1.1–§1.8 之外的现役端点；路径省略 `/api/v1`。路由证据见
+> `app/Modules/VPN/routes/api.php`、`app/Modules/Utc/routes/api.php`、module-auth `routes/public.php`。
+
+**节点供给链（machine_id 自动置备，`VPN/routes/api.php:115-117,124,46`）**：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/nodes/auto-create` | 纯新用户一键创建节点（machine_id 必填） |
+| POST | `/nodes/resolve-machine` | 老用户机器归属解析（180s 在线保护判据） |
+| POST | `/nodes/{id}/bind-machine` | 确认部署绑定本机 |
+| POST | `/system/node-claim` | 节点认领 |
+| POST | `/nodes/{id}/claim-token` | 签发认领 token |
+
+`device_fingerprint` 是上述端点及 refresh-token 的**请求字段**（`NodeController.php:1362`），不是独立端点。
+
+**会话与账号（module-auth `routes/public.php` / `routes/api.php`）**：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/auth/revoke-session` | 吊销会话 |
+| POST | `/auth/invite-code/verify` | 邀请码校验 |
+| GET | `/app/invite-code` · `/app/invite-code/usages` | 邀请码信息 |
+
+**UTC 域（`Utc/routes/api.php`，24 条；另有 internal 6 / admin 18 条）**：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/utc/client-enroll` | UTC 客户端注册（2026-12 新增） |
+| — | `/utc/{client-config,identity,pair-requests,personal-relays,transports,usage-settlement}` 等 | UTC 配对/中继/结算面 |
+
+**路由与节点扩展（`VPN/routes/api.php:122-123,143,148-150,170,219-235`）**：
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | `/route/send-requests` | 批量路由请求（2026-11） |
+| — | `/pairing/*`（6 条）、`/peer-sessions/*`（5 条） | 配对与对等会话 |
+| — | `/nodes/{id}/mesh-peers`、`/nodes/{id}/proxy-exit`、`/nodes/{id}/bundle`、`/nodes/{id}/publish` | 网状对端 / 出口代理 / 配置包（bundle 承接 config-bundle）|
 
 ---
 
@@ -1499,6 +1559,9 @@ Response 200:
 | GET | `/d/{product}/{filename}` | application/octet-stream | 二进制下载 (.tgz/.zip/.ipk) |
 | GET | `/d/scripts/{name}` | text/plain | 通用脚本 (.sh/.bash/.py) |
 | GET | `/d/scripts/{version}/{name}` | text/plain | 版本专属脚本 (fallback 到通用) |
+| GET | `/d/docs/{name}` | text/plain | 文档分发 |
+| GET | `/d/kb/{name}` | application/json | 知识库载荷（tips-kb.json 等） |
+| GET | `/d/{product}/latest.json` | application/json | 最新版本指针 |
 | GET | `/d/plugins/{filename}` | application/octet-stream | 插件下载 |
 | GET | `/d/plugins/mp/{name}` | text/plain | IP 列表 (interip.txt/chinaip.txt) |
 | GET | `/d/detect/openwrt.sh` | text/plain | OpenWrt POSIX sh 检测脚本 |
@@ -1571,7 +1634,7 @@ Response 200:
 |--------|------|------|----------|
 | **Sanctum Auth** | `auth:sanctum` | Bearer Token 验证 | 除 /auth/login,register 外所有 |
 | **Zone Context** | `api.zone` | X-Zone-ID 头验证，确保用户属于该 Zone | 节点/路由/服务等需 Zone 上下文的端点 |
-| **Heartbeat Auth** | `node.heartbeat.auth` | HMAC-SHA256 签名验证 | `/monitor/*` |
+| **Heartbeat Auth** | `node.heartbeat.auth` | HMAC-SHA256 签名验证 | `/node/heartbeat`、`/node/commands/*`（旧 /monitor/* 归档） |
 | **Throttle** | `throttle:api` | 请求频率限制 | 大部分认证端点 |
 | **Admin Access** | `admin.access` | 管理员权限验证 | 管理后台 |
 | **Admin Security** | `admin.security` | 管理安全策略 | 管理后台 |
@@ -1586,7 +1649,7 @@ Response 200:
 | 公开端点 | 无 | `/auth/login`, `/auth/register` |
 | 用户端点 (无 Zone) | `auth:sanctum` | `/user`, `/user/zones`, `/user/switch-zone` |
 | 用户端点 (需 Zone) | `auth:sanctum, api.zone, throttle:api` | `/nodes`, `/route`, `/zones/services` |
-| 心跳端点 | `node.heartbeat.auth` | `/monitor/heartbeat`, `/monitor/commands/{id}/result` |
+| 心跳端点 | `node.heartbeat.auth` | `/node/heartbeat`, `/node/commands/{id}/result`（旧 /monitor/* 归档） |
 
 ### mynet_ctl 中间件
 
@@ -1703,7 +1766,7 @@ Response 200:
 |---|--------|------|--------|-----|--------|-----|---------|
 | 1 | POST | `/auth/login` | 无 | ✅ | ✅ | ✅ | — |
 | 2 | POST | `/auth/register` | 无 | ✅ | — | — | — |
-| 3 | POST | `/auth/refresh-token` | sanctum | ✅ | ✅ | ✅ | — |
+| 3 | POST | `/auth/refresh-token` | 公开（无鉴权） | ✅ | ✅ | ✅ | — |
 | 4 | POST | `/auth/logout` | sanctum | ✅ | ✅ | ✅ | — |
 | 5 | GET | `/auth/verify-token` | sanctum | ✅ | ✅ | ✅ | — |
 | 6 | POST | `/auth/forgot-password` | 无 | ✅ | — | — | — |
@@ -1764,7 +1827,7 @@ Response 200:
 | 61 | DELETE | `/route/{id}` | sanctum+zone | ✅ | — | — | — |
 | 62 | POST | `/route/send-request` | sanctum+zone | ✅ | — | — | — |
 | 63 | GET | `/route/node/{id}` | sanctum+zone | — | ✅* | ✅ | ✅ |
-| 64 | POST | `/monitor/heartbeat` | hmac | — | ✅ | ✅ | — |
+| 64 | POST | `/node/heartbeat` | hmac | — | ✅ | ✅ | — |
 | 65 | PATCH | `/monitor/commands/{id}/result` | hmac | — | ✅ | — | — |
 | 66+ | | 社交/通知/IP池等 | sanctum+zone | ✅ | — | — | — |
 

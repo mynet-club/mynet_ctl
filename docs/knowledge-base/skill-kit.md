@@ -174,7 +174,7 @@ mynet platform
 
 ```bash
 # 4.1 二进制从哪来、什么版本
-command -v mynet || ls -l /opt/mynet/bin/mynet /etc/mynet/bin/mynet
+command -v mynet || ls -l /opt/mynet/bin/mynet /usr/sbin/mynet   # OpenWrt 实装在 /usr/sbin（/etc/mynet 是 home 非 bin 位）
 mynet version
 mynet platform
 
@@ -471,7 +471,7 @@ mynet gate --json
 | `troubleshoot-connectivity.md` | 连通性 A–E（**不在管理 skill**） |
 | `node-connectivity-checklist.md` | 对等与 parity 速查 |
 | `url-architecture.md` | `/d/` 分发与脚本版本化（升级地址来源） |
-| `conventions.md` | 命名、产物前缀 `mynet_agent_*` |
+| `conventions.md` | 命名、产物前缀 `mynet_*`/`mynet-lite_*`/`mynet-cli_*`（`mynet_agent_*` 退役旧名） |
 
 ---
 
