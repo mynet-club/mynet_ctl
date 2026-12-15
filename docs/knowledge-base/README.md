@@ -86,6 +86,7 @@
 | [deployment-registry.md](deployment-registry.md) | **部署清单 SSOT**：项目 → 服务器 → 路径 → 命令 | 现行 |
 | [skill-kit.md](skill-kit.md) | **管理技能生成包**：目标/查配置/调设置 + 安全总则 + skill 生成与自升级（自描述，含升级地址） | 现行 |
 | [troubleshoot-connectivity.md](troubleshoot-connectivity.md) | 连通性排错手册 — A–E 五步法 | 现行 |
+| [tcp-tunnel-experience.md](tcp-tunnel-experience.md) | TCP 隧道链路故障经验：GRO 校验和 / PMTU MSS / BBR | 现行 |
 | [node-connectivity-checklist.md](node-connectivity-checklist.md) | GNB 密钥实现对照 + 节点连通性检查模型 | 现行 |
 | [`../../.credentials/`](../../.credentials/) | 凭证集中目录（模板入仓，真实凭证不入仓） | 现行 |
 

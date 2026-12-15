@@ -10,7 +10,8 @@ security_class: public   # 可公开分发；绝不夹带账号、密码、私�
 > **地位**：连通问题的**唯一排错手册**。客服、排障、Agent、skill 一律引本文件。
 > **用法**：症状出现 → 按 A→E 顺序查，**不要跳步**；每步有「命令 / 判据 / 不过怎么办」。
 > **配套**：`mynet route doctor`（机测子集）· skill `mynet-connectivity`（交互引导）·
-> `node-connectivity-checklist.md`（速查表）· `spec/route-firewall-split.md`（L5/L6 分工）
+> `node-connectivity-checklist.md`（速查表）· `spec/route-firewall-split.md`（L5/L6 分工）·
+> [tcp-tunnel-experience.md](tcp-tunnel-experience.md)（GRO 校验和 / PMTU MSS / BBR 实战案例）
 >
 > 实测来源：2026-09 五节点（180/181/182/183/188）· `archive/2026-09/evidence/20260930-subject/` ·
 > `session-pitfalls-20260930.md` · `archive/2026-09/proxy-conf-cutover-20260930.md`
