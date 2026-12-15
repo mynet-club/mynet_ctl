@@ -163,6 +163,7 @@
 |---|---|---|---|---|---|
 | `mynet_ctl/docs/knowledge-base/troubleshoot-connectivity.md` | 444 | 已补 `security_class: public`（2026-10-31） | `tc-` | 见 §4.3 | 本轮蒸馏 |
 | `mynet_ctl/docs/knowledge-base/node-connectivity-checklist.md` | 340 | 已补 `security_class: public`（2026-10-31） | `nc-` | 见 §4.3 | 本轮蒸馏 |
+| `mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md` | 150 | 已补 `security_class: public`（2026-12-16） | `tt-` | 见 §4.3 | 已蒸馏（2026-12-16） |
 | `mynet_gui/docs/help/**`（实存 6 份 md） | — | 随 GUI 帮助发布，公开 | `help-` | 见 §4.3 | 本轮蒸馏 |
 
 ⚠️ `mynet_gui/docs/help/index.json` 的导航树（7 大类）大于盘上实存文件（仅
@@ -170,7 +171,7 @@
 `user-guide/ip-pools/create-ip-pool`、`faq/general-faq` 共 6 份）——**蒸馏以实存文件为准**，
 后续 help 文档补写后追加进本清单，不按 index.json 的承诺条目蒸馏。
 
-### 4.3 chunk id 分配表（v1 计划，共 25 条）
+### 4.3 chunk id 分配表（v1 计划，共 30 条）
 
 **troubleshoot-connectivity.md → `tc-`（11 条）**
 
@@ -211,6 +212,16 @@
 | `help-login` | `getting-started/login.md` |
 | `help-create-ip-pool` | `user-guide/ip-pools/create-ip-pool.md` |
 | `help-general-faq` | `faq/general-faq.md` |
+
+**tcp-tunnel-experience.md → `tt-`（5 条）**
+
+| id | 源节 | 主题 |
+|---|---|---|
+| `tt-overview` | §0 | TCP 隧道性能排查总纲（先取证再对症） |
+| `tt-gro-checksum` | §1 | 案例一：GRO→GSO 大包进 TUN 导致 TCP 校验和损坏 |
+| `tt-pmtu-mss-clamp` | §2 | 案例二：PMTU 黑洞与网关缺 MSS Clamp |
+| `tt-bbr-nodelay` | §3 | 案例三：BBR + TCP_NODELAY 应对跨网高丢包 |
+| `tt-quick-checklist` | §4 | TCP 隧道故障症状速查清单（GRO / PMTU / BBR） |
 
 **不蒸馏（明示排除，防后人误捞）**：
 

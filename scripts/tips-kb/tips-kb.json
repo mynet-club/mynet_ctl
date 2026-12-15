@@ -1,6 +1,6 @@
 {
-  "version": "v20261030.1",
-  "generated_at": "2026-10-30T22:42:36Z",
+  "version": "v20261216.1",
+  "generated_at": "2026-12-15T23:55:31Z",
   "lang": "zh-CN",
   "chunks": [
     {
@@ -377,6 +377,93 @@
         "section": "常见问题解答"
       },
       "sha256": "152c52172533a6f40e9cb59fd83961847dad402a64906bdeef5d2d3db3d6aa4f"
+    },
+    {
+      "id": "tt-overview",
+      "title": "TCP 隧道性能排查总纲（先取证再对症）",
+      "tags": [
+        "tcp",
+        "tunnel",
+        "troubleshoot",
+        "performance"
+      ],
+      "body": "基础连通不通请先按 `tc-overview`（A→E 五步法）排查；当隧道已通但经隧道/转发网关出现「偶发卡、TLS 失败、单向极慢」时，按层取证，避免一上来改应用配置。\n\n**三步取证法**\n1. **分清方向和大小**：分别测 `A → B` 与 `B → A` 吞吐，并同时测小包（ping、小 curl）与大响应（TLS 证书、大文件下载）。\n2. **在接收侧或中间设备抓包**：`tcpdump -i <if> -n -vv -s0 -c 20 'tcp port 443'`。发送侧本机抓包看到 `checksum incorrect` 可能只是网卡 checksum offload（发包前硬件补全），**不能据此下结论**；接收侧或中间 TUN 仍 incorrect 才是真丢包点。重定向写文件时加 `-c N` 自然退出，避免缓冲未 flush。\n3. **对照实验定位边界**：同路径换源主机（容器 vs 物理机）、换出口网关、或临时开关单项 offload / 单条 nft 规则，测完立即恢复。\n\n**常用取证命令**\n```bash\nip link show <if>\nip route get <dst>   # 留意 \"cache expires ... mtu 1400\"\nethtool -k <if> | grep -E 'generic-receive-offload|generic-segmentation-offload|tcp-segmentation-offload|large-receive-offload|rx-gro|rx-checksumming'\ncurl -sS -o /dev/null --connect-timeout 3 --max-time 8 \\\n  -w 'http=%{http_code} ip=%{remote_ip} dns=%{time_namelookup} conn=%{time_connect} tls=%{time_appconnect} total=%{time_total}\\n' \\\n  https://example.com/\nsysctl net.ipv4.tcp_congestion_control\nss -ti dst <dst>\n```\n",
+      "source": {
+        "file": "mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md",
+        "section": "0. 排查总纲（先取证，再对症）"
+      },
+      "sha256": "e29006b50130ae17ed0b5f536badbf7e9c951bb416e2ec5a09afa1d88627c1f7"
+    },
+    {
+      "id": "tt-gro-checksum",
+      "title": "案例一：GRO→GSO 大包进 TUN 导致 TCP 校验和损坏",
+      "tags": [
+        "tcp",
+        "tunnel",
+        "gro",
+        "gso",
+        "checksum",
+        "openwrt"
+      ],
+      "body": "**现象**：经 mynet/gnb 隧道（MTU 1400）访问对端物理机屏幕共享/大流量传输时单向极慢（20MB 一方向 ~6.8MB/s，反方向仅 **74KB/s**、耗时 282s）；但 ping 14ms 0 丢包、UDP 1372 字节连发 2000 个 0 丢包，且同路径容器流量正常。\n\n**取证与根因**\n- 接收侧 TUN 抓包见物理机大包 `cksum ... (incorrect)`，内核丢包触发 SACK 与频繁重传。\n- 转发网关（OpenWrt/ImmortalWrt）的 virtio 网卡 `eth0` 开启了 **GRO**（`generic-receive-offload`），把物理机多个 TCP 段合并成 `length 2748` 的 GSO 超包（带 `CHECKSUM_PARTIAL`）。\n- 路由器 NAT 后转交用户态 TUN（`gnb_tun`，MTU 1400）时未把分段 TCP 校验和补全，导致对端校验失败丢弃。\n\n**修复与验证**\n在转发网关关闭入口网卡 GRO 类 offload，先备份 `/etc/rc.local` 再写入持久化：\n```bash\n/usr/sbin/ethtool -K <eth_if> gro off rx-gro-hw off rx-gro-list off 2>/dev/null\n```\n- 验证：接收侧 `cksum (correct)`，20MB 从 282s（74KB/s）降至 **2.08s**（约 10MB/s）。\n- `LRO` 通常 fixed off；发包方向 **GSO/TSO 保持开启**（关闭会拖慢网关自身出向）。\n\n**概念区分**：TSO/GSO 属发包拆段；GRO 属收包软件聚合；LRO 属硬件收包聚合；checksum offload 延迟补全校验和，跨用户态 TUN 边界易遗漏。\n",
+      "source": {
+        "file": "mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md",
+        "section": "1. 案例一：GRO → GSO 大包进 TUN，TCP 校验和损坏（2026-12-15）"
+      },
+      "sha256": "e1356e0810679ae3ee48afdcf52b29c16ee6f670c7b66976009607db5ff258fa"
+    },
+    {
+      "id": "tt-pmtu-mss-clamp",
+      "title": "案例二：PMTU 黑洞与网关缺 MSS Clamp",
+      "tags": [
+        "tcp",
+        "tunnel",
+        "pmtu",
+        "mtu",
+        "mss",
+        "firewall"
+      ],
+      "body": "**现象**：经隧道网关访问远端 HTTPS/Git 阵发性卡顿（`Recv failure: Connection reset by peer`、下载 100s 超时、约 **1~3%** 新连接失败），但 ping 正常、重试或新连接又能通。\n\n**取证与根因**\n- 客户端 MTU 1500，SYN 通告 `mss 1460`；转发网关 `gnb_tun` MTU 为 **1400**，但防火墙 `mynet` zone 只有 `masq '1'`、**缺少 `mtu_fix`**（无双向 MSS clamp）。\n- 服务端回传的 1500 字节 TLS 证书等大包在 `gnb_tun` 超限被丢，导致 TLS/HTTP 卡死。\n- 客户端靠 PMTU 缓存临时规避：`ip route get <dst>` 出现 `cache expires ... mtu 1400`（约 10 分钟过期后遇新 IP 再次复现）。若小包通而 >288B 突断，请先对照 `tc-peering-zip` 排查 zip 对等配置。\n\n**修复（OpenWrt/fw4 示例，先备份）**\n```bash\ncp -a /etc/config/firewall /etc/config/firewall.bak\nuci set firewall.<mynet_zone>.mtu_fix='1'\nuci commit firewall\n/etc/init.d/firewall reload\n```\nfw4 会自动生成 `gnb_tun` 双向 MSS clamp 规则：\n```nft\noifname \"gnb_tun\" tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu\niifname \"gnb_tun\" tcp flags & (fin | syn | rst) == syn tcp option maxseg size set rt mtu\n```\n\n**验证**：客户端 `ip route flush cache` 清空 PMTU 缓存后抓 `gnb_tun`，SYN 已改为 `mss 1360`；连续 40 次 HTTPS 请求 **40/40 成功**且不再产生 `mtu 1400` 降级缓存。\n",
+      "source": {
+        "file": "mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md",
+        "section": "2. 案例二：PMTU 黑洞 + 网关缺 MSS clamp（2026-12-15）"
+      },
+      "sha256": "78cfa5262fe358b13aa0220617db13bab6855dd71ea68b21c6f86070095626d1"
+    },
+    {
+      "id": "tt-bbr-nodelay",
+      "title": "案例三：BBR + TCP_NODELAY 应对跨网高丢包",
+      "tags": [
+        "tcp",
+        "tunnel",
+        "bbr",
+        "congestion",
+        "performance"
+      ],
+      "body": "**现象**：跨运营商链路晚高峰出现 270~944ms 延迟毛刺、裸 ping 丢包达 **20%**，`ss -ti` 重传/乱序率 20%~27%；发送端跑 `cubic` 时丢包触发拥塞窗口塌缩，`Send-Q` 长期塞满 **59,040 B**，流媒体/大流量卡死。\n\n**根因**：`cubic` 将物理丢包视作拥塞而急剧压低窗口；若 TCP 通道未开 `TCP_NODELAY`，Nagle 还会叠加小包延迟。BBR 基于带宽与时延估计，适合高丢包长肥管道。\n\n**修复（两件套）**\n1. 控制与数据面 TCP 套接字开启 `TCP_NODELAY`。\n2. 全链路节点启用并持久化 **TCP BBR**（OpenWrt 需装 `kmod-tcp-bbr`；容器内看不到 BBR 时先在宿主机 `modprobe tcp_bbr`）：\n```bash\nmodprobe tcp_bbr\necho 'tcp_bbr' > /etc/modules-load.d/utc-bbr.conf\ncat <<'EOF' > /etc/sysctl.d/99-utc-bbr.conf\nnet.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\nEOF\nsysctl -p /etc/sysctl.d/99-utc-bbr.conf\n```\n\n**验证**\n- `sysctl net.ipv4.tcp_congestion_control` 全链路返回 `bbr`。\n- 跨网高清视频流畅播放（3s 采样约 **21.5 Mbps**，`ss -ti` 显示稳定 `delivery_rate`，中继转发 `dropped=0`）。\n",
+      "source": {
+        "file": "mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md",
+        "section": "3. 案例三：BBR + TCP_NODELAY 应对跨网丢包（2026-11-23）"
+      },
+      "sha256": "8560ae08170fd9028efd7f426ca2969f09d285cfce8f31be1e50fb3af01c0653"
+    },
+    {
+      "id": "tt-quick-checklist",
+      "title": "TCP 隧道故障症状速查清单（GRO / PMTU / BBR）",
+      "tags": [
+        "tcp",
+        "tunnel",
+        "checklist",
+        "gro",
+        "pmtu",
+        "bbr"
+      ],
+      "body": "| 症状 | 优先怀疑 | 关键证据 / 命令 | 对应条目 |\n|---|---|---|---|\n| 单向大流量极慢、画面发虚，ping/小包正常 | GRO/GSO 跨 TUN 校验和、MTU | 接收侧 `tcpdump -vv` 看 `cksum incorrect`；`ethtool -k` 看 GRO | `tt-gro-checksum` |\n| 能 ping、TLS 偶发超时、重试能通、git reset | PMTU 黑洞 / 网关无 MSS clamp | `ip route get <dst>` 看 `mtu 1400` 缓存；`gnb_tun` MTU；防火墙 `mtu_fix` | `tt-pmtu-mss-clamp` |\n| 跨网高丢包链路吞吐塌缩、`Send-Q` 塞满 | `cubic` 拥塞控制 / Nagle | `ss -ti` 看重传率、cwnd、delivery_rate；`sysctl net.ipv4.tcp_congestion_control` | `tt-bbr-nodelay` |\n| 只影响物理机、不影响同网段容器 | 物理网卡 / GRO 转发边界 | 同路径换主机对照；抓网桥与 TUN 对比校验和 | `tt-gro-checksum` |\n\n**与五步法分工**：若 ping 全不通、单向不通或小包通但 >288B 突断，优先走 `tc-overview`（A→E 五步法）与 `tc-peering-zip`（zip 对等检查）；连通性正常后的 TCP 吞吐/偶发卡顿走本清单。\n",
+      "source": {
+        "file": "mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md",
+        "section": "4. 速查清单"
+      },
+      "sha256": "2974460e2a02af280b0b8478bceb0a6c8ce9b1b8159de4b06bab1d40a30e7d8e"
     }
   ]
 }

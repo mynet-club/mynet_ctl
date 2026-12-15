@@ -37,7 +37,7 @@
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-          "description": "全库唯一；发布后不改语义、不复用（改名 = 删旧增新）。前缀约定：tc- / nc- / help-。"
+          "description": "全库唯一；发布后不改语义、不复用（改名 = 删旧增新）。前缀约定：tc- / nc- / help- / tt-。"
         },
         "title": {
           "type": "string",

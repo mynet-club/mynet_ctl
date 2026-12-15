@@ -1,3 +1,10 @@
+---
+title: TCP 隧道链路故障经验资料（GRO 校验和 / PMTU / BBR）
+version: 1.0.0
+updated_at: 2026-12-15
+security_class: public   # 可公开分发；蒸馏入 tips-kb 时内网地址与主机名一律脱敏
+---
+
 # TCP 隧道链路故障经验资料（GRO 校验和 / PMTU / BBR）
 
 > 整理日期：2026-12-15

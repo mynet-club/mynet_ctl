@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
  */
 class TipsKbArtifactTest extends TestCase
 {
-    /** spec §4.3 的 v1 计划 id 集（25 条）；增删 chunk 须同步改 spec 与本表。 */
+    /** spec §4.3 的 v1 计划 id 集（30 条）；增删 chunk 须同步改 spec 与本表。 */
     private const PLANNED_IDS = [
         'tc-overview', 'tc-collect-site', 'tc-step-a-config', 'tc-step-b-keys',
         'tc-step-c-adjacency', 'tc-step-d-routing', 'tc-step-e-firewall', 'tc-peering-zip',
@@ -19,6 +19,7 @@ class TipsKbArtifactTest extends TestCase
         'nc-q4-restore-backup', 'nc-q5-peering-items', 'nc-q6-commands', 'nc-product-rules',
         'help-what-is-mynet', 'help-basic-concepts', 'help-registration', 'help-login',
         'help-create-ip-pool', 'help-general-faq',
+        'tt-overview', 'tt-gro-checksum', 'tt-pmtu-mss-clamp', 'tt-bbr-nodelay', 'tt-quick-checklist',
     ];
 
     /** 脱敏红线（spec §2.4）：内网地址/生产主机/密钥文件名不进公开载荷。 */
