@@ -68,7 +68,7 @@ class ReleaseServiceTest extends TestCase
     public function test_upload_persists_kind_archive_for_tgz(): void
     {
         Storage::fake('local');
-        $release = $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0.tgz');
+        $release = $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0.tgz');
 
         $this->assertSame('archive', $release->kind);
     }
@@ -107,11 +107,11 @@ class ReleaseServiceTest extends TestCase
     public function test_download_by_filename_rejects_wrong_ext_same_tuple(): void
     {
         Storage::fake('local');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0.tgz');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0.tgz');
 
         // 同四元组、扩展名不同：不得把 tgz 的内容套 zip 文件名发出去
         $this->expectException(ModelNotFoundException::class);
-        $this->service->downloadByFilename('mynet_agent_linux_amd64_v1.0.0.zip', '127.0.0.1', 'phpunit');
+        $this->service->downloadByFilename('mynet-cli_linux_amd64_v1.0.0.zip', '127.0.0.1', 'phpunit');
     }
 
     public function test_download_by_filename_picks_exact_row_among_same_tuple(): void
@@ -153,7 +153,7 @@ class ReleaseServiceTest extends TestCase
         Storage::fake('local');
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('未知的产物扩展名');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0.rar');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0.rar');
     }
 
     public function test_upload_rejects_version_suffix_mistaken_for_ext(): void
@@ -162,7 +162,7 @@ class ReleaseServiceTest extends TestCase
         Storage::fake('local');
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('未知的产物扩展名');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0');
     }
 
     public function test_upload_rejects_truly_empty_extension(): void
@@ -170,16 +170,16 @@ class ReleaseServiceTest extends TestCase
         Storage::fake('local');
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('缺少扩展名');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'bare-artifact');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'bare-artifact');
     }
 
     public function test_upload_rejects_duplicate_filename(): void
     {
         Storage::fake('local');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0.tgz');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0.tgz');
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('filename 已存在');
-        $this->upload('mynet_agent', 'linux', 'amd64', 'v1.0.0', 'mynet_agent_linux_amd64_v1.0.0.tgz');
+        $this->upload('mynet-cli', 'linux', 'amd64', 'v1.0.0', 'mynet-cli_linux_amd64_v1.0.0.tgz');
     }
 
     public function test_upload_rejects_retired_product_tui(): void
@@ -205,8 +205,8 @@ class ReleaseServiceTest extends TestCase
     public function test_same_tuple_accepts_installer_and_archive(): void
     {
         Storage::fake('local');
-        $exe = $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.exe');
-        $zip = $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.zip');
+        $exe = $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.exe');
+        $zip = $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.zip');
 
         $this->assertSame('installer', $exe->kind);
         $this->assertSame('archive', $zip->kind);
@@ -216,28 +216,28 @@ class ReleaseServiceTest extends TestCase
     public function test_get_latest_filters_by_kind(): void
     {
         Storage::fake('local');
-        $this->upload('mynet_agent', 'darwin', 'arm64', 'v1.2.0', 'mynet_agent_darwin_arm64_v1.2.0.dmg');
-        $this->upload('mynet_agent', 'darwin', 'arm64', 'v1.2.0', 'mynet_agent_darwin_arm64_v1.2.0.tgz');
+        $this->upload('mynet-cli', 'darwin', 'arm64', 'v1.2.0', 'mynet-cli_darwin_arm64_v1.2.0.dmg');
+        $this->upload('mynet-cli', 'darwin', 'arm64', 'v1.2.0', 'mynet-cli_darwin_arm64_v1.2.0.tgz');
 
-        $installer = $this->service->getLatest('mynet_agent', 'darwin', 'arm64', '', 'installer');
-        $archive = $this->service->getLatest('mynet_agent', 'darwin', 'arm64', '', 'archive');
-        $any = $this->service->getLatest('mynet_agent', 'darwin', 'arm64');
+        $installer = $this->service->getLatest('mynet-cli', 'darwin', 'arm64', '', 'installer');
+        $archive = $this->service->getLatest('mynet-cli', 'darwin', 'arm64', '', 'archive');
+        $any = $this->service->getLatest('mynet-cli', 'darwin', 'arm64');
 
         $this->assertSame('installer', $installer->kind);
-        $this->assertSame('mynet_agent_darwin_arm64_v1.2.0.dmg', $installer->filename);
+        $this->assertSame('mynet-cli_darwin_arm64_v1.2.0.dmg', $installer->filename);
         $this->assertSame('archive', $archive->kind);
-        $this->assertSame('mynet_agent_darwin_arm64_v1.2.0.tgz', $archive->filename);
+        $this->assertSame('mynet-cli_darwin_arm64_v1.2.0.tgz', $archive->filename);
         $this->assertNotNull($any);
     }
 
     public function test_is_latest_is_per_kind(): void
     {
         Storage::fake('local');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.exe');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.zip');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.exe');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.zip');
 
-        $installer = $this->service->getLatest('mynet_agent', 'windows', 'amd64', '', 'installer');
-        $archive = $this->service->getLatest('mynet_agent', 'windows', 'amd64', '', 'archive');
+        $installer = $this->service->getLatest('mynet-cli', 'windows', 'amd64', '', 'installer');
+        $archive = $this->service->getLatest('mynet-cli', 'windows', 'amd64', '', 'archive');
         $this->assertTrue((bool) $installer->is_latest);
         $this->assertTrue((bool) $archive->is_latest);
     }
@@ -245,10 +245,10 @@ class ReleaseServiceTest extends TestCase
     public function test_newer_version_marks_both_kinds_latest(): void
     {
         Storage::fake('local');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.exe');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.2.0', 'mynet_agent_windows_amd64_v1.2.0.zip');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.3.0', 'mynet_agent_windows_amd64_v1.3.0.exe');
-        $this->upload('mynet_agent', 'windows', 'amd64', 'v1.3.0', 'mynet_agent_windows_amd64_v1.3.0.zip');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.exe');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.2.0', 'mynet-cli_windows_amd64_v1.2.0.zip');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.3.0', 'mynet-cli_windows_amd64_v1.3.0.exe');
+        $this->upload('mynet-cli', 'windows', 'amd64', 'v1.3.0', 'mynet-cli_windows_amd64_v1.3.0.zip');
 
         $old = Release::where('version', 'v1.2.0')->get();
         foreach ($old as $row) {

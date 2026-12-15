@@ -22,9 +22,9 @@ class TauriUpdaterContractTest extends TestCase
         $v1Sig = 'v1:key001:'.base64_encode(str_repeat('B', 64));
 
         // 1. Seed a legacy release that only has MyNet v1 signature & ordinary .pkg installer
-        $legacyPkg = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.pkg', 128, 'application/octet-stream');
+        $legacyPkg = UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0.pkg', 128, 'application/octet-stream');
         $legacy = $svc->upload([
-            'product' => 'mynet_desktop',
+            'product' => 'mynet',
             'version' => 'v0.5.0',
             'platform' => 'darwin',
             'arch' => 'arm64',
@@ -34,11 +34,11 @@ class TauriUpdaterContractTest extends TestCase
         ], $legacyPkg);
 
         // Ordinary manifest.json remains readable with v1 signature
-        $manifest = $this->getJson('/d/mynet_desktop/manifest.json')->assertOk()->json();
+        $manifest = $this->getJson('/d/mynet/manifest.json')->assertOk()->json();
         $this->assertSame($v1Sig, $manifest['versions']['v0.5.0']['artifacts'][0]['signature'] ?? null);
 
         // latest.json MUST NOT serve legacy v1-only record (returns defined 404 no-update response)
-        $this->getJson('/d/mynet_desktop/latest.json?channel=stable')
+        $this->getJson('/d/mynet/latest.json?channel=stable')
             ->assertNotFound();
 
         // 2. Migration rollback + upgrade drill on isolated SQLite DB preserves legacy record
@@ -61,8 +61,8 @@ class TauriUpdaterContractTest extends TestCase
         ]);
 
         // After upgrade, manifest.json still works and latest.json still refuses to infer from v1 signature
-        $this->getJson('/d/mynet_desktop/manifest.json')->assertOk();
-        $this->getJson('/d/mynet_desktop/latest.json?channel=stable')->assertNotFound();
+        $this->getJson('/d/mynet/manifest.json')->assertOk();
+        $this->getJson('/d/mynet/latest.json?channel=stable')->assertNotFound();
     }
 
     public function test_mixed_channels_never_add_beta_platform_to_stable(): void
@@ -70,7 +70,7 @@ class TauriUpdaterContractTest extends TestCase
         Storage::fake('local');
         foreach (['stable' => 'arm64', 'beta' => 'amd64'] as $channel => $arch) {
             $release = app(ReleaseService::class)->upload([
-                'product' => 'mynet_desktop', 'version' => 'v1.0.0', 'arch' => $arch,
+                'product' => 'mynet', 'version' => 'v1.0.0', 'arch' => $arch,
                 'platform' => 'darwin', 'channel' => $channel, 'is_stable' => $channel === 'stable',
                 'tauri_updater_signature' => 'test-'.$channel,
             ], UploadedFile::fake()->create('test.pkg', 1), UploadedFile::fake()->create('test.app.tar.gz', 1));
@@ -78,7 +78,7 @@ class TauriUpdaterContractTest extends TestCase
                 $release->forceFill(['created_at' => now()->addMinute()])->save();
             }
         }
-        $this->getJson('/d/mynet_desktop/latest.json?channel=stable')->assertOk()
+        $this->getJson('/d/mynet/latest.json?channel=stable')->assertOk()
             ->assertJsonCount(1, 'platforms')->assertJsonPath('platforms.darwin-aarch64.signature', 'test-stable');
     }
 
@@ -91,7 +91,7 @@ class TauriUpdaterContractTest extends TestCase
         // 1. Reject v1 signature string in tauri_updater_signature
         try {
             $svc->upload([
-                'product' => 'mynet_desktop',
+                'product' => 'mynet',
                 'version' => 'v0.5.0',
                 'platform' => 'darwin',
                 'arch' => 'arm64',
@@ -99,7 +99,7 @@ class TauriUpdaterContractTest extends TestCase
                 'signature' => $v1Sig,
                 'tauri_updater_signature' => $v1Sig,
                 'is_stable' => true,
-            ], UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.pkg', 64), UploadedFile::fake()->create('MyNet.app.tar.gz', 64));
+            ], UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0.pkg', 64), UploadedFile::fake()->create('MyNet.app.tar.gz', 64));
             $this->fail('Expected RuntimeException when submitting v1 signature as tauri_updater_signature');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('v1', $e->getMessage());
@@ -108,7 +108,7 @@ class TauriUpdaterContractTest extends TestCase
         // 2. Reject ordinary .pkg as tauri_updater_file
         try {
             $svc->upload([
-                'product' => 'mynet_desktop',
+                'product' => 'mynet',
                 'version' => 'v0.5.0',
                 'platform' => 'darwin',
                 'arch' => 'arm64',
@@ -116,7 +116,7 @@ class TauriUpdaterContractTest extends TestCase
                 'signature' => $v1Sig,
                 'tauri_updater_signature' => 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWdu',
                 'is_stable' => true,
-            ], UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.pkg', 64), UploadedFile::fake()->create('MyNet.pkg', 64));
+            ], UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0.pkg', 64), UploadedFile::fake()->create('MyNet.pkg', 64));
             $this->fail('Expected RuntimeException when submitting .pkg as tauri_updater_file');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('pkg', $e->getMessage());
@@ -124,7 +124,7 @@ class TauriUpdaterContractTest extends TestCase
 
         // 3. Valid dual-signed beta release (v0.5.0-rc.6)
         $betaRelease = $svc->upload([
-            'product' => 'mynet_desktop',
+            'product' => 'mynet',
             'version' => 'v0.5.0-rc.6',
             'platform' => 'darwin',
             'arch' => 'arm64',
@@ -132,13 +132,13 @@ class TauriUpdaterContractTest extends TestCase
             'signature' => $v1Sig,
             'tauri_updater_signature' => 'tauri-minisig-rc6-arm64',
             'is_stable' => false,
-        ], UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0-rc.6.pkg', 100), UploadedFile::fake()->create('MyNet.app.tar.gz', 80));
+        ], UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0-rc.6.pkg', 100), UploadedFile::fake()->create('MyNet.app.tar.gz', 80));
 
         // Stable channel MUST NOT serve beta release
-        $this->getJson('/d/mynet_desktop/latest.json?channel=stable')->assertNotFound();
+        $this->getJson('/d/mynet/latest.json?channel=stable')->assertNotFound();
 
         // Beta channel serves dual-signed rc6 with independent updater archive URL & Tauri signature
-        $betaResp = $this->getJson('/d/mynet_desktop/latest.json?channel=beta')
+        $betaResp = $this->getJson('/d/mynet/latest.json?channel=beta')
             ->assertOk()
             ->assertJsonPath('version', '0.5.0-rc.6')
             ->assertJsonPath('platforms.darwin-aarch64.signature', 'tauri-minisig-rc6-arm64');
@@ -146,24 +146,24 @@ class TauriUpdaterContractTest extends TestCase
         $this->assertStringEndsWith($betaRelease->tauri_updater_filename, $updaterUrl);
 
         // Ordinary manifest.json still carries v1 signature for the .pkg installer
-        $manifest = $this->getJson('/d/mynet_desktop/manifest.json')->assertOk()->json();
+        $manifest = $this->getJson('/d/mynet/manifest.json')->assertOk()->json();
         $this->assertSame($v1Sig, $manifest['versions']['v0.5.0-rc.6']['artifacts'][0]['signature'] ?? null);
 
-        // Dedicated updater archive is downloadable via /d/mynet_desktop/{updater_filename}
-        $this->get('/d/mynet_desktop/'.$betaRelease->tauri_updater_filename)
+        // Dedicated updater archive is downloadable via /d/mynet/{updater_filename}
+        $this->get('/d/mynet/'.$betaRelease->tauri_updater_filename)
             ->assertOk();
 
         // 4. Paused release MUST NOT be served
         Release::where('id', $betaRelease->id)->update(['paused' => true]);
-        $this->getJson('/d/mynet_desktop/latest.json?channel=beta')->assertNotFound();
+        $this->getJson('/d/mynet/latest.json?channel=beta')->assertNotFound();
         Release::where('id', $betaRelease->id)->update(['paused' => false]);
 
         // 5. Tampered updater file (SHA256 mismatch on disk) MUST NOT be served
         Storage::disk('local')->put($betaRelease->tauri_updater_file_path, 'tampered-bytes');
-        $this->getJson('/d/mynet_desktop/latest.json?channel=beta')->assertNotFound();
+        $this->getJson('/d/mynet/latest.json?channel=beta')->assertNotFound();
 
         // 6. Missing updater file on disk MUST NOT be served
         Storage::disk('local')->delete($betaRelease->tauri_updater_file_path);
-        $this->getJson('/d/mynet_desktop/latest.json?channel=beta')->assertNotFound();
+        $this->getJson('/d/mynet/latest.json?channel=beta')->assertNotFound();
     }
 }

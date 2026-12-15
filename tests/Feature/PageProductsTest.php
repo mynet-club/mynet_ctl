@@ -12,7 +12,7 @@ use Tests\TestCase;
  * 公开页面（首页 / 下载页）的产品面必须与 domain SSOT（ReleaseDomainService::PRODUCTS）同源。
  *
  * 为什么单独锁：PageController 曾硬编码 ['tui','gnb','utc']，而 admin 发布面早已改
- * SSOT 派生 —— 于是 mynet_agent/lua/proxy 产物「上传得了、页面看不到」（2026-10-13
+ * SSOT 派生 —— 于是 mynet-cli/lua/proxy 产物「上传得了、页面看不到」（2026-10-13
  * 对账 C3 发现 9）。两边各自绿挡不住这种分叉，只有断言「页面 tab 集合 == PRODUCTS
  * 键集合」才挡得住（同 ReleaseFilenameTest::test_domain_whitelists_are_self_consistent 的思路）。
  */
@@ -41,23 +41,23 @@ class PageProductsTest extends TestCase
         }
     }
 
-    public function test_downloads_page_renders_mynet_agent_releases(): void
+    public function test_downloads_page_renders_mynet_cli_releases(): void
     {
-        // mynet_agent 曾因硬编码白名单「上传得了、页面看不到」——这条是那类回归的最小复现。
-        $this->insertRelease('mynet_agent', 'mynet_agent_linux_amd64_v0.1.2.tgz', 'v0.1.2');
+        // mynet-cli 曾因硬编码白名单「上传得了、页面看不到」——这条是那类回归的最小复现。
+        $this->insertRelease('mynet-cli', 'mynet-cli_linux_amd64_v0.1.2.tgz', 'v0.1.2');
 
         $response = $this->get('/downloads');
         $response->assertOk();
-        $response->assertSee('mynet_agent_linux_amd64_v0.1.2.tgz', false);
+        $response->assertSee('mynet-cli_linux_amd64_v0.1.2.tgz', false);
     }
 
     public function test_home_page_latest_releases_cover_ssot_products(): void
     {
-        $this->insertRelease('mynet_agent', 'mynet_agent_linux_amd64_v0.1.2.tgz', 'v0.1.2');
+        $this->insertRelease('mynet-cli', 'mynet-cli_linux_amd64_v0.1.2.tgz', 'v0.1.2');
 
         $response = $this->get('/');
         $response->assertOk();
-        // 首页「最新版本」卡片：mynet_agent 的最新版要能看到
+        // 首页「最新版本」卡片：mynet-cli 的最新版要能看到
         $response->assertSee('v0.1.2');
     }
 

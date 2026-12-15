@@ -45,9 +45,12 @@ class ManifestServiceTest extends TestCase
         $result = $this->service->getAppsIndex();
         $products = $result['products'];
 
-        // Seeded products: gnb, tui(→mynet), utc, proxy
+        // Seeded products: gnb, tui, utc, proxy + active mynet/mynet-lite/mynet-cli
         $this->assertArrayHasKey('gnb', $products);
-        $this->assertArrayHasKey('mynet', $products); // tui → mynet alias
+        $this->assertArrayHasKey('tui', $products);
+        $this->assertArrayHasKey('mynet', $products);
+        $this->assertArrayHasKey('mynet-lite', $products);
+        $this->assertArrayHasKey('mynet-cli', $products);
         $this->assertArrayHasKey('utc', $products);
         $this->assertArrayHasKey('proxy', $products);
     }
@@ -64,11 +67,11 @@ class ManifestServiceTest extends TestCase
     public function test_apps_index_tui_deprecated(): void
     {
         $result = $this->service->getAppsIndex();
-        $mynet = $result['products']['mynet'];
+        $tui = $result['products']['tui'];
 
-        $this->assertTrue($mynet['deprecated']);
-        // successor 必须真实：指向现役 mynet_agent，不得指向已冻结的 client
-        $this->assertEquals('mynet_agent', $mynet['successor']);
+        $this->assertTrue($tui['deprecated']);
+        // successor 必须真实：指向现役 mynet-cli，不得指向已冻结的 client
+        $this->assertEquals('mynet-cli', $tui['successor']);
     }
 
     public function test_apps_index_client_plugins_retired(): void
@@ -84,7 +87,7 @@ class ManifestServiceTest extends TestCase
     public function test_apps_index_aliases(): void
     {
         $result = $this->service->getAppsIndex();
-        $this->assertEquals(['tui' => 'mynet'], $result['aliases']);
+        $this->assertEquals([], $result['aliases']);
     }
 
     public function test_apps_index_backward_compatible_apps(): void
@@ -153,12 +156,12 @@ class ManifestServiceTest extends TestCase
         $this->assertContains('arm64', $arches);
     }
 
-    public function test_manifest_mynet_alias_resolves_to_tui(): void
+    public function test_manifest_tui_resolves_directly(): void
     {
-        $result = $this->service->getManifest('mynet');
+        $result = $this->service->getManifest('tui');
 
         $this->assertNotNull($result);
-        $this->assertEquals('mynet', $result['project']); // external name
+        $this->assertEquals('tui', $result['project']);
         $this->assertArrayHasKey('v1.4.0', $result['versions']);
     }
 

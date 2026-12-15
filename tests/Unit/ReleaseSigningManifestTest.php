@@ -18,11 +18,11 @@ class ReleaseSigningManifestTest extends TestCase
         Storage::fake('local');
 
         $svc = app(ReleaseService::class);
-        $file = UploadedFile::fake()->create('mynet_agent_linux_amd64_v0.5.0-rc.1.tgz', 64, 'application/gzip');
+        $file = UploadedFile::fake()->create('mynet-cli_linux_amd64_v0.5.0-rc.1.tgz', 64, 'application/gzip');
 
         $sig = 'v1:deadbeef:'.base64_encode(str_repeat('A', 64));
         $release = $svc->upload([
-            'product' => 'mynet_agent',
+            'product' => 'mynet-cli',
             'version' => 'v0.5.0-rc.1',
             'platform' => 'linux',
             'arch' => 'amd64',
@@ -40,7 +40,7 @@ class ReleaseSigningManifestTest extends TestCase
         $this->assertSame('v0.4.0', $release->min_version);
         $this->assertFalse($release->paused);
 
-        $manifest = app(ManifestService::class)->getManifest('mynet_agent');
+        $manifest = app(ManifestService::class)->getManifest('mynet-cli');
         $this->assertNotNull($manifest);
         $this->assertSame('v0.5.0-rc.1', $manifest['latest']['beta']);
         $this->assertNull($manifest['latest']['stable']);
@@ -58,17 +58,17 @@ class ReleaseSigningManifestTest extends TestCase
         Storage::fake('local');
         $svc = app(ReleaseService::class);
 
-        $darwinPkg = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.0.pkg', 64, 'application/octet-stream');
+        $darwinPkg = UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0.pkg', 64, 'application/octet-stream');
         $darwinUpdater = UploadedFile::fake()->create('MyNet.app.tar.gz', 64, 'application/gzip');
-        $winExe = UploadedFile::fake()->create('mynet_desktop_windows_amd64_v0.5.0.exe', 64, 'application/octet-stream');
+        $winExe = UploadedFile::fake()->create('mynet_windows_amd64_v0.5.0.exe', 64, 'application/octet-stream');
         $winUpdater = UploadedFile::fake()->create('MyNet_x64-setup.nsis.zip', 64, 'application/zip');
-        $pausedPkg = UploadedFile::fake()->create('mynet_desktop_darwin_arm64_v0.5.1.pkg', 64, 'application/octet-stream');
+        $pausedPkg = UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.1.pkg', 64, 'application/octet-stream');
         $pausedUpdater = UploadedFile::fake()->create('MyNet-051.app.tar.gz', 64, 'application/gzip');
 
         $v1Sig = 'v1:deadbeef:'.base64_encode(str_repeat('A', 64));
 
         $svc->upload([
-            'product' => 'mynet_desktop',
+            'product' => 'mynet',
             'version' => 'v0.5.0',
             'platform' => 'darwin',
             'arch' => 'arm64',
@@ -78,7 +78,7 @@ class ReleaseSigningManifestTest extends TestCase
             'is_stable' => true,
         ], $darwinPkg, $darwinUpdater);
         $svc->upload([
-            'product' => 'mynet_desktop',
+            'product' => 'mynet',
             'version' => 'v0.5.0',
             'platform' => 'windows',
             'arch' => 'amd64',
@@ -88,7 +88,7 @@ class ReleaseSigningManifestTest extends TestCase
             'is_stable' => true,
         ], $winExe, $winUpdater);
         $svc->upload([
-            'product' => 'mynet_desktop',
+            'product' => 'mynet',
             'version' => 'v0.5.1',
             'platform' => 'darwin',
             'arch' => 'arm64',
@@ -99,7 +99,7 @@ class ReleaseSigningManifestTest extends TestCase
             'is_stable' => true,
         ], $pausedPkg, $pausedUpdater);
 
-        $latest = app(ManifestService::class)->getTauriUpdaterManifest('mynet_desktop', 'stable');
+        $latest = app(ManifestService::class)->getTauriUpdaterManifest('mynet', 'stable');
         $this->assertNotNull($latest);
         $this->assertSame('0.5.0', $latest['version']);
         $this->assertSame('minisig-darwin-050', $latest['platforms']['darwin-aarch64']['signature']);

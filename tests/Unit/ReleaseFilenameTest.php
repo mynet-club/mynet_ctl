@@ -82,18 +82,36 @@ class ReleaseFilenameTest extends TestCase
         $this->assertTrue($this->svc->validateCombination($got['platform'], $got['arch']));
     }
 
-    /** tui 的别名行为不能被破坏：文件名用 mynet，反解析回 tui */
-    public function test_tui_alias_still_round_trips(): void
+    /** mynet / mynet-lite / mynet-cli 统一命名往返且互斥，mynet 不再反解为 tui */
+    public function test_mynet_series_round_trips_cleanly(): void
     {
         $this->assertSame(
-            'mynet_linux_amd64_v0.9.8.10.tgz',
-            $this->svc->generateFilename('tui', 'linux', 'amd64', 'v0.9.8.10')
+            'mynet_darwin_arm64_v0.5.0-beta.1.pkg',
+            $this->svc->generateFilename('mynet', 'darwin', 'arm64', 'v0.5.0-beta.1', 'pkg')
+        );
+        $this->assertSame(
+            'mynet-lite_linux_amd64_v0.5.0.tgz',
+            $this->svc->generateFilename('mynet-lite', 'linux', 'amd64', 'v0.5.0')
+        );
+        $this->assertSame(
+            'mynet-cli_windows_amd64_v0.5.0.zip',
+            $this->svc->generateFilename('mynet-cli', 'windows', 'amd64', 'v0.5.0')
         );
 
-        $got = $this->svc->parseFilename('mynet_linux_amd64_v0.9.8.10.tgz');
-        $this->assertNotNull($got);
-        $this->assertSame('tui', $got['product'], 'mynet 是 tui 的对外别名，须反解回 tui');
-        $this->assertNotSame('mynet_agent', $got['product'], 'mynet 不得被当成 agent');
+        $gotDesktop = $this->svc->parseFilename('mynet_darwin_arm64_v0.5.0-beta.1.pkg');
+        $this->assertNotNull($gotDesktop);
+        $this->assertSame('mynet', $gotDesktop['product']);
+        $this->assertSame('installer', $gotDesktop['kind']);
+
+        $gotLite = $this->svc->parseFilename('mynet-lite_linux_amd64_v0.5.0.tgz');
+        $this->assertNotNull($gotLite);
+        $this->assertSame('mynet-lite', $gotLite['product']);
+        $this->assertSame('archive', $gotLite['kind']);
+
+        $gotCli = $this->svc->parseFilename('mynet-cli_openwrt_arm64_v0.5.0.tgz');
+        $this->assertNotNull($gotCli);
+        $this->assertSame('mynet-cli', $gotCli['product']);
+        $this->assertSame('openwrt', $gotCli['platform']);
     }
 
     /**
@@ -156,14 +174,16 @@ class ReleaseFilenameTest extends TestCase
         }
     }
 
-    /** agent 必须作为一等产品存在于白名单，否则 validateProduct 会拒收上传 */
-    public function test_agent_is_a_registered_product(): void
+    /** mynet / mynet-lite / mynet-cli 必须作为一等产品存在于白名单，旧命名退役拒收新上传 */
+    public function test_mynet_series_are_registered_products(): void
     {
-        $this->assertTrue($this->svc->validateProduct('mynet_agent'));
-        $this->assertNull(
-            ReleaseDomainService::PRODUCTS['mynet_agent']['alias'],
-            'mynet_agent 不应有别名（有别名会让文件名前缀变样）'
-        );
+        foreach (['mynet', 'mynet-lite', 'mynet-cli'] as $prod) {
+            $this->assertTrue($this->svc->validateProduct($prod), "{$prod} 应为现役产品");
+            $this->assertNull(ReleaseDomainService::PRODUCTS[$prod]['alias']);
+        }
+        foreach (['mynet_agent', 'mynet_lite', 'mynet_desktop'] as $legacy) {
+            $this->assertFalse($this->svc->validateProduct($legacy), "旧产品名 {$legacy} 应已退役拒收上传");
+        }
     }
 
     /**
@@ -198,8 +218,10 @@ class ReleaseFilenameTest extends TestCase
         foreach (array_keys(ReleaseDomainService::PLATFORMS) as $platform) {
             $this->assertTrue($this->svc->validatePlatform($platform), "平台应可上传: {$platform}");
         }
-        // 发布面必须点得到 mynet_agent 与 openwrt-sdk（曾因控制器硬编码清单漏掉）
-        $this->assertContains('mynet_agent', array_keys(ReleaseDomainService::PRODUCTS));
+        // 发布面必须点得到 mynet / mynet-lite / mynet-cli 与 openwrt-sdk
+        $this->assertContains('mynet', array_keys(ReleaseDomainService::PRODUCTS));
+        $this->assertContains('mynet-lite', array_keys(ReleaseDomainService::PRODUCTS));
+        $this->assertContains('mynet-cli', array_keys(ReleaseDomainService::PRODUCTS));
         $this->assertContains('openwrt-sdk', array_keys(ReleaseDomainService::PLATFORMS));
     }
 

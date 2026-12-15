@@ -46,12 +46,12 @@ class ManifestEndpointTest extends TestCase
         $this->assertArrayHasKey('utc', $data['products']);
     }
 
-    public function test_apps_json_mynet_is_deprecated(): void
+    public function test_apps_json_tui_is_deprecated(): void
     {
         $this->getJson('/d/apps.json')
             ->assertOk()
-            ->assertJsonPath('products.mynet.deprecated', true)
-            ->assertJsonPath('products.mynet.successor', 'mynet_agent');
+            ->assertJsonPath('products.tui.deprecated', true)
+            ->assertJsonPath('products.tui.successor', 'mynet-cli');
     }
 
     public function test_apps_json_client_plugins_retired(): void
@@ -69,7 +69,7 @@ class ManifestEndpointTest extends TestCase
     {
         $this->getJson('/d/apps.json')
             ->assertOk()
-            ->assertJsonPath('aliases.tui', 'mynet');
+            ->assertJsonPath('aliases', []);
     }
 
     public function test_apps_json_has_backward_compatible_apps(): void
@@ -129,10 +129,10 @@ class ManifestEndpointTest extends TestCase
         $this->assertArrayHasKey('sha256', $artifact);
     }
 
-    public function test_mynet_manifest_alias_works(): void
+    public function test_tui_manifest_direct_lookup_works(): void
     {
-        // "mynet" is external alias for internal "tui"
-        $response = $this->getJson('/d/mynet/manifest.json');
+        // "mynet" 现为现役桌面完整版，历史 tui 直接通过 /d/tui/manifest.json 查询
+        $response = $this->getJson('/d/tui/manifest.json');
         $response->assertOk();
 
         $data = $response->json();
@@ -235,13 +235,13 @@ class ManifestEndpointTest extends TestCase
     public function test_upload_rejects_prerelease_version_on_stable_channel(): void
     {
         $service = app(\App\Services\Release\ReleaseService::class);
-        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('mynet_lite_darwin_arm64_v0.5.0-rc.5.tar.gz', 'FAKE-TAR');
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('mynet-lite_darwin_arm64_v0.5.0-rc.5.tgz', 'FAKE-TAR');
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('禁止发布到 stable 渠道');
 
         $service->upload([
-            'product' => 'mynet_lite',
+            'product' => 'mynet-lite',
             'version' => 'v0.5.0-rc.5',
             'platform' => 'darwin',
             'arch' => 'arm64',

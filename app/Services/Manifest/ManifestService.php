@@ -31,11 +31,9 @@ class ManifestService
 
     /**
      * 外部名称 → CTL 内部 product 名称
-     * tui 二进制在旧体系中称为 "mynet"
+     * 2026-12-15：mynet 现为现役桌面完整版，不再别名映射到已退役的 tui。
      */
-    private const ALIASES = [
-        'mynet' => 'tui',
-    ];
+    private const ALIASES = [];
 
     /**
      * client 产品的 Node.js 插件定义（静态，后续可迁移到数据库）
@@ -112,7 +110,7 @@ class ManifestService
             // tui 标记为废弃
             if ($product === 'tui') {
                 $entry['deprecated'] = true;
-                $entry['successor'] = 'mynet_agent'; // 真实现役产品，不得指向已冻结 client
+                $entry['successor'] = 'mynet-cli'; // 真实现役产品，不得指向已冻结 client
             }
 
             // client 产品附带插件清单
@@ -142,7 +140,7 @@ class ManifestService
             'generated_at' => now()->toIso8601String(),
             'products' => $products,
             'apps' => $apps,        // 旧客户端兼容
-            'aliases' => ['tui' => 'mynet'],
+            'aliases' => [],
         ];
     }
 
@@ -364,10 +362,10 @@ class ManifestService
      *
      * 仅返回未熔断（paused=false）、渠道匹配且携带有效签名的最高版本。
      *
-     * @param  string       $product  产品名（默认 mynet_desktop）
+     * @param  string       $product  产品名（默认 mynet）
      * @param  string|null  $channel  订阅渠道（stable|beta|dev，默认 stable）
      */
-    public function getTauriUpdaterManifest(string $product = 'mynet_desktop', ?string $channel = null): ?array
+    public function getTauriUpdaterManifest(string $product = 'mynet', ?string $channel = null): ?array
     {
         $internalProduct = $this->toInternalName($product);
         $subChannel = in_array($channel, ['stable', 'beta', 'dev'], true) ? $channel : 'stable';
@@ -439,7 +437,7 @@ class ManifestService
 
             return [
                 'version' => ltrim((string) $version, 'v'),
-                'notes' => trim((string) ($first->changelog ?: "MyNet Desktop {$version}")),
+                'notes' => trim((string) ($first->changelog ?: "MyNet {$version}")),
                 'pub_date' => $first->created_at ? $first->created_at->toIso8601String() : now()->toIso8601String(),
                 'platforms' => $platforms,
             ];
