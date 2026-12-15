@@ -18,6 +18,15 @@
 
 ## 0. 开工必读（新会话从这里进）
 
+> **产品事实层（AI 产品知识库入口）**：回答「产品是什么、怎么装、怎么用、怎么排错」只看这组——
+> 产品形态 [brand-guide.md](brand-guide.md) §5 · [conventions.md](conventions.md) 产品标识 ｜
+> 架构 [mynet-overview.md](mynet-overview.md) · [architecture.md](architecture.md) · [ecosystem.md](ecosystem.md) ｜
+> 技术参考 [mynet.md](mynet.md) · [network-topology.md](network-topology.md) ｜
+> 安装/生命周期 [spec/lifecycle-contract.md](spec/lifecycle-contract.md) · [spec/paths.md](spec/paths.md) ｜
+> API [api-specification.md](api-specification.md) · [spec/local-api.md](spec/local-api.md) · [spec/v1-error-codes.md](spec/v1-error-codes.md) · [spec/v1-permission-matrix.md](spec/v1-permission-matrix.md) ｜
+> 排错/运维 [troubleshoot-connectivity.md](troubleshoot-connectivity.md) · [tcp-tunnel-experience.md](tcp-tunnel-experience.md) · [gnb-suite-runbook.md](gnb-suite-runbook.md) · [deployment-registry.md](deployment-registry.md)。
+> 其余（计划、审计、治理、项目记忆、rc6/o7 执行记录）属**开发过程层**，不进产品问答。
+
 | 文件 | 回答的问题 | 状态 |
 |------|-----------|------|
 | [project-memory.md](project-memory.md) | **当前状态与持续约定** — UTC 搁置、API 更名、小闭环入口 | 现行 |
@@ -26,7 +35,7 @@
 | [AGENTS.md](AGENTS.md) | **怎么干活** — 硬约束 · 工作方法 · 安全红线 · 坑 · DoD | 现行 |
 | [mynet-overview.md](mynet-overview.md) | **为什么这么设计** — 九条主线、L1–L7、决策记录 | 现行 |
 | [repo-migration.md](repo-migration.md) | **仓库怎么建、代码怎么搬** — 9 阶段 + 搬运清单 + 隐性知识 | 现行 |
-| [dev-plan.md](dev-plan.md) | **建完做什么** — 76 项计划顺序表（S 段跟踪入口） | 现行 |
+| [dev-plan.md](dev-plan.md) | **建完做什么** — 77 项计划顺序表（S 段跟踪入口） | 现行 |
 | [long-range-plan-deep.md](long-range-plan-deep.md) | **现在真正该做什么** — V0–V5 波次 + 人工闸门 + 反纸面达成五条 | 现行 |
 | [cross-project-issues.md](cross-project-issues.md) | **欠了什么债** — CPI 台账（发现即记，修好移入已修复） | 现行 |
 | [upstream-dsplat-issues.md](upstream-dsplat-issues.md) | **哪些是框架的锅** — 上游缺陷 + 可粘贴提示词 | 现行 |
@@ -68,11 +77,26 @@
 | [spec/route-apply-unification.md](spec/route-apply-unification.md) | 路由写入归一（L6 单入口） | 现行 |
 | [spec/route-firewall-split.md](spec/route-firewall-split.md) | 路由 / 防火墙分工 — L5 驱动 vs L6 系统 | 现行 |
 | [spec/proxy-conf-design.md](spec/proxy-conf-design.md) | proxy.conf 设计 — route.conf 延续 + 热读取（v3） | 现行 |
+| [spec/proxy-exit-contract-lock.md](spec/proxy-exit-contract-lock.md) | 出口许可合同锁定（授权/撤销边界） | 现行 |
+| [spec/pc-proxy-lifecycle.md](spec/pc-proxy-lifecycle.md) | PC 代理生命周期（Windows/Linux/macOS 同步面） | 现行 |
+| [spec/auto-mesh-planner.md](spec/auto-mesh-planner.md) | 自动组网规划器设计决策包（未裁决前不写运行时码） | 待裁 |
+| [spec/p4-forwarding-proxy-plan.md](spec/p4-forwarding-proxy-plan.md) | P4 转发代理方案 | 待裁 |
+| [spec/model-routing.md](spec/model-routing.md) | **模型分工和成本复盘** — AI 调度/并发/缓存默认值 | 现行 |
+| [spec/rc6-onboarding-handoff.md](spec/rc6-onboarding-handoff.md) | RC6 初始化/登录/设备部署体验优化任务书 | 归档（执行记录见执行报告） |
+| [spec/rc6-cross-repo-acceptance.md](spec/rc6-cross-repo-acceptance.md) | RC6 跨仓验收标准 | 归档 |
+| [spec/rc6-cross-repo-repair-playbook.md](spec/rc6-cross-repo-repair-playbook.md) | RC6 跨仓修复手册 | 归档 |
+| [spec/rc6-onboarding-execution-report.md](spec/rc6-onboarding-execution-report.md) | RC6 执行与验收报告（2026-12-14 快照） | 归档 |
+| [spec/o7-acceptance-record.md](spec/o7-acceptance-record.md) | O7 验收记录 | 归档 |
+| [spec/tips-kb-contract.md](spec/tips-kb-contract.md) | **tips/小助手知识库**：蒸馏清单 + 载荷契约 + `/d/kb/` 分发与合并语义 | 现行 |
+| [spec/assistant-selection.md](spec/assistant-selection.md) | 小助手接入与 provider 选型（BYOK 直连 + 只读工具面 v1） | 现行 |
+| [spec/biz-migrate-180-to-xiawo.md](spec/biz-migrate-180-to-xiawo.md) | 业务面迁移 `.180` → xiawo（gw 留 `.180`） | 已执行（2026-11-03） |
+| [spec/node-upgrade-plan-180-182.md](spec/node-upgrade-plan-180-182.md) | 现网升级部署计划（H6，`.180`/`.182`） | 计划，未执行 |
+| [spec/node-upgrade-runbook-180-182.md](spec/node-upgrade-runbook-180-182.md) | 升级 Runbook（H6 可执行清单） | 未执行 |
 | [spec/auth.md](spec/auth.md) | 登录 / 登出 / Token 刷新 | **冻结**（旧线 mynet_lua / mynet_client 对照，不是现行实现依据） |
 | [spec/wizard.md](spec/wizard.md) | 安装向导：首次配置、Zone/节点选择、配置同步 | **冻结**（旧线对照，不是现行实现依据） |
 | [spec/service.md](spec/service.md) | 服务三层启停（GNB → 路由 → 防火墙） | **冻结**（旧线对照，不是现行实现依据） |
 | [spec/plugins.md](spec/plugins.md) | 插件生命周期（heartbeat、updater、proxy） | **冻结**（旧线对照，不是现行实现依据） |
-| [spec/debug-env.md](spec/debug-env.md) | macOS 本地调试环境（vm / vml） | 现行 |
+| [spec/debug-env.md](spec/debug-env.md) | macOS 本地调试环境（vm / vml） | **冻结**（旧线 mynet_lua / mynet_client 对照） |
 | [spec/node-status-gate.md](spec/node-status-gate.md) | `node_status` 谁说了算 — GET 只读（已执行）/ 心跳无条件写 1（保持） | **已裁决**（2026-10-04） |
 | [spec/zone-removal.md](spec/zone-removal.md) | Zone 删除 — 实为「改名 + 两件残留物」；裁定改名保留、假租户兜底改指真实平台租户 | **已裁决**（2026-10-04） |
 | [spec/proxy.md](spec/proxy.md) | 代理分流（旧线） | **冻结** → 改用 `proxy-split.md` |
@@ -87,7 +111,11 @@
 | [skill-kit.md](skill-kit.md) | **管理技能生成包**：目标/查配置/调设置 + 安全总则 + skill 生成与自升级（自描述，含升级地址） | 现行 |
 | [troubleshoot-connectivity.md](troubleshoot-connectivity.md) | 连通性排错手册 — A–E 五步法 | 现行 |
 | [tcp-tunnel-experience.md](tcp-tunnel-experience.md) | TCP 隧道链路故障经验：GRO 校验和 / PMTU MSS / BBR | 现行 |
+| [gnb-suite-runbook.md](gnb-suite-runbook.md) | GNB 套件运行手册 | 现行 |
+| [network-topology.md](network-topology.md) | 网络拓扑 | 现行 |
 | [node-connectivity-checklist.md](node-connectivity-checklist.md) | GNB 密钥实现对照 + 节点连通性检查模型 | 现行 |
+| [audit-2026-10-13.md](audit-2026-10-13.md) | 2026-10-13 全仓审计总报告（分册在 audit-2026-10-13/） | 归档 |
+| [dba-operations-ticket-2026-10.md](dba-operations-ticket-2026-10.md) | DBA/运维工单（A 栏取证 + B 栏写动作 + §F 执行记录） | 归档 |
 | [`../../.credentials/`](../../.credentials/) | 凭证集中目录（模板入仓，真实凭证不入仓） | 现行 |
 
 ### 1.4 API
@@ -128,7 +156,7 @@
 |---|---|---|
 | **① 入口** | [project-memory.md](project-memory.md) | **现在什么状态** + 下一步指向。**状态快照（HEAD / 未推送 / 测试计数）的唯一权威** |
 | **② 当期** | [spec/proxy-permission-loop-playbook.md](spec/proxy-permission-loop-playbook.md) | **Proxy验收子线** —— §10 保留七项实机验收；整体交付编排见 [v1交付收口](spec/v1-delivery-closure-playbook.md) |
-| **③ 勾选台账** | [dev-plan.md](dev-plan.md) | **任务勾选记在哪** —— §3 是 76 项计划顺序表，**任务 ID 唯一标识** |
+| **③ 勾选台账** | [dev-plan.md](dev-plan.md) | **任务勾选记在哪** —— §3 是 77 项计划顺序表，**任务 ID 唯一标识** |
 
 **只管口径、不跟着勾选**：
 
@@ -146,7 +174,7 @@
 |------|------|----|------|
 | [project-memory.md](project-memory.md) | 开工入口 + 状态快照唯一权威 | ① | 现行 |
 | [spec/proxy-permission-loop-playbook.md](spec/proxy-permission-loop-playbook.md) | 当期小闭环（出口授权） | ② | 现行 |
-| **[dev-plan.md](dev-plan.md)** | **S 段 76 项计划顺序表**（任务 ID 唯一标识） | ③ | 现行 |
+| **[dev-plan.md](dev-plan.md)** | **S 段 77 项计划顺序表**（任务 ID 唯一标识） | ③ | 现行 |
 | [long-range-plan-deep.md](long-range-plan-deep.md) | V 段底座波次 + 人工闸门 + D1–D5 | ④ 口径 | 现行 |
 | [long-range-plan.md](long-range-plan.md) | R 段 R0–R5（条目已并入 deep） | ④ 口径 | 现行 |
 | [long-range-plan-t.md](long-range-plan-t.md) | T 段 T0–T5（条目已并入 deep） | ④ 口径 | 现行 |

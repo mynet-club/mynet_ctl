@@ -1068,3 +1068,11 @@ LOOP-3 专项提交证据：agent `3e3d464`；默认 make check 与隔离内核�
 
 - `Dashboard.vue` 直连 `/v1/tenant/members`、`/v1/tenant/settings`、`/v1/tenants/{id}/credits`；未装模块时 404 → 成员 0、团队信息空白。
 - 修复：只读兼容端点 `DashboardCompatController`（Operator 成员 / 团队档案 / 零余额），不复制写面。
+
+## CPI-91：guard 模板 C3 命名判据未随产品命名收口（2026-12-15，待修复）
+
+- 2026-12-15 产品命名收口（`mynet`/`mynet-lite`/`mynet-cli`）后，`mynet_agent/.githooks/guard.sh:371-373` 已改锁新前缀，
+  但模板 `docs/knowledge-base/templates/.githooks/guard.sh:363-365` 与 `mynet_ctl/.githooks/guard.sh` 副本仍锁旧 `mynet_agent_*`——
+  三份不一致，从模板 `cp` 装 hook 的仓会拿到过时判据（把现役产品产物名当漂移拦截）。
+- 修复方向：模板 + ctl 副本对齐 agent 侧新前缀（`mynet_*`/`mynet-lite_*`/`mynet-cli_*`，`mynet_agent_*` 仅历史件豁免），
+  跑 `guard_test.sh` 45 用例回归后再同步各仓副本（先 `diff` 保留 mynet_agent B2 分叉）。

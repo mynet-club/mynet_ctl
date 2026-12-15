@@ -37,8 +37,10 @@
 > · **home**：系统级唯一（节点守护要建 TUN/写路由/持密钥，**不做用户级模式**）。
 >   unix = **`/opt/mynet`**（与 prefix 同树）、OpenWrt = `/etc/mynet`、Windows = `C:\ProgramData\MyNet`。
 > · **`conf/`**：意图 + 身份 + **原生配置**（apply 渲染结果），进备份。
-> · **运行投影**：目标位 **`/var/run/mynet/<nodeId>/`**（gnb `-c` 指这里；map/pid 也落这）。
->   `/var/run` 常为 tmpfs、重启即空 → **起服务前必须先 apply 投影**。
+> · **运行投影**：目标位 **`/var/run/mynet/<nodeId>/`**（`RunProjectionPath`，`paths.go:308-323`，
+>   现供状态探测/出口探测取位）。**现行 `gnb -c` 仍指 conf 节点目录**，`gnb.map`/`gnb.pid`
+>   随 `-c` 落 `conf/<form>/<nodeId>/`（`gnb.go:242-243`：gnb 自默认 `<conf_dir>/{gnb.pid,gnb.map}`）。
+>   `/var/run` 常为 tmpfs、重启即空 → 若启用投影，起服务前必须先 apply 投影。
 > · **「投影」只指运行副本**；conf 里的驱动文件叫**原生配置**，不叫投影。
 
 > **节点唯一存放位（2026-10-13 D4-E，现行代码）**：`<home>/conf/<form>/<nodeId>/`
@@ -54,10 +56,12 @@
 │   ├── mode.json                      #   激活谁（local|online + tenant/node/driver）
 │   ├── gateways.json                  #   网关列表
 │   ├── local/ | online/
+│   │   ├── <tenant>/profile.json      #   租户档案（online 下与节点目录并存）
 │   │   └── <nodeId>/                  #   ★节点唯一存放位
 │   │       ├── meta.json
 │   │       ├── security/ ed25519/     #   密钥
 │   │       ├── node.conf route.conf address.conf [proxy.conf | wg.conf]  # 原生配置
+│   │       ├── gnb.map · gnb.pid      #   gnb -c 同源默认落这（现行）
 │   │       └── …
 │   └── plugins/
 ├── plugins/                           # 插件包体
@@ -65,9 +69,9 @@
 ├── state/last-good/<ts>/              # apply 成功快照
 └── backups/
 
-/var/run/mynet/<nodeId>/               # ★运行投影（可丢；重启后先 apply 再起服务）
-├── （原生配置副本，gnb -c / wg 指这）
-├── gnb.map · gnb.pid                  # 运行脏文件不进 conf
+/var/run/mynet/<nodeId>/               # ★运行投影（可丢；目标位，供状态探测取位）
+├── （原生配置副本，启用投影后 gnb -c / wg 指这）
+├── gnb.map · gnb.pid                  # 启用投影后落这；现行随 -c 落 conf 节点目录
 └── …
 ```
 

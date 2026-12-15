@@ -1,7 +1,7 @@
 # MyNet 操作契约规范（Operation Contract Spec）
 
 > **SSOT 位置**：`mynet_ctl/docs/knowledge-base/spec/`  
-> **上次更新**：2026-10-04  
+> **上次更新**：2026-12-15
 > **适用项目**：**mynet_agent**（`mynetd`，跨端一致逻辑的唯一实现）；`mynet_gui`（浏览器壳）/ `mynet_openwrt` / `mynet_desktop`（只调不改的壳）。`mynet_ui` 是历史仓（不在 workspace，页面素材已进 `mynet_web`）  
 > 旧线口径（`mynet_lua` / `mynet_client`）已冻结，见 [`../integration-plan-v2.md`](../integration-plan-v2.md) §2。
 
@@ -41,7 +41,7 @@
 | [fixtures/bundle-envelope-v2/](fixtures/bundle-envelope-v2/) | R2 双端互解 fixtures（Go/PHP 共用，7 场景） | 共享测试数据 |
 | [v1-permission-matrix.md](v1-permission-matrix.md) | **权限矩阵（P0 冻结件）**：R1–R6 边界规则 + 六表面×操作域判据 + 9 条实测洞 | 全线（后端 / agent / 壳） |
 | [v1-error-codes.md](v1-error-codes.md) | **稳定错误码清单（P0 冻结件）**：7 套信封现状 + 现有码注册表 + 死码与分叉 + 冻结口径 | 全线（后端 / agent / 壳） |
-| [local-api.md](local-api.md) | 本机能力面：mynetd HTTP/ubus 契约（GUI/OpenWrt 壳只调不改） | 目标线 ⚠️ 信封口径与代码不符，见 [v1-error-codes.md](v1-error-codes.md) §3-5 |
+| [local-api.md](local-api.md) | 本机能力面：mynetd HTTP/ubus 契约（GUI/OpenWrt 壳只调不改） | **现行**（2026-12-15 已按路由表逐项复核；旧信封口径已销） |
 | [data-models.md](data-models.md) | 所有数据结构（JSON/conf 格式，唯一定义处） | 目标线 |
 | [tips-kb-contract.md](tips-kb-contract.md) | **tips/小助手知识库**：蒸馏清单（md→chunk）+ tips-kb.json 载荷契约 + `/d/kb/` 分发与 id 合并语义 + tips 联动字段 | **现行**（契约+实现批已落，见 dev-plan #77/KB-1） |
 | [assistant-selection.md](assistant-selection.md) | **小助手接入与 provider 选型**：BYOK 桌面直连架构口径（无 BFF）+ 可达性优先选型矩阵 + 只读工具面 v1 + 复测方法 | **现行**（2026-10-31 口径成文） |
@@ -52,6 +52,24 @@
 | [proxy.md](proxy.md) | 代理分流操作契约 | ⚠️ **冻结（旧线）**，新线见 [proxy-split.md](proxy-split.md) |
 | [plugins.md](plugins.md) | 插件生命周期（heartbeat、updater、proxy）；心跳 HMAC 签名细节 | ⚠️ **冻结（旧线）** |
 | [debug-env.md](debug-env.md) | macOS 本地调试环境：vm（OpenWrt）/ vml（Debian+client） | ⚠️ **冻结（旧线）** |
+| [paths.md](paths.md) | **路径 SSOT**：存储 / 运行 / 投影 / 运行态 | **现行** |
+| [platform-lifecycle-build-playbook.md](platform-lifecycle-build-playbook.md) | 跨平台安装/构建实施选择与差距表 | 规划（运行时未全实施） |
+| [lifecycle-contract.md](lifecycle-contract.md) | 见上（H0 合同） | **现行** |
+| [proxy-conf-design.md](proxy-conf-design.md) | proxy.conf 设计（route.conf 延续 + 热读取 v3） | **现行** |
+| [proxy-permission-loop-playbook.md](proxy-permission-loop-playbook.md) | 出口授权到应用与撤销的小闭环验收 | **现行** |
+| [proxy-exit-contract-lock.md](proxy-exit-contract-lock.md) | 出口许可合同锁定（授权/撤销边界） | **现行** |
+| [route-apply-unification.md](route-apply-unification.md) | 路由写入归一（L6 单入口） | **现行** |
+| [route-firewall-split.md](route-firewall-split.md) | 路由 / 防火墙分工 — L5 驱动 vs L6 系统 | **现行** |
+| [gnb-compat-baseline.md](gnb-compat-baseline.md) | GNB 兼容基线决策包（登记实测、待主线裁决） | **现行** |
+| [node-status-gate.md](node-status-gate.md) | `node_status` 谁说了算 | **已裁决**（2026-10-04） |
+| [zone-removal.md](zone-removal.md) | Zone 删除 = 改名 + 两件残留物 | **已裁决**（2026-10-04） |
+| [mynetd-ops-contract.md](mynetd-ops-contract.md) | mynetd Ops 合同：执行器命令面/信封/超时分级（2026-12-15 复核） | **现行**（G3.a 冻结） |
+| [model-routing.md](model-routing.md) | **模型分工和成本复盘**：AI 调度/并发/缓存默认值 | **现行** |
+| [pc-proxy-lifecycle.md](pc-proxy-lifecycle.md) | PC 代理生命周期（三平台同步面） | **现行** |
+| [auto-mesh-planner.md](auto-mesh-planner.md) | 自动组网规划器设计决策包 | 待裁 |
+| [p4-forwarding-proxy-plan.md](p4-forwarding-proxy-plan.md) | P4 转发代理方案 | 待裁 |
+| [rc6-onboarding-handoff.md](rc6-onboarding-handoff.md) · [rc6-cross-repo-acceptance.md](rc6-cross-repo-acceptance.md) · [rc6-cross-repo-repair-playbook.md](rc6-cross-repo-repair-playbook.md) · [rc6-onboarding-execution-report.md](rc6-onboarding-execution-report.md) | RC6 初始化/登录/部署体验线：任务书 / 验收标准 / 修复手册 / 执行报告 | 归档 |
+| [o7-acceptance-record.md](o7-acceptance-record.md) | O7 验收记录 | 归档 |
 
 > ⚠️ 标注「冻结（旧线）」的文件描述的是 `mynet_lua` / `mynet_client` 的行为，
 > **不是当前实现的依据**——它们保留下来只为归档与对照。每个文件顶部都写明了目标线的

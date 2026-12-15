@@ -1,8 +1,9 @@
 # MyNet 0.5.0-rc.6 安装后初始化、登录与设备部署体验优化执行与验收报告
 
 - 执行时间：2026-12-14
+- 快照说明：文内「五仓基线」「未推送」等均为执行时点快照，各仓 HEAD 此后已继续推进，本报告不随代码刷新；查当前状态以各仓 `git log` 与 `project-memory.md` 为准。
 - 工作目录：`/Users/arthur/Devel/WorkSpaceAI/mynet-club`
-- 任务基线文档：[rc6-onboarding-handoff.md](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_ctl/docs/knowledge-base/spec/rc6-onboarding-handoff.md)
+- 任务基线文档：`mynet_ctl/docs/knowledge-base/spec/rc6-onboarding-handoff.md`
 - 判定口径：`PASS` / `FAIL` / `BLOCKED` / `未执行`（严格区分**真实运行验证**与**模拟/隔离自动化验证**；未执行推仓、打 tag、生产部署或办公机破坏性重装）
 
 ---
@@ -25,29 +26,29 @@
 
 | 文件 | 变更类型 | 职责说明 |
 |---|---|---|
-| [mynet/credential.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynet/credential.go) | 修改 | 统一 `DeviceFingerprint()` 委托至 `creds.DeviceFingerprint()`（CLI 与 `mynetd` 同源跨用户稳定指纹）；**撤销不安全的 `c.cred.DeviceFingerprint` 优先逻辑**，`backClient.raw` 始终发送当前主机指纹，保留 Token Binding 防异机复制凭证冒用。 |
-| [mynetd/localapi/mcp_lifecycle.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynetd/localapi/mcp_lifecycle.go) | 修改 | 恢复 `mcpCloudCall` 始终发送 `s.fingerprint()`（不信任磁盘旧指纹）；新增 `refreshLocalCredential` 单飞刷新（`credRefreshMu` 互斥锁），并发 401 只执行一次 `/api/v1/auth/refresh-token` 并回写 `credential.json`。 |
-| [mynetd/localapi/relay.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynetd/localapi/relay.go) | 修改 | `handleRelay` 在本机 WebUI 未携带 `Authorization` 且非公开鉴权路径时，自动注入本机 `credential.json` 的 Bearer token、`s.fingerprint()` 与 `X-Tenant-ID`，遇 401 时走单飞刷新并重试一次；浏览器零持有长效 token。 |
-| [mynetd/localapi/server.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynetd/localapi/server.go) | 修改 | 为 `Server` 增加 `credRefreshMu sync.Mutex` 供 `relay` 与 `mcpCloudCall` 共享单飞刷新锁。 |
-| [mynetd/localapi/wizard.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynetd/localapi/wizard.go) | 修改 | `/wizard/login` 与 `/wizard/state` 补齐非敏感用户摘要（`user_name`、`user_id`、`tenant_id`、`auth_token_expires_at`），继续严禁回传任何 `auth_token` / `refresh_token`。 |
-| [mynet/credential_fingerprint_test.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynet/credential_fingerprint_test.go) | 新增 | 验证 CLI 与 `creds.DeviceFingerprint()` 一致，以及复制异机 `credential.json` 时 `backClient.raw` 绝不信任异机指纹。 |
-| [mynetd/localapi/relay_session_test.go](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_agent/mynetd/localapi/relay_session_test.go) | 新增 | 验证 `/api/v1/relay` 注入本机凭证与主机指纹、4 路并发 401 仅触发 1 次 `refresh-token`（单飞）、`/wizard/login` 零 token 泄漏。 |
+| `mynet_agent/mynet/credential.go` | 修改 | 统一 `DeviceFingerprint()` 委托至 `creds.DeviceFingerprint()`（CLI 与 `mynetd` 同源跨用户稳定指纹）；**撤销不安全的 `c.cred.DeviceFingerprint` 优先逻辑**，`backClient.raw` 始终发送当前主机指纹，保留 Token Binding 防异机复制凭证冒用。 |
+| `mynet_agent/mynetd/localapi/mcp_lifecycle.go` | 修改 | 恢复 `mcpCloudCall` 始终发送 `s.fingerprint()`（不信任磁盘旧指纹）；新增 `refreshLocalCredential` 单飞刷新（`credRefreshMu` 互斥锁），并发 401 只执行一次 `/api/v1/auth/refresh-token` 并回写 `credential.json`。 |
+| `mynet_agent/mynetd/localapi/relay.go` | 修改 | `handleRelay` 在本机 WebUI 未携带 `Authorization` 且非公开鉴权路径时，自动注入本机 `credential.json` 的 Bearer token、`s.fingerprint()` 与 `X-Tenant-ID`，遇 401 时走单飞刷新并重试一次；浏览器零持有长效 token。 |
+| `mynet_agent/mynetd/localapi/server.go` | 修改 | 为 `Server` 增加 `credRefreshMu sync.Mutex` 供 `relay` 与 `mcpCloudCall` 共享单飞刷新锁。 |
+| `mynet_agent/mynetd/localapi/wizard.go` | 修改 | `/wizard/login` 与 `/wizard/state` 补齐非敏感用户摘要（`user_name`、`user_id`、`tenant_id`、`auth_token_expires_at`），继续严禁回传任何 `auth_token` / `refresh_token`。 |
+| `mynet_agent/mynet/credential_fingerprint_test.go` | 新增 | 验证 CLI 与 `creds.DeviceFingerprint()` 一致，以及复制异机 `credential.json` 时 `backClient.raw` 绝不信任异机指纹。 |
+| `mynet_agent/mynetd/localapi/relay_session_test.go` | 新增 | 验证 `/api/v1/relay` 注入本机凭证与主机指纹、4 路并发 401 仅触发 1 次 `refresh-token`（单飞）、`/wizard/login` 零 token 泄漏。 |
 
 ### 2.2 `mynet_gui`
 
 | 文件 | 变更类型 | 职责说明 |
 |---|---|---|
-| [src/stores/auth.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/stores/auth.ts) | 修改 | 本机模式（`isLocalMode()`）下 `login()` 统一只调用一次 `POST /api/v1/wizard/login`，`logout()` 只调用一次 `POST /api/v1/wizard/logout`，浏览器零保存 `auth_token`/`refresh_token`；新增 `syncFromLocalSession()`，切账号自动清理旧租户与用户状态；纯 Web 模式保持完全独立。 |
-| [src/boot/auth.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/boot/auth.ts) | 修改 | 本机模式启动时以 `/wizard/state` 同步登录态并清理残留浏览器 token；会话失效事件同步清空 `localAuthenticated`。 |
-| [src/services/api.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/services/api.ts) | 修改 | 本机模式无浏览器 `refresh_token` 时，401 直接广播 `AUTH_EXPIRED_EVENT`，不再触发浏览器侧并发刷新或报 `No refresh token available`。 |
-| [src/components/mynet/MynetLoginDialog.vue](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/components/mynet/MynetLoginDialog.vue) | 修改 | 移除重复 `/wizard/login` + `authStore.login` 双签发，统一走 `authStore.login()` 单次登录。 |
-| [src/utils/onboardingState.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/utils/onboardingState.ts) | 新增 | 统一本机初始化状态机（`probing` / `service_unavailable` / `needs_login` / `needs_device_setup` / `node_configured_offline` / `needs_install` / `online`）及真实在线证据判定 `isNodeStatusOnline()`。 |
-| [src/pages/extreme/ExtremePage.vue](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/pages/extreme/ExtremePage.vue) | 修改 | 修复 `localDevice` 误把远端设备 `sortedDevices[0]` 当成本机的致命缺陷；接入统一初始化状态机；云端合并改查 `authStore.isAuthenticated`；移除冗余「完成后刷新」与初始化期间的远端设备干扰卡；监听完成事件与状态切换自动刷新并留在 `/lite`。 |
-| [src/layouts/ExtremeLayout.vue](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/layouts/ExtremeLayout.vue) | 修改 | 本机模式未登录时隐藏顶栏重复「登录」按钮，减少与内嵌向导争夺注意力；已登录时保留账号标识与「切换」入口。 |
-| [src/pages/local/LocalOnboardingPage.vue](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/pages/local/LocalOnboardingPage.vue) | 修改 | 支持 `embedded` 模式与 `completed` 事件；统一登录走 `authStore.login()`；彻底删除重复 `service start gnb` 与硬编码 `location.href = '/gui/local/home'`；真实展示 `/config/connect` 返回的步骤/失败阶段/清理状态，处理 `409 operation_in_progress` 先核对状态；增加有界 `/node-status` 在线轮询（卸载/重试/切账号可取消），仅真实在线后进入完成态并自动留在极致版或路由回专业版。 |
-| [src/stores/__tests__/authLocalSession.test.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/stores/__tests__/authLocalSession.test.ts) | 新增 | 覆盖本机单次登录零 token 落盘、切账号/登出清理、纯 Web 独立登录（3 个用例）。 |
-| [src/utils/__tests__/onboardingState.test.ts](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/src/utils/__tests__/onboardingState.test.ts) | 新增 | 覆盖老用户新机有远端设备仍进向导、服务不可用、未在线不误判完成等状态机用例（5 个用例）。 |
-| [dev-tools/test-onboarding-ui.py](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_gui/dev-tools/test-onboarding-ui.py) | 新增 | Playwright 浏览器全链路回归（支持 `web` / `embed` 双构建），覆盖单次登录、零 localStorage token、180s/181s 边界、409 竞态阻断、单次 connect + 在线轮询 + 留在 `/lite`、探测失败不伪装 0 节点。 |
+| `mynet_gui/src/stores/auth.ts` | 修改 | 本机模式（`isLocalMode()`）下 `login()` 统一只调用一次 `POST /api/v1/wizard/login`，`logout()` 只调用一次 `POST /api/v1/wizard/logout`，浏览器零保存 `auth_token`/`refresh_token`；新增 `syncFromLocalSession()`，切账号自动清理旧租户与用户状态；纯 Web 模式保持完全独立。 |
+| `mynet_gui/src/boot/auth.ts` | 修改 | 本机模式启动时以 `/wizard/state` 同步登录态并清理残留浏览器 token；会话失效事件同步清空 `localAuthenticated`。 |
+| `mynet_gui/src/services/api.ts` | 修改 | 本机模式无浏览器 `refresh_token` 时，401 直接广播 `AUTH_EXPIRED_EVENT`，不再触发浏览器侧并发刷新或报 `No refresh token available`。 |
+| `mynet_gui/src/components/mynet/MynetLoginDialog.vue` | 修改 | 移除重复 `/wizard/login` + `authStore.login` 双签发，统一走 `authStore.login()` 单次登录。 |
+| `mynet_gui/src/utils/onboardingState.ts` | 新增 | 统一本机初始化状态机（`probing` / `service_unavailable` / `needs_login` / `needs_device_setup` / `node_configured_offline` / `needs_install` / `online`）及真实在线证据判定 `isNodeStatusOnline()`。 |
+| `mynet_gui/src/pages/extreme/ExtremePage.vue` | 修改 | 修复 `localDevice` 误把远端设备 `sortedDevices[0]` 当成本机的致命缺陷；接入统一初始化状态机；云端合并改查 `authStore.isAuthenticated`；移除冗余「完成后刷新」与初始化期间的远端设备干扰卡；监听完成事件与状态切换自动刷新并留在 `/lite`。 |
+| `mynet_gui/src/layouts/ExtremeLayout.vue` | 修改 | 本机模式未登录时隐藏顶栏重复「登录」按钮，减少与内嵌向导争夺注意力；已登录时保留账号标识与「切换」入口。 |
+| `mynet_gui/src/pages/local/LocalOnboardingPage.vue` | 修改 | 支持 `embedded` 模式与 `completed` 事件；统一登录走 `authStore.login()`；彻底删除重复 `service start gnb` 与硬编码 `location.href = '/gui/local/home'`；真实展示 `/config/connect` 返回的步骤/失败阶段/清理状态，处理 `409 operation_in_progress` 先核对状态；增加有界 `/node-status` 在线轮询（卸载/重试/切账号可取消），仅真实在线后进入完成态并自动留在极致版或路由回专业版。 |
+| `mynet_gui/src/stores/__tests__/authLocalSession.test.ts` | 新增 | 覆盖本机单次登录零 token 落盘、切账号/登出清理、纯 Web 独立登录（3 个用例）。 |
+| `mynet_gui/src/utils/__tests__/onboardingState.test.ts` | 新增 | 覆盖老用户新机有远端设备仍进向导、服务不可用、未在线不误判完成等状态机用例（5 个用例）。 |
+| `mynet_gui/dev-tools/test-onboarding-ui.py` | 新增 | Playwright 浏览器全链路回归（支持 `web` / `embed` 双构建），覆盖单次登录、零 localStorage token、180s/181s 边界、409 竞态阻断、单次 connect + 在线轮询 + 留在 `/lite`、探测失败不伪装 0 节点。 |
 
 ---
 
@@ -167,7 +168,7 @@ flowchart LR
 | R02 | 路由统计租户解析 | `PASS`（隔离 Feature） | `mynet_api` PHPUnit 60/60 通过 |
 | R03 | 路由去重与边界 | `PASS`（隔离 Feature） | `mynet_api` PHPUnit 60/60 通过 |
 | R04 | 路由聚合响应契约 | `PASS`（隔离 Feature） | `mynet_api` PHPUnit 60/60 通过 |
-| R05 | MySQL 索引与执行计划 | `PASS`（沿用已验证证据） | 见 [RC6_ROUTE_STATISTICS_MYSQL.md](file:///Users/arthur/Devel/WorkSpaceAI/mynet-club/mynet_api/docs/RC6_ROUTE_STATISTICS_MYSQL.md)，本轮未修改 `mynet_api` 查询逻辑且 PHPUnit 复测通过 |
+| R05 | MySQL 索引与执行计划 | `PASS`（沿用已验证证据） | 见 `mynet_api/docs/RC6_ROUTE_STATISTICS_MYSQL.md`，本轮未修改 `mynet_api` 查询逻辑且 PHPUnit 复测通过 |
 | Q01 | `check-types` 零基线 | `PASS`（真实执行） | `node --test dev-tools/check-types.test.mjs` 6/6 + `npm run check:types` 0 错误 / 0 文件 |
 | Q02 | `ConnectionHistoryCard` 清理 | `PASS`（真实执行） | `npm run check:types` + `npm run lint`（0 errors，103 warnings ≤ 104 基线） |
 | Q03 | 拓扑节点/链路分离 | `PASS`（单元测试） | `nodeTopologyLogic.test.ts` 4/4 通过 |

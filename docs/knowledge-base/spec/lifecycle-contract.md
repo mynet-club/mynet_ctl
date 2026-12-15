@@ -43,7 +43,7 @@
 
 **Wintun**：官方 API 可能在 CreateAdapter 时部署内核驱动，故**不额外规定**再跑一次"驱动安装"。要求：包交付正确依赖 + install 预检 + 驱动启动用其正式 API，并验证首次创建/重复启动/停止/升级。**不增加独立第二条网卡创建路径**。缺 DLL 时**明确报依赖缺失**，不把 GNB 崩溃当普通未连接。
 
-**安装器归属与「薄壳」原则（2026-10-10 裁定）**：安装器（macOS pkg/dmg、Windows NSIS exe、Linux 脚本）**归 `mynet_desktop`**，并**保留图形化交互形态**（降低用户门槛）。但安装器是**薄壳**：只落文件，**系统登记一律委托 `mynet install`**（plist/env/unit/SCM/detector/enable 都归执行器）—— 即 §1 的「系统登记只有一个 owner」。安装器不得自建 schtasks / 自 bootstrap launchd / 自拷 unit；迁移期须清除 legacy 登记（如 macOS 旧 label `club.mynet.mynetd`）。`mynet_agent/packaging/darwin` 是**重复实现**，待退役。
+**安装器归属与「薄壳」原则（2026-10-10 裁定）**：安装器（macOS pkg/dmg、Windows NSIS exe、Linux 脚本）**归 `mynet_desktop`**，并**保留图形化交互形态**（降低用户门槛）。但安装器是**薄壳**：只落文件，**系统登记一律委托 `mynet install`**（plist/env/unit/SCM/detector/enable 都归执行器）—— 即 §1 的「系统登记只有一个 owner」。安装器不得自建 schtasks / 自 bootstrap launchd / 自拷 unit；迁移期须清除 legacy 登记（macOS 历史 label `com.mynet.mynetd`；现行注册名是 `club.mynet.mynetd`，SSOT 在 `shared/utils/service_names.go`）。`mynet_agent/packaging/darwin` 是**重复实现**，**已随 H2 退役**（2026-10-10，目录已删）。
 
 **OpenWrt 与通用 Linux 不共享装配路径（2026-10-10 裁定，收严于 playbook §4.2 的"暂保持兼容"）**：
 目录（`/etc/mynet`+`/sbin` vs `/var/lib/mynet`+`/opt/mynet/bin`）、服务（procd vs systemd）、防火墙（fw4/UCI zone vs nft/iptables）差异过大 —— 把 OpenWrt 装配夹带进通用 Linux 二进制是错误分层。故：
@@ -60,7 +60,7 @@
 ### 2.1 公共合同
 
 - **输入**：`install` 的输入 = 已交付二进制/依赖、`prefix`/`home`、服务模式、gateway 配置。
-- **`--home` 优先解析（冻结口径：拒绝，不统一）**：解析优先级 `--home` > `MYNET_HOME`；两者都缺 → 拒绝；两者都给且不同 → **拒绝**（不让私有密钥/配置落在哪产生歧义）。install 与 uninstall **共用**同一解析（`resolveInstallHome`）。**禁止**「调用前先 `requireHome` 再忽略参数」的次序，也不回退 prefix/exe/cwd。
+- **`--home` 优先解析（冻结口径：拒绝，不统一）**：解析优先级 `--home` > `MYNET_HOME` > 平台默认 home（`PlatformDefaultHome`，`cmd_install.go:176` 打印「home 未显式指定，使用平台默认」）；`--home` 与 env **都给且不同** → **拒绝**（不让私有密钥/配置落在哪产生歧义）。install 与 uninstall **共用**同一解析（`resolveInstallHome`）。**禁止**「调用前先 `requireHome` 再忽略参数」的次序，也不回退 prefix/exe/cwd。
 - **`install --dry-run` 零写入**：只检查并打印；**不**停服务、**不**写配置、**不**创建接口、**不**切换节点。但**参数校验与前置检查仍在 dry-run 前生效**（缺 gateway、home 不可解析等照常报错）。
 - **真实 install**：先完成**全部预检**，再执行**带失败恢复**的服务装配；**重跑幂等**。
 - **服务安装 ≠ 运行安装**：新装可起**未绑定** daemon，但**不自动起隧道**；已绑定升级**保留 desired state**，经协调流程恢复，**不靠 postinst 顺手 restart 旧隧道**。
@@ -81,7 +81,7 @@ STEPS:
   1. 解析 home（唯一）→ 校验运行环境（端口闸门、依赖）
   2. 预检（全部通过才装配）：二进制存在、目录可写、驱动依赖可用
   3. 建目录：home/{conf,var}（0700）
-  4. 写 env（0600，不含明文凭据）
+  4. 写 env（仅 Windows `home\mynetd.env` 0600，不含明文凭据；Linux/macOS/OpenWrt 见 §3 env 注）
   5. 置备驱动四件套 → `<prefix>/bin`（同构建配套；2026-10-13 D4-E：driver/ 安装目录层
      退役，gnb 四件套与 agent 同居 prefix。旧 `home/driver/<driver>/bin` 只作查找回退）
   6. 平台登记（B 层唯一 owner）：
@@ -207,9 +207,9 @@ OpenWrt 上凡**依赖隧道接口**的动作，规则统一为：**安装期只
 | Linux (systemd) | `mynetd`（+ `mynet_gnb`） | `/etc/systemd/system/*.service` | 需配套创建运行用户与目录 owner |
 | macOS (launchd) | **唯一** label（CLI 与 pkg 必须一致） | `/Library/LaunchDaemons/<label>.plist` | 托盘为 LaunchAgent |
 | Windows | SCM 服务（**唯一**常驻机制） | SCM；env `home\mynetd.env`(0600) | 托盘为 Run 键；旧计划任务须移除 |
-| OpenWrt | init 脚本 `mynetd` / `mynet` | `/etc/init.d/*`；env `/etc/mynet/mynetd.env` | procd 唯一控制 GNB |
+| OpenWrt | init 脚本 `mynetd` / `mynet` | `/etc/init.d/*`；env 写 procd env（无独立 env 文件） | procd 唯一控制 GNB |
 
-**env 文件**：每平台一份（0600），仅含非明文凭据项（如 `MYNET_HOME`、listen、gateway 地址）；**私钥/token/cookie 不进 env、不进日志**。
+**env 文件**：**仅 Windows 一份**（`home\mynetd.env`，0600，仅含非明文凭据项）；Linux=systemd unit 内嵌 `MYNET_HOME`、macOS=launchd plist `EnvironmentVariables`、OpenWrt=procd env，**均无独立 env 文件**；网关地址统一落 `conf/gateways.json`。**私钥/token/cookie 不进 env、不进日志**。
 
 ---
 
@@ -236,20 +236,20 @@ OpenWrt 上凡**依赖隧道接口**的动作，规则统一为：**安装期只
 
 | # | 合同条 | 现状（file:line） | 关闭于 |
 |---|---|---|---|
-| G-1 | §2.1 `--home` 优先解析 | ✅ **已关闭（H2）**：`resolveInstallHome`（`cmd_install.go`）按 `--home > MYNET_HOME` 解析，冲突或都缺即拒绝；install/uninstall 共用，不再先 `requireHome` 而忽略参数（R12） | H0/H2 |
-| G-2 | §2.1 UI 不暴露编译标签 / 平台文件互斥 | ✅ **已关闭（H1）**：`cmd_install_{systemd,openwrt_only,launchd,win,unsupported}.go` 按 build tag 互斥，共享入口 `cmd_install.go` 委派 `platformInstall/platformUninstall`；`go list` fixture 断言每平台恰一个入口文件 | H1 |
+| G-1 | §2.1 `--home` 优先解析 | ✅ **已关闭（H2）**：`resolveInstallHome`（`cmd_install.go:143-178`）按 `--home > MYNET_HOME` 解析，两者都给且不同即拒绝；**两者都缺回落平台默认 home**（`PlatformDefaultHome`，`:176`）；install/uninstall 共用，不再先 `requireHome` 而忽略参数（R12） | H0/H2 |
+| G-2 | §2.1 UI 不暴露编译标签 / 平台文件互斥 | ✅ **已关闭（H1）**：`cmd_install_{systemd,openwrt,launchd,win,unsupported}.go` 按 build tag 互斥，共享入口 `cmd_install.go` 委派 `platformInstall/platformUninstall`；`go list` fixture 断言每平台恰一个入口文件 | H1 |
 | G-3 | §3 服务名一致（B 层单 owner） | ✅ **已关闭（H2）**：NSIS 不再 `schtasks`，改为调 `mynet install`（SCM 单常驻）+ 卸载委托 `mynet uninstall`；`nsis/service.ps1`（并行实现）删除。`check.sh::lint_nsis` 断言（R3） | H2 |
-| G-4 | §3 服务名一致 | ✅ **已关闭（H2）**：macOS pkg 不再自带 plist，postinstall 调 `mynet install`（label `com.mynet.mynetd`）；legacy `club.mynet.mynetd` 由 preinstall/postinstall 清除；根 `launchd/` plist 退役。`check.sh::lint_macos` 断言（R4） | H2 |
+| G-4 | §3 服务名一致 | ✅ **已关闭（H2）**：macOS pkg 不再自带 plist，postinstall 调 `mynet install`（label `club.mynet.mynetd`，`LaunchdLabelMynetd`）；legacy `com.mynet.mynetd` 由 preinstall/postinstall 清除；根 `launchd/` plist 退役。`check.sh::lint_macos` 断言（R4） | H2 |
 | G-5 | §3 Linux 需配运行用户/owner | ✅ **已关闭（H2）**：desktop 的 `systemd/mynetd.service` 删除，`install-linux.sh` 改为委托 `mynet install`（unit/env 由 agent 内嵌写出，语义归执行器）。`check.sh::lint_linux` 断言（R5） | H2 |
 | G-6 | §2.6 Windows 文件名识别 | `locateBinaries` 只认 `mynet`/`mynetd`/`mynet_gateway`，不认 `.exe`（`mynet/upgrade/install.go:33,349`）（R6） | H4 |
 | G-7 | §2.6 OpenWrt 走 opkg | 选择按 `runtime.GOOS=linux`（`mynet/cmd_update.go:87`）；安装器默认直接替换文件（R6） | H4 |
 | G-8 | §4 artifact kind 显式 | ✅ **已关闭（H4，2026-10-10）**：`parseFilename` 扩展名白名单加 `exe/dmg/pkg`；upload **不再把 variant 当 ext**（variant 是并入 arch 的限定符，见 `ManifestService`）；管理端产品/平台白名单改由 domain SSOT 派生（原硬编码漏 `mynet_agent`/`openwrt-sdk`）。**残余已补**：新增**声明式 `kind`**（`installer`=exe/dmg/pkg/ipk，`archive`=tgz/zip/tar.gz）—— 域内 `ARTIFACT_KINDS` 是唯一 SSOT，**登记时映射一次并落库**（`releases.kind` + 迁移 `2026_10_10_000001`），manifest 的 artifact 行输出 `kind`（读取端不再运行时猜）。**仍开放**：`/d/` 按 (product,platform,arch,version) 取文件时不带 kind（同 tuple 有 installer+archive 两件时会取错）—— 归运行升级选择器（已搁置） | H4 |
 | G-9 | §2.4 精确清理 | ✅ **已关闭（H3）**：`stop_gnb_instance` 改可验证归属 —— 先按「gnb cmdline 含本实例 confdir」锁定本实例 gnb 的 pid，再只清「exe=本部署 gnb_es **且** 父进程 ∈ 本实例 gnb」者；归属不可证者**不杀只记**；PPID=1 判据删除。fixture `TestOpenWrtInitGnbEsCleanupUsesVerifiableOwnership`（R9） | H3 |
-| G-10 | §2.2 install 依赖缺失可解释 | ✅ **已关闭（2026-10-10，用户裁定）**：**不改 gnb `src/`**；`wintun.dll` 作**资源文件入库**（`mynet_desktop/nsis/vendor/wintun/`，WireGuard LLC 官方签名 amd64，SHA256 `e5da8447…`），NSIS payload 打进安装器、落到 **gnb.exe 同目录** `$INSTDIR\driver\gnb\bin`（`File` 无 `/nonfatal` → 缺则编译即失败）；`guard` C4 新增**持久白名单** `.guard-c4-allow` 放行该路径；`build-nsis.sh` 每次出包校验 SHA；`check.sh::lint_nsis` 断言（R10） | 安装器（H2） |
+| G-10 | §2.2 install 依赖缺失可解释 | ✅ **已关闭（2026-10-10，用户裁定）**：**不改 gnb `src/`**；`wintun.dll` 作**资源文件入库**（`mynet_desktop/nsis/vendor/wintun/`，WireGuard LLC 官方签名 amd64，SHA256 `e5da8447…`），NSIS payload 打进安装器、落到 gnb.exe 同目录 **`$INSTDIR\bin`**（D4-E 标准位，`mynet-agent.nsi:96-109`；旧 `$INSTDIR\driver\gnb\bin` 仅升级清理）；`File` 无 `/nonfatal` → 缺则编译即失败；`guard` C4 新增**持久白名单** `.guard-c4-allow` 放行该路径；`build-nsis.sh` 每次出包校验 SHA；`check.sh::lint_nsis` 断言（R10） | 安装器（H2） |
 | G-11 | §2.2 OpenWrt UCI 首装成功 + 幂等 | ✅ **已关闭（H2，2026-10-10）**：zone 步骤改为**捕获** `uci add firewall zone` 打印的 section 名（旧实现丢进 /dev/null 再按 name 反查 → 首装必 `exit 1`）；forwarding 幂等改为逐 section 读 `src`/`dest` 比对（旧的单行 `grep "src=.*dest="` 对 `uci show` 的分行输出永不命中）；section 名一律按 `awk -F"[.=]"` 取（`-F.` 会粘上 `=类型`）。stub-uci 回归测试覆盖首装/重跑/具名·匿名 zone（R2） | H2 |
 | G-12 | §2.6 发行 workflow 输入完整 | ✅ **已关闭（H4，2026-10-10）**：`release.yml` 新增 **mynet_gui checkout + `npm ci` + embed 构建**（`.env.embed`→`.env.prod`/`.env.local.prod`，并断言 `dist/spa/index.html` 含 `/gui/assets/`）再跑 `make dist`；**去掉默认分支兜底**（agent ref 取不到 → 明确失败，附指引），新增 `gui_ref` 输入；见 §4.3「锁两仓 SHA」。（R7） | H4 |
 | G-13 | §1 B 层唯一登记 owner | OpenWrt 实际 Ops 不满足新 connect/config 合同（`mynetd/main.go:126-129`、`executor_lua.go:271-285`、`connect_api.go:48-88`）（R1） | H1–H2 / O1 |
-| G-14 | §3 默认 home 与 prefix 一致 | ✅ **已关闭（H2）**：`PlatformDefaultHome()` 改为返回 **home**（`/var/lib/mynet`、`C:\ProgramData\MyNet`），与 prefix（`/opt/mynet`、`C:\Program Files\MyNet`）分开；`mynetd` windows 服务缺省 home 同步。CLI 与 desktop 安装器仍各写一棵树的**真正收敛**（安装器改调 `mynet install`）留 H2 剩余项（R4/R5） | H2 |
+| G-14 | §3 默认 home 与 prefix 一致 | ✅ **已关闭（H2）**：`PlatformDefaultHome()` 改为返回 **home**（`/opt/mynet`、`/etc/mynet`、`C:\ProgramData\MyNet`，`shared/utils/paths.go:527-538`；`/var` 只放运行投影不是 home），与 prefix（`/opt/mynet`、`/usr`、`C:\Program Files\MyNet`）分开；`mynetd` windows 服务缺省 home 同步。CLI 与 desktop 安装器仍各写一棵树的**真正收敛**（安装器改调 `mynet install`）留 H2 剩余项（R4/R5） | H2 |
 | G-15 | §2.3 uninstall 清自身登记 | ✅ **已关闭（H2）**：OpenWrt 卸载归 `uninstallOpenWrt`（`cmd_install_openwrt.go`，`linux && openwrt`）；通用 Linux 包在 OpenWrt 上**不再装配/卸载**（探测即拒绝并给指引，见 §1 裁定） | H2 |
 
 ---

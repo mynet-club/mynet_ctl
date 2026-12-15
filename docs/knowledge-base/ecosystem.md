@@ -97,7 +97,7 @@ mynet_api (Zone/节点/路由配置源)
   ↓ GET /api/v2/nodes/{id}/config-bundle
   mynet_agent（mynet 执行器）
   ↓ 写入本地
-  driver/gnb/conf/{nodeId}/
+  conf/<form>/<nodeId>/（D4-E 节点唯一存放位）
     node.conf · address.conf · route.conf
     ed25519/*.public · security/*.private
 ```
@@ -106,8 +106,8 @@ mynet_api (Zone/节点/路由配置源)
 
 ```
 mynet_ctl
-  ↓ /d/apps.json · /d/{product}/manifest.json · /d/{product}/{file}.tgz
-  mynet_agent · mynet_gnb · mynet_utc（产物前缀 mynet_agent_*）
+  ↓ /d/apps.json · /d/{product}/manifest.json · /d/{product}/{file}
+  mynet · mynet-lite · mynet-cli · gnb · utc · proxy · luci（tgz|zip|ipk|apk|exe|pkg，前缀即产品名）
 ```
 
 ### 心跳与指令

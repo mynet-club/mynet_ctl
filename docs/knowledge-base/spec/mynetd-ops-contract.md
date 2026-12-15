@@ -13,11 +13,11 @@ Ops func(argv []string) (any, error)
 
 | 实现 | 平台 | 行为 |
 |---|---|---|
-| `defaultExecMynet` | 桌面/Windows | `exec mynet <argv...>`，**60s** 超时 |
-| lua 执行器 | OpenWrt | `lua -e ...`（`cmd/mynetd/executor_lua.go`） |
+| `defaultExecMynet` | 桌面/Windows | `exec mynet <argv...>`，超时见下 |
+| `execMynet`（注入实现） | OpenWrt 及全平台 | **全平台统一** `exec mynet <argv...>`（`cmd/mynetd/main.go:635-636`）；旧 lua 执行器（`executor_lua.go`）已不存在 |
 | 测试注入 | 全部 | 假 Ops 验超时/非零退出/坏 JSON/部分状态 |
 
-**超时**：60s（`defaultExecMynet`）；调用方不得假设无限等待。
+**超时**：按命令分级（`commands.go:16-27` `ExecTimeoutFor`）——默认 **60s**；`service start|stop|reload|restart` **120s**（等驱动 flock）；`update` **15min**。调用方不得假设无限等待。
 **退出语义**：`err != nil` ⇒ 失败；`out` 仍带回 stdout/stderr/argv（见 §3）。
 **秘密**：argv 中 `--private` / password / token 必须经 `redactArgvAny` 再回显；stdout/stderr 走 `sanitizeWizardOut`。
 
@@ -37,10 +37,10 @@ Ops func(argv []string) (any, error)
 
 | argv | 输入 | 输出 JSON（`data` 或 stdout 对象） | 失败语义 |
 |---|---|---|---|
-| `status --json` | 无 | `{state, one_line, process_up, process_pid, tun_iface, tun_up, routes_ok, peers: [...], uptime_sec, mtu, rx_bytes, tx_bytes, ...}` | 超时/非零退出/坏 JSON → 明确 error，**不得**编状态 |
+| `node-status --json` | 无 | `{state, one_line, process_up, process_pid, tun_iface, tun_up, routes_ok, peers: [...], uptime_sec, mtu, rx_bytes, tx_bytes, ...}`（含 peers/接口统计的合并输出，`mynet/node_status.go:919-921`） | 超时/非零退出/坏 JSON → 明确 error，**不得**编状态 |
 | `route exists --dest CIDR` 或 `--host IP` | 目标 | `{exists: bool}` | 无法判定 → error，**不得**当 exists=false |
-| `peer-links --json` | 无 | `{peers: [{id, link, latency_ms, ...}]}` 或空 | gnb_ctl 不可用 → 空数组 + `unknown`，不编链路 |
-| `iface-stats --if NAME` | 接口名 | `{mtu, rx_bytes, tx_bytes}` | 读不到字段 → 该字段缺省，不猜 0 |
+| ~~`peer-links --json`~~ | — | **未落地**（全仓无实现无调用）；对端链路信息现由 `node-status --json` 的 `peers` 合并给出 | — |
+| ~~`iface-stats --if NAME`~~ | — | **未落地**（全仓无实现无调用）；接口统计现由 `node-status --json` 合并给出 | — |
 
 **字段缺失**：JSON 允许省略可选字段；**禁止**用 0/空串冒充「未知」。
 **版本**：输出建议带 `"ops_schema": 1`；v1 允许省略，调用方按缺省 1 解析。
@@ -60,6 +60,8 @@ Ops func(argv []string) (any, error)
 ```
 
 HTTP 层（`/api/v1/command`）包装为 `{success, data|message+stdout+stderr+argv}`，argv 一律脱敏。
+⚠️ 信封字段以注入实现 `execMynet` 为准（argv/stdout/stderr/error，**无 `bin`**）；只有 localapi 兜底
+`defaultExecMynet`（`handlers.go:169-186`）才带 `bin`。
 
 ## 4. mynetd 禁止事项（B2）
 

@@ -17,7 +17,7 @@
 | `docs/mynet-overview.md` | **为什么这么设计**（九条主线、L1–L7、决策记录） | 本文档同级 |
 | `docs/repo-migration.md` | **仓库怎么建、代码怎么搬**（9 阶段 + 搬运清单 + 隐性知识） | 同上 |
 | `docs/project-memory.md` | **现在什么状态**（开工入口；HEAD / 未推送 / 测试计数的唯一权威） | 同上 |
-| `docs/dev-plan.md` | **建完做什么** —— 含 **76 项计划顺序表**（S 段跟踪入口） | 同上 |
+| `docs/dev-plan.md` | **建完做什么** —— 含 **77 项计划顺序表**（S 段跟踪入口） | 同上 |
 | `docs/long-range-plan-deep.md` | **底座线** —— 基线校正（五处假勾选）+ V0–V5 波次编排 + 人工闸门清单 + 反纸面达成五条 | 同上 |
 | `docs/cross-project-issues.md` | **欠了什么债** —— CPI 台账（发现即记，修好移入「已修复」） | 同上 |
 | `docs/upstream-dsplat-issues.md` | **哪些是框架的锅** —— 上游缺陷报告 + 可粘贴提示词（§1.8：不改 vendor） | 同上 |
@@ -92,9 +92,9 @@ mynetd **不含**：探测解析、OS 路由/防火墙写入、驱动配置生�
 
 ### 1.5 命名与端口
 
-- 产物前缀 **`mynet_agent_*`**（不是 `agent_*`）。
+- 产物前缀按产品 **`mynet_*` / `mynet-lite_*` / `mynet-cli_*`**（前缀即产品名；`mynet_agent_*` 是退役旧名，仅历史件按 filename 下载；见 [`conventions.md`](conventions.md) 产品标识）——不是 `agent_*`。
 - 本机 API / WebUI 端口 **8096**（8192 被 IANA 的 `spytechphone` 与 `mynet_utc` 双重占用）。
-- **端口（2026-10-24 钉死）**：`mynetd`=**8096**（本机 API/WebUI/relay）· `mynet_gateway`=**8097**（绑回环）· 对外 WS/relay=**443**（nginx `gw.mynet.club` 反代，证书在 nginx）。**不用 8710**。后端内网地址是**部署配置**，不下发。
+- **端口（2026-10-24 钉死）**：`mynetd`=**8096**（本机 API/WebUI/relay）· `mynet_gateway`=**8097**（绑回环）· 对外 WS/relay=**443**（nginx `gw.mynet.club` 反代，证书在 nginx）。**不用 8710**。⚠️ mynet_api 侧默认值仍 8710（`config/gateway.php:23`），属未收口漂移。后端内网地址是**部署配置**，不下发。
 
 ### 1.6 mynet_api 按需 module
 
@@ -215,7 +215,7 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 - **部署拓扑（2026-11-13）**：gateway 在 `mynet`，GUI 与其他业务在 `xiawo`；`my.mynet.club` 是 Cloudflare 后面的公网域名，部署走 `xiawo` 别名（`admin@xiawo`），不要直连公网域名的 22 端口。
 - **`make check` / `scripts/check.py` 仍是人工入口**：推送不再触发选测；人工全量验证与发布流水线使用同一套 `make` 入口。
 - **例外：`mynet_agent`、`mynet_gnb`** 仍由各自的多平台矩阵 CI 构建并分发到 ctl，tag 由该矩阵使用；在流水线支持同版本多 leg 之前，不要把本节的 tag 批准钩子套到这两个仓（会直接阻断它们的发布）。agent 的一次 `make dist` 覆盖 11 条平台腿且依赖 gui/desktop 产物；gnb 以 `packages/RELEASE-SOURCES` 的 `release_source_commit` 为构建源并保留补丁溯源，二者都不能用单 worktree 的单产物模型替代。
-- **`mynet_web`** 已上分层门禁，但构建仍是占位（CPI-40），没有 `release.json`；真实构建落地后再接入发布。
+- **`mynet_web`** 已上分层门禁，构建已真实落地（`vue-tsc --noEmit && vite build`），但**没有 `release.json`**（构建占位的债见 CPI-45）；发布接入仍待做。
 
 - **`make guard` 三类红线**（见 `templates/.githooks/guard.sh`，功能自测 `templates/.githooks/guard_test.sh` **45 用例**）：
 
@@ -223,7 +223,7 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
   |---|---|---|
   | **A 安全** | A1 硬编码凭据 · A2 私钥泄露 · A3 敏感文件名（`.env`/`*.pem`/`*.key`/`id_rsa*`/`*.private`，**豁免判据见下，与 A1/A2 不同**）· **A4 归档内容扫描**（`.tgz`/`.tar*`/`.zip` 入库前列内容清单，按 A3 同一套敏感名 + `credential*.json` 查） | 事后清 git 历史代价大 |
   | **B 结构** | **B1 `mynet_gnb/src/` 只读**（按 `--absolute-git-dir` 判仓，bare+worktree 也算；非 gnb 仓明说「跳过」不装通过）· **B2 mynetd 不得依赖系统能力** · **B3 relaypolicy 不得含鉴权** · **B4 业务对象不得含驱动术语** | 架构约束违反后会**静默扩散**，事后重构成本高 |
-  | **C 产物** | C1 格式化 bug 产物文件名 · C2 端口漂移（**断言 SSOT**：提到 `mynetd` 的行其 loopback 端口必须 = 8096，不再只枚举已知错值；`scripts/e2e/`·`debug/`·`tests/` 的临时端口除外）· C3 命名漂移（≠`mynet_agent_*`）· **C4 编译产物不得入库**（后缀/`dist`·`bin`·`build`·`out` 目录 **+ 无扩展名裸二进制的魔数**：ELF / Mach-O 单 arch 与 fat / PE） | 已发生过，静态可查 |
+  | **C 产物** | C1 格式化 bug 产物文件名 · C2 端口漂移（**断言 SSOT**：提到 `mynetd` 的行其 loopback 端口必须 = 8096，不再只枚举已知错值；`scripts/e2e/`·`debug/`·`tests/` 的临时端口除外）· C3 命名漂移（前缀 ≠`mynet_*`/`mynet-lite_*`/`mynet-cli_*` 现役产品名；`mynet_agent_*` 仅历史件）· **C4 编译产物不得入库**（后缀/`dist`·`bin`·`build`·`out` 目录 **+ 无扩展名裸二进制的魔数**：ELF / Mach-O 单 arch 与 fat / PE） | 已发生过，静态可查 |
 
   B 类是**最重要的那一类**——「整理式重建」时新架构约束最容易在实现时被忘掉。
 

@@ -123,6 +123,7 @@ font-family: 'JetBrains Mono', 'Fira Code', Consolas,
 | 术语 | 中文 | English | 适用范围 | 备注 |
 |------|------|---------|----------|------|
 | MyNet | MyNet | MyNet | 全局 | 品牌名，M 和 N 大写 |
+| MyNet / MyNet Lite / MyNet CLI | 桌面完整版 / 轻量 WebUI 版 / 纯命令行版 | MyNet / MyNet Lite / MyNet CLI | 全局 | 产品族三形态（2026-12-15 命名收口）；文件名前缀 `mynet_` / `mynet-lite_` / `mynet-cli_` |
 | — | 自主组网平台 | Self-sovereign networking platform | 全局 | 一句话定位 |
 | Zone | 组网空间 | Zone | 全局 | 隔离边界。不叫"时空" |
 | Device | **设备** | Device | **GUI / CLI 用户面** | 面向用户统一叫"设备" |

@@ -16,10 +16,10 @@
 
 | 规则 | 说明 |
 |------|------|
-| 扩展名 | `tgz`（Linux/OpenWrt/macOS/FreeBSD），`zip`（Windows），`ipk`（OpenWrt Lua） |
+| 扩展名 | 归档 `tgz`（windows 平台为 `zip`）；原生安装器 `exe`（Windows）/ `dmg`/`pkg`（macOS）/ `ipk`/`apk`（OpenWrt/LuCI）；解析白名单另含 `tar.gz` |
 | soft-float 后缀 | 默认 hard-float 不加后缀，soft-float 加 `-softfp` |
-| tui 别名 | 产品 `tui` 对外文件名前缀使用 `mynet`（历史兼容） |
-| 版本号前缀 | 始终带 `v` 前缀，允许 `.` 和 `-` 分隔预发布标识 |
+| 版本号前缀 | 始终带小写 `v` 前缀（`v[0-9a-z.\-]+`），允许 `.` 和 `-` 分隔预发布标识 |
+| 渠道 | `stable` / `beta` / `dev`（manifest 渠道枚举） |
 
 ### 版本号格式
 
@@ -27,28 +27,34 @@
 v{major}.{minor}.{patch}[.{pre}]
 ```
 
-允许: `v1.0.0`, `v1.6.0.a`, `v0.9.8.10`, `v1.0.0-beta.1`
+允许: `v1.0.0`, `v1.6.0.a`, `v0.9.8.10`, `v1.0.0-beta.1`, `v0.5.0-rc.10`, `v0.1.0-dev.3`
 
 ## 产品标识
 
-> 2026-10-01 更新：现行产品只认下表**上半**；下半为历史 ID，仅在解析旧产物名时用。
+> 2026-12-15 更新：现行产品只认下表**上半**（SSOT：`mynet_ctl` `ReleaseDomainService::PRODUCTS`）；下半为历史 ID，仅在解析旧产物名时用。
 
 ### 现行
 
-| ID | 名称 | 文件名前缀 | 技术栈 | 备注 |
-|----|------|-----------|--------|------|
-| `agent` / `mynet_agent` | MyNet Agent | **`mynet_agent`**（不是 `agent_*`） | Go | mynetd + mynet + gateway + updater |
-| `gnb` | GNB | `gnb` | C | P2P VPN 核心 |
-| `utc` | UTC | `utc` | C | UDP→TCP 隧道 |
+| ID | 名称 | 文件名前缀 | 形态 | 备注 |
+|----|------|-----------|------|------|
+| `mynet` | MyNet | **`mynet`** | 桌面完整版 | Tauri 桌面端 + mynetd 含 WebUI + gnb |
+| `mynet-lite` | MyNet Lite | **`mynet-lite`** | 轻量 WebUI 版 | mynetd 含 WebUI + gnb；PC 附带 mynet_tray |
+| `mynet-cli` | MyNet CLI | **`mynet-cli`** | 纯命令行版 | mynetd + mynet + gnb，无托盘 |
+| `gnb` | GNB | `gnb` | P2P 组网核心 | C |
+| `utc` | UTC | `utc` | UDP→TCP 隧道转换器 | C |
+| `proxy` | MyNet Proxy | `proxy` | Mihomo 代理管理器 | 现役产品（不是已退役的 mynet_proxy CLI） |
+| `luci` | MyNet LuCI | `luci` | OpenWrt LuCI 插件 | .ipk / .apk |
 
 ### 历史（已退役，解析旧文件名时用）
 
 | ID | 名称 | 文件名前缀 | 承接者 |
 |----|------|-----------|--------|
-| `tui` | MyNet TUI | `mynet`（别名） | `mynet_agent` |
-| `client` | MyNet Client | `client` | `mynet_agent` |
-| `lua` | MyNet Lua | `lua` | `mynet_openwrt` + mynetd |
-| `proxy` | MyNet Proxy | `proxy` | 能力并入 agent 的 proxy 域（`mynet_proxy` CLI 已下架） |
+| `mynet_agent` | MyNet Agent (Legacy) | `mynet_agent` | `mynet-cli`（旧 `mynet_agent_*` 件仍按 filename 精确下载） |
+| `mynet_lite` | MyNet Lite (Legacy) | `mynet_lite` | `mynet-lite` |
+| `mynet_desktop` | MyNet Desktop (Legacy) | `mynet_desktop` | `mynet` |
+| `tui` | MyNet TUI | `tui` | `mynet-cli`（**不得指 client**；原 `mynet` 别名已收回给现役桌面完整版） |
+| `client` | MyNet Client | `client` | `mynet-cli` |
+| `lua` | MyNet Lua | `lua` | `luci`（新版 ucode 插件） |
 
 ## 平台与架构
 
@@ -56,10 +62,12 @@ v{major}.{minor}.{patch}[.{pre}]
 | ID | 标签 | 默认扩展名 |
 |----|------|-----------|
 | `linux` | Linux | `.tgz` |
-| `openwrt` | OpenWrt | `.tgz` / `.ipk` |
+| `openwrt` | OpenWrt | `.tgz` |
+| `openwrt-sdk` | OpenWrt SDK | `.tgz` |
 | `darwin` | macOS | `.tgz` |
 | `windows` | Windows | `.zip` |
 | `freebsd` | FreeBSD | `.tgz` |
+| `openbsd` | OpenBSD | `.tgz` |
 
 ### 架构
 
@@ -80,7 +88,12 @@ v{major}.{minor}.{patch}[.{pre}]
 | `mipsel` | mips | 32 | mipsle | — | MIPS 32-bit LE (hard-float) |
 | `mipsel-softfp` | mips | 32 | mipsle | — | MIPS 32-bit LE (soft-float) |
 | `mipsel-muslsf` | mips | 32 | mipsle | — | MIPS 32-bit LE (musl soft-float, GNB) |
+| `mipsel-sf` | mips | 32 | mipsle | — | MIPS 32-bit LE (soft-float, GNB SDK) |
+| `mips-sf` | mips | 32 | mips | — | MIPS 32-bit BE (soft-float, GNB SDK) |
 | `riscv64` | riscv | 64 | riscv64 | — | RISC-V 64-bit |
+| `all` | any | — | — | — | 架构无关（纯脚本/LuCI 壳包，opkg arch=all） |
+
+> Go 的 `mipsle` 产物名在 ctl 侧叫 **`mipsel`**（agent 侧产物名必须用后者）；解析正则里 `openwrt-sdk` 排在 `openwrt` 之前。
 
 ### 平台×架构 有效组合
 
@@ -170,76 +183,44 @@ i|{nodeId}|{ip}|{port}
 {targetNodeId}|{subnet}/{mask}|{forwardNodeId}
 ```
 
-## 客户端安装目录结构（$MYNET_HOME）
+## 客户端安装目录结构（home）
 
-> 此结构由 TUI 方案设计，新的 Node.js Client 沿用。  
-> `$MYNET_HOME` 默认值：root → `/opt/mynet`，普通用户 → `~/.local/mynet`。
+> `$MYNET_HOME` 为系统级唯一（**无用户级模式**）：unix=`/opt/mynet`、OpenWrt=`/etc/mynet`、
+> Windows=`C:\ProgramData\MyNet`（`shared/utils/paths.go:527-538`）。路径 SSOT 详见 [`spec/paths.md`](spec/paths.md)。
 
 ```
-$MYNET_HOME/
-├── bin/                               # 可执行文件
-│   ├── mynet                          # 主程序入口
-│   ├── mynet-updater                  # 自更新辅助程序
-│   ├── mynetd                         # 守护进程（心跳、监控、远程命令）
-│   └── mynet_proxy                    # 代理模块（可选）
+<prefix>/bin/                          # /opt/mynet/bin（OpenWrt: /usr/sbin）
+│   ├── mynet                          # 主程序入口（纯 CLI）
+│   ├── mynetd                         # 守护进程（本机 API/WebUI、心跳、指令分派）
+│   ├── mynet_gateway / mynet_tray     # 网关组件 / 托盘（按产品形态）
+│   └── gnb / gnb_ctl / gnb_crypto / gnb_es   # GNB 四件套（D4-E 与 agent 同居 prefix）
+
+<home>/
 ├── conf/                              # 应用层配置
-│   ├── config.json                    # 应用配置（API URL、下载源、刷新间隔）
-│   ├── credential.json                # 守护进程凭证（user_id, token, machine_id）
-│   ├── mynet.conf                     # Shell KEY=VALUE 运行时配置（模板生成）
-│   ├── mynet.conf.template            # mynet.conf 模板
-│   ├── route.conf                     # 系统路由表（由 GNB route.conf 翻译）
-│   ├── route.conf.template            # route.conf 模板
-│   ├── dnat.conf.template             # DNAT 端口转发模板
-│   ├── menu.json                      # TUI 菜单树定义
-│   ├── welcome.json                   # TUI 欢迎屏文字
-│   ├── command.linux.json             # 远程命令映射（Linux）
-│   ├── command.darwin.json            # 远程命令映射（macOS）
-│   ├── command.openwrt.json           # 远程命令映射（OpenWrt）
-│   └── proxy/                         # 代理相关配置
-│       ├── proxy_sources/
-│       ├── proxy_ips.txt
-│       ├── proxy_peers.conf
-│       ├── proxy_role.conf
-│       └── proxy_route.conf
-├── driver/                            # VPN 驱动（支持多驱动扩展）
-│   └── gnb/                           # GNB 驱动
-│       ├── bin/                       # gnb, gnb_ctl, gnb_crypto, gnb_es
-│       └── conf/
-│           └── {nodeId}/              # 每个节点独立目录
-│               ├── node.conf
-│               ├── address.conf
-│               ├── route.conf
-│               ├── ed25519/*.public
-│               ├── security/{nodeId}.private
-│               ├── security/{nodeId}.public
-│               ├── gnb.map
-│               └── gnb.pid
-├── scripts/                           # 跨平台服务管理脚本
-│   └── services/
-│       ├── service-manager.sh
-│       └── common/
-│           ├── common.sh
-│           ├── vpn.sh
-│           └── route.sh
-├── var/
-│   └── logs/                          # 运行时日志
-│       ├── mynet-{date}.log
-│       └── mynetd-{date}.log
-├── install.sh
-└── uninstall.sh
+│   ├── gateways.json                  # 网关地址
+│   ├── config.json / zone.json / mynet.conf / credential.json
+│   ├── local/                         # 运行缓存（tips_kb.json 等）
+│   ├── online/<tenant>/profile.json   # 租户档案（与节点目录并存）
+│   └── <form>/<nodeId>/               # 节点实体唯一存放位（form=local|online）
+│       ├── node.conf / address.conf / route.conf
+│       ├── ed25519/*.public
+│       ├── security/{nodeId}.private / {nodeId}.public
+│       ├── gnb.map / gnb.pid          # 随 gnb -c 落节点目录
+│       └── wg.conf                    # WireGuard 驱动时
+└── var/
+    ├── run/                           # 运行投影 /var/run/mynet/<nodeId>
+    └── logs/                          # mynet-{date}.log、mynetd-{date}.log
 ```
 
 ### 关键设计：两层配置
 
 | 层级 | 路径 | 说明 |
 |------|------|------|
-| mynet 配置层 | `$MYNET_HOME/conf/` | 应用层配置：凭证、菜单、远程命令、路由策略 |
-| GNB 驱动层 | `$MYNET_HOME/driver/gnb/conf/{nodeId}/` | GNB 原生配置：node.conf、密钥 |
+| mynet 配置层 | `$MYNET_HOME/conf/` | 应用层配置：凭证、租户档案、网关、缓存 |
+| 驱动层 | `$MYNET_HOME/conf/<form>/<nodeId>/` | GNB/WG 原生配置：node.conf、密钥（协议内布局不变） |
 
-### 开发模式降级
-
-当 `$MYNET_HOME` 未设置时，Node.js Client 降级到 XDG 路径：`~/.config/mynet/`  
-结构保持一致（conf/、driver/、var/logs/），仅根路径不同。
+⚠️ 旧 `driver/gnb/{bin,conf}` 安装目录层已退役（2026-10-13 D4-E），旧树由 `mynet config migrate-layout` 收口；
+旧 Node.js Client / `~/.mynet` 用户级口径已废弃。
 
 ## Logo / Favicon
 
@@ -264,11 +245,11 @@ $MYNET_HOME/
 /data/app/mynet.club/download/
 ├── apps.json                          # 产品索引
 ├── arch_list.txt                      # 架构映射表
-├── mynet_agent/                       # 节点代理（历史目录名可能仍写 mynet/）
+├── mynet-cli/                         # 纯命令行版（历史目录名 mynet_agent/ 仍可读）
 │   ├── manifest.json
 │   └── v…/
 │       ├── checksums.txt
-│       └── mynet_agent_{platform}_{arch}_{version}.tgz
+│       └── mynet-cli_{platform}_{arch}_{version}.tgz
 ├── gnb/
 │   ├── manifest.json
 │   └── v1.6.0.a/
@@ -310,9 +291,11 @@ $MYNET_HOME/
 
 ## 产物命名（E-8 SSOT）
 
-产物前缀统一 **`mynet_agent_*`**（不是 `agent_*`）：
+产物前缀按产品 **`mynet_*` / `mynet-lite_*` / `mynet-cli_*`**（前缀即产品名；`mynet_agent_*` 是退役旧名，
+仅历史件按 filename 精确下载）——不是 `agent_*`：
 
-- `mynet_agent_linux_*` / `mynet_agent_darwin_*` / `mynet_agent_windows_*`
-- `mynet_agent_openwrt_*.ipk`
+- `mynet_darwin_*` / `mynet_windows_*`（安装器 exe/pkg）· `mynet-lite_*` · `mynet-cli_{platform}_{arch}_{version}.{tgz|zip}`
+- `luci_*.ipk` / `*.apk`（OpenWrt LuCI 壳）
 
-与 `ReleaseDomainService` 一致；守护红线 C3 会拦 `agent_(linux|darwin|…)` 漂移。
+文件名格式 `{product}_{platform}_{arch}_{version}.{ext}`（字段间固定 `_`）；与 `ReleaseDomainService` 一致。
+⚠️ 守护红线 C3 的前缀判据需随产品命名同步（模板 `templates/.githooks/guard.sh` 仍锁旧前缀，见 CPI 台账）。

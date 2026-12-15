@@ -117,79 +117,43 @@ GNB 非标准 Ed25519 私钥的 hex 字符串：`clamp(SHA512(seed))`，128 个 
 
 ---
 
-## 2. MyNet 客户端（tui）运行时目录结构
+## 2. MyNet 客户端运行时目录结构
 
-mynet 客户端将 GNB 作为 "driver" 嵌套管理，完整的安装后目录结构如下：
+mynet 客户端以 `<prefix>/bin` 放二进制、`<home>/conf/<form>/<nodeId>/` 放节点实体（2026-10-13 D4-E 裁定：`driver/` 安装目录层退役，gnb 四件套与 agent 同居 prefix）。系统级 home 唯一：unix=`/opt/mynet`、OpenWrt=`/etc/mynet`、Windows=`C:\ProgramData\MyNet`（无用户级模式）。完整安装后目录结构如下（详见 [`spec/paths.md`](spec/paths.md)——路径 SSOT）：
 
 ```
-$MYNET_HOME/                           # /opt/mynet 或 ~/.local/mynet
-├── bin/
-│   ├── mynet                          # 主程序（Go，CLI + TUI）
-│   ├── mynet-updater                  # 自更新辅助程序
-│   ├── mynetd                         # 守护进程（心跳、监控、远程命令执行）
-│   └── mynet_proxy                    # 代理模块（可选）
+<prefix>/bin/                            # /opt/mynet/bin（OpenWrt: /usr/sbin）
+│   ├── mynet                            # 主程序（Go，纯 CLI，无 TUI）
+│   ├── mynetd                           # 守护进程（本机 API/WebUI、心跳、指令分派）
+│   ├── mynet_gateway                    # 网关侧组件（服务端部署）
+│   ├── mynet_tray                       # 系统托盘（桌面平台可选）
+│   └── gnb / gnb_ctl / gnb_crypto / gnb_es   # GNB 驱动四件套（D4-E 与 agent 同居）
+
+<home>/                                  # /opt/mynet（OpenWrt: /etc/mynet）
 ├── conf/
-│   ├── config.json                    # 应用配置（API URL、下载源、刷新间隔）
-│   ├── credential.json                # 守护进程凭证（user_id, token, machine_id）
-│   ├── mynet.conf                     # Shell KEY=VALUE 运行时配置（由模板生成）
-│   ├── mynet.conf.template            # mynet.conf 模板
-│   ├── route.conf                     # 系统路由表（由 GNB route.conf 翻译）
-│   ├── route.conf.template            # route.conf 模板
-│   ├── dnat.conf.template             # DNAT 端口转发模板
-│   ├── menu.json                      # TUI 菜单树定义
-│   ├── welcome.json                   # TUI 欢迎屏文字
-│   ├── command.linux.json             # 远程命令映射（Linux）
-│   ├── command.darwin.json            # 远程命令映射（macOS）
-│   ├── command.openwrt.json           # 远程命令映射（OpenWrt）
-│   └── proxy/                         # 代理相关配置
-│       ├── proxy_sources/
-│       │   ├── chinaip.txt
-│       │   ├── interip.txt
-│       │   └── ...
-│       ├── proxy_ips.txt
-│       ├── proxy_peers.conf
-│       ├── proxy_role.conf
-│       └── proxy_route.conf
-├── driver/
-│   └── gnb/                           # GNB 驱动（完整的 GNB 目录）
-│       ├── bin/
-│       │   ├── gnb
-│       │   ├── gnb_ctl
-│       │   ├── gnb_crypto
-│       │   └── gnb_es
-│       └── conf/
-│           └── {nodeId}/              # GNB 节点配置（结构同上节 1.1）
-│               ├── node.conf
-│               ├── address.conf
-│               ├── route.conf
-│               ├── ed25519/*.public
-│               ├── security/{nodeId}.private
-│               ├── security/{nodeId}.public
-│               ├── gnb.map
-│               └── gnb.pid
-├── scripts/
-│   └── services/
-│       ├── service-manager.sh         # 统一跨平台服务管理入口
-│       └── common/
-│           ├── common.sh              # 平台检测、路径解析、日志
-│           ├── vpn.sh                 # VPN 进程管理（启停/状态）
-│           └── route.sh               # 系统路由管理
-├── var/
-│   └── logs/
-│       ├── mynet-{date}.log           # 主程序日志
-│       └── mynetd-{date}.log          # 守护进程日志
-├── install.sh                         # 安装脚本
-└── uninstall.sh                       # 卸载脚本
+│   ├── gateways.json                    # 网关地址（install 写入，WebUI 可改）
+│   ├── config.json / zone.json / mynet.conf / credential.json
+│   ├── local/                           # 本机缓存（tips_kb.json、proxy_domain_baseline 等）
+│   ├── online/<tenant>/profile.json     # 租户档案（与节点目录并存）
+│   └── <form>/<nodeId>/                 # 节点实体唯一存放位（form=local|online）
+│       ├── node.conf / address.conf / route.conf   # GNB 原生配置（布局不变）
+│       ├── ed25519/*.public
+│       ├── security/{nodeId}.private / {nodeId}.public
+│       ├── gnb.map / gnb.pid            # 随 gnb -c 落节点目录（gnb 自产 map，只读不搓）
+│       └── wg.conf                      # WireGuard 驱动时的原生配置
+└── var/
+    ├── run/                             # 运行投影 /var/run/mynet/<nodeId>、local-api.token
+    └── logs/                            # mynet-{date}.log、mynetd-{date}.log
 ```
+
+⚠️ 旧布局 `home/driver/gnb/{bin,conf}` 只作查找回退，旧树由 `mynet config migrate-layout` 收口。
 
 ### 关键设计：两层配置
 
 | 层级 | 路径 | 说明 |
 |------|------|------|
-| mynet 配置层 | `conf/` | 应用层配置：登录凭证、菜单、远程命令映射、路由策略 |
-| GNB 驱动层 | `driver/gnb/conf/{nodeId}/` | GNB 原生配置：node.conf、address.conf、route.conf、密钥 |
-
-mynet 客户端读取 `driver/gnb/conf/{nodeId}/` 下的 GNB 配置来生成 `conf/mynet.conf`（Shell KEY=VALUE 格式），以供脚本和守护进程使用。
+| mynet 配置层 | `conf/` | 应用层配置：登录凭证、租户档案、网关、运行缓存 |
+| 驱动层 | `conf/<form>/<nodeId>/` | GNB/WG 原生配置：node.conf、address.conf、route.conf、密钥（协议内布局不变） |
 
 ---
 
@@ -197,17 +161,16 @@ mynet 客户端读取 `driver/gnb/conf/{nodeId}/` 下的 GNB 配置来生成 `co
 
 ### 3.1 发布包格式
 
-构建系统（Makefile + pack.sh）产出：
+构建系统（Makefile + pack.sh）产出（文件名契约见 [`conventions.md`](conventions.md) 与 ctl 侧 `ReleaseFilenameTest`）：
 
 | 格式 | 平台 |
 |------|------|
-| `mynet_{platform}_{arch}_v{version}.tgz` | 所有平台 |
-| `.deb` | Debian/Ubuntu |
-| `.rpm` | RHEL/CentOS |
-| `.pkg` | macOS |
-| `.ipk` | OpenWrt |
+| `mynet-cli_{platform}_{arch}_{version}.{tgz\|zip}` | 归档（windows=zip，其余 tgz；`mynet_agent_*` 是退役旧名，仅历史件） |
+| `.pkg` | macOS 安装器（`mynet_desktop/macos/build-pkg.sh`） |
+| `.exe` | Windows 安装器（NSIS，`mynet_desktop/nsis/`） |
+| `.ipk` / `.apk` | OpenWrt（OpenWrt SDK 构建，`mynet_openwrt/`） |
 
-三个二进制均为 Go 编译（CGO_ENABLED=0 纯 Go），支持交叉编译。
+Go 二进制 CGO_ENABLED=0 纯 Go，支持交叉编译。`.deb`/`.rpm` 不再产出。
 
 ### 3.2 安装步骤
 
@@ -224,24 +187,17 @@ tar xzf mynet_linux_amd64_v1.4.0.tgz && cd mynet/
 ./install.sh --no-service        # 不安装系统服务
 ```
 
-### 3.3 install.sh 做了什么
+### 3.3 install.sh 做了什么（`mynet_desktop/cli/install.sh`）
 
-1. **平台检测**：darwin / linux / openwrt / freebsd
-2. **安装目录决策**：
-   - root 用户：`/opt/mynet`（Linux/macOS/BSD）；OpenWrt `/etc/mynet`
-   - 普通用户：`~/.local/mynet`（Linux）、`~/Library/Application Support/MyNet`（macOS）
-3. **复制文件**：
-   - `bin/` → `$INSTALL_DIR/bin/`（mynet、mynet-updater、mynetd）
-   - `conf/` → `$INSTALL_DIR/conf/`（不覆盖已有配置）
-   - `scripts/` → `$INSTALL_DIR/scripts/`
-4. **创建符号链接**：
-   - root: `/usr/local/bin/mynet` → 安装目录
-   - 非 root: `~/.local/bin/mynet` → 安装目录
-5. **安装系统服务**：
-   - Linux root: systemd `mynetd.service`
-   - macOS: launchd `club.mynet.mynetd.plist`
-   - OpenWrt: init.d `/etc/init.d/mynet`
-6. **环境配置**：非 root 用户写入 `~/.mynet/env`，追加到 shell profile
+1. **root 门禁**：非 root 直接退出（不支持用户级安装）
+2. **安装目录决策**：prefix/home 默认 `/opt/mynet`（`--prefix`/`--home` 可改；home 解析链见 [`spec/lifecycle-contract.md`](spec/lifecycle-contract.md) §2.1）
+3. **复制文件**：`bin/` 下 `mynet`、`mynetd`、gnb 四件套（gnb/gnb_ctl/gnb_crypto/gnb_es）+ `SOURCES.txt` → `<prefix>/bin/`（不拷 conf/scripts，无 mynet-updater）
+4. **创建符号链接**：`/usr/local/bin/mynet` → 安装目录
+5. **安装系统服务（委托 `mynet install`，薄壳原则）**：
+   - Linux: systemd `mynetd.service` + `mynet_gnb.service`
+   - macOS: launchd `club.mynet.mynetd.plist`（由 `mynet install` 写入，pkg 不自带 plist）
+   - OpenWrt: init.d `mynetd` + `mynet`
+   - `--no-service` 跳过服务装配
 
 ---
 
@@ -249,75 +205,55 @@ tar xzf mynet_linux_amd64_v1.4.0.tgz && cd mynet/
 
 ### 4.1 技术栈
 
-- **语言**：Go 1.21
-- **CLI 框架**：spf13/cobra
-- **TUI 框架**：rivo/tview + gdamore/tcell
-- **系统监控**：shirou/gopsutil（CPU、内存、磁盘）
-- **依赖注入**：AppContainer（composition 模式）
+- **语言**：Go 1.22，CGO_ENABLED=0 纯 Go
+- **形态**：**纯 CLI + WebUI，无 TUI**（旧 tview/tcell/cobra/gopsutil 依赖均已移除，`go.mod` 现仅 edwards25519 / websocket / redis / x-sys / systray / dbus）
+- **GUI**：`mynet_gui`（Quasar SPA，由 mynetd `/gui/` 托管）；内嵌 WebUI 在 `mynetd/localapi/webui/`
 
-### 4.2 双模式入口
+### 4.2 入口
 
 ```
-mynet               → 启动 TUI 管理界面（交互式，需要 root）
-mynet <command>     → 执行 CLI 命令（非交互）
+mynet <command>     → 执行 CLI 命令（唯一入口，cmd/mynet/main.go → mynet.Run）
+mynet upgrade-apply → 自升级落盘专用入口
 ```
 
-`main.go` 根据参数决定走 TUI 还是 CLI 路径。无参数或仅有 `--debug`/`-c` 等配置参数时进入 TUI。
+无参数只打印帮助；**不存在 TUI 双模式**（2026-10 前的旧口径）。
 
-### 4.3 CLI 命令列表
+### 4.3 CLI 命令清单（现役，`mynet/` 下 `cmd_*.go` 逐一对位）
 
-| 命令 | 功能 |
+| 命令域 | 子命令 |
 |------|------|
-| `mynet` | 启动 TUI 管理界面 |
-| `mynet login` | 用户登录（TUI） |
-| `mynet logout` | 用户登出 |
-| `mynet zone` | Zone 管理（TUI） |
-| `mynet nodes list [--refresh] [--format json]` | 列出当前 Zone 节点 |
-| `mynet nodes show <node-id>` | 查看节点详情 |
-| `mynet nodes summary` | 节点统计摘要 |
-| `mynet nodes refresh` | 从 API 刷新节点数据 |
-| `mynet status [node-name]` | 节点状态查询 |
-| `mynet status --start/--stop/--restart <node>` | 节点生命周期管理 |
-| `mynet monitor [node] [-i 30]` | 持续监控 |
-| `mynet refresh-config --node-id N` | 从 driver 配置重生成 mynet.conf |
-| `mynet refresh-routes --node-id N` | 刷新 route.conf + 同步对等节点公钥 |
-| `mynet check` | 系统健康检查 |
-| `mynet config show` | 查看当前配置 |
-| `mynet config check` | 验证配置和 Token 有效性 |
-| `mynet token` | Token 管理 |
-| `mynet platform` | 平台检测信息 |
+| 账号/接入 | `auth`（login/logout）、`setup`、`config`（含 `config_face` 密钥面）、`node`、`subject` |
+| 配置/路由 | `apply`、`refresh`（refresh-config/refresh-routes/refresh-address）、`route_manage`、`route_exists`、`route_doctor`、`guest_route`、`firewall_doctor`、`firewall_sync`、`dns` |
+| 运行/状态 | `status`、`node-status`、`monitor`、`metrics`、`detector`、`deviceinfo`、`check`、`nodes`、`platform` |
+| 服务/安装 | `service`、`install`（分平台 `install_{systemd,launchd,win,openwrt,unsupported}`）、`uninstall`、`update`、`migrate_layout` |
+| 能力扩展 | `plugin`、`proxy`、`share`、`remote_desktop`、`mcp`、`utc`（utc_authority / utc_coordinate） |
+| 其他 | `gate`、`helpers`、`tree`、`driver` |
 
-**通用 flags**: `--debug`, `--conf-dir / -c`, `--log-dir`, `--zones-ttl`, `--nodes-ttl`, `--status-ttl`
+**通用 flags**：`--home` / `MYNET_HOME`、`--json`、`--debug`（逐命令为准）。
 
-### 4.4 核心流程：登录 → Zone → 节点配置同步 → GNB 启动
+### 4.4 核心流程：登录 → 节点解析 → 配置同步 → 驱动启动
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│ 1. 登录                                                             │
-│    用户 → mynet login (TUI)                                         │
-│    → POST api.mynet.club/api/v1/auth/login                          │
-│      {email, password, device_name}                                  │
-│    ← {auth_token, refresh_token, user{id, name, email}}             │
-│    → 保存到 ~/.mynet/config.json + conf/credential.json             │
+│ 1. 登录（mynet auth login / 向导 /wizard/login）                     │
+│    → POST …/api/v1/auth/login {email,password,device_name,           │
+│      device_fingerprint}                                             │
+│    ← {auth_token, refresh_token, user{…}, tenant_id}                 │
+│    → 落 conf/credential.json (0600)；浏览器零持有 token              │
 ├─────────────────────────────────────────────────────────────────────┤
-│ 2. 选择 Zone                                                        │
-│    → GET api.mynet.club/api/v1/zones (Bearer token, X-Zone-ID)      │
-│    ← Zone 列表                                                      │
-│    → 用户选择 → 保存 current_zone 到 config.json                     │
+│ 2. 节点解析（mynet node / wizard/resolve-machine）                   │
+│    → 老用户优先已有节点（180s 在线保护：在线不可重部署）；            │
+│      纯新用户 wizard/auto-create 一键创建                            │
 ├─────────────────────────────────────────────────────────────────────┤
-│ 3. 节点配置同步（EnsureConfig）                                      │
-│    → GET api.mynet.club/api/v1/nodes/{nodeId}/config?render_conf=1  │
-│    ← 服务端渲染的 node.conf 纯文本（完整 GNB 配置）                   │
-│    → 写入 driver/gnb/conf/{nodeId}/node.conf                        │
-│    → 同理获取 address.conf、route.conf                               │
-│    → 密钥通过心跳接口同步到 ed25519/*.public                         │
+│ 3. 配置同步（mynet setup / refresh-config）                          │
+│    → 服务端渲染 node.conf / address.conf / route.conf 纯文本          │
+│    → 写入 conf/<form>/<nodeId>/（gnb 协议内布局不变）                 │
+│    → 密钥经心跳同步 ed25519/*.public                                 │
 ├─────────────────────────────────────────────────────────────────────┤
-│ 4. GNB 启动（Smart Start）                                          │
-│    ① 预检查：node.conf 存在？网卡冲突？端口占用？                     │
-│    ② 服务端状态：GET /nodes/{nodeId}/status-info → 必须 enabled/online│
-│    ③ 驱动二进制：检查 driver/gnb/bin/gnb 存在                        │
-│    ④ 启动：gnb -c driver/gnb/conf/{nodeId}                          │
-│    ⑤ 上报在线：PUT /nodes/{nodeId}/status → status=2 (online)       │
+│ 4. 驱动启动（mynet apply / service start；mynetd 只表达意图）        │
+│    ① 预检查：配置存在、端口占用、驱动依赖                            │
+│    ② 启动：gnb -c conf/<form>/<nodeId>（gnb.map/gnb.pid 落同目录）   │
+│    ③ 应用系统路由；上报在线（心跳）                                  │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -325,43 +261,15 @@ mynet <command>     → 执行 CLI 命令（非交互）
 
 ### 4.5 配置文件详解
 
-#### conf/config.json — 应用配置
+#### conf/gateways.json — 网关地址（install 写入，WebUI 可改）
 
-```json
-{
-  "server_config": {
-    "api_base_url": "https://api.mynet.club/api/v1",
-    "timeout": 30,
-    "retry_count": 3
-  },
-  "downloads": {
-    "apps_index_url": "https://download.mynet.club/apps.json"
-  },
-  "refresh": {
-    "zones_ttl_seconds": 300,
-    "nodes_ttl_seconds": 60,
-    "status_ttl_seconds": 15,
-    "status_auto_refresh_seconds": 15
-  }
-}
-```
+#### conf/config.json / zone.json / mynet.conf — 应用与运行时配置
 
-#### ~/.mynet/config.json — 用户状态（登录后生成）
+`mynet.conf` 为 Shell KEY=VALUE 运行时快照（`mynet refresh-config` 从节点配置生成）。现行键包括
+`VPN_INTERFACE` / `VPN_IP` / `VPN_TYPE` / `PLATFORM` / `MYNET_HOME` / `VPN_BINARY`（`<prefix>/bin/gnb`）/
+`VPN_CONFIG`（`conf/<form>/<nodeId>`）/ `LOG_DIR` / `PID_FILE` 等——路径一律指 D4-E 布局，**不再有 driver/ 层**。
 
-```json
-{
-  "server": "https://api.mynet.club/api/v1",
-  "email": "user@example.com",
-  "token": "703|...",
-  "refresh_token": "...",
-  "user_id": 3844197700300659,
-  "current_zone": {"zone_id": 123, "zone_name": "my-zone"},
-  "current_node_info": {"node_id": 3722810996882027, ...},
-  "ui_settings": {"status_auto_refresh": 15}
-}
-```
-
-#### conf/credential.json — 守护进程凭证
+#### conf/credential.json — 守护进程凭证（0600）
 
 ```json
 {
@@ -375,43 +283,14 @@ mynet <command>     → 执行 CLI 命令（非交互）
 }
 ```
 
-`machine_id` 由 UUID v5 算法从 hostname + username + OS + arch 生成。token 有效期 100 年（实质永久）。
+`machine_id` 由设备稳定指纹算法生成（主机维度、跨用户稳定；复制到异机不被信任，见 rc6 验收件）。
+**token 只落本机，不回浏览器、不进日志**。
 
-#### conf/mynet.conf — 运行时配置（Shell KEY=VALUE 格式，由模板生成）
+#### 远程命令映射
 
-```ini
-VPN_INTERFACE=gnb_tun
-VPN_IP=10.182.236.180
-VPN_TYPE=gnb
-PLATFORM=darwin
-MYNET_HOME=/opt/mynet
-VPN_BINARY=/opt/mynet/driver/gnb/bin/gnb
-VPN_CONFIG=/opt/mynet/driver/gnb/conf/{nodeId}
-VPN_WORKDIR=/opt/mynet/driver/gnb
-CONFIG_DIR=/opt/mynet/conf
-LOG_DIR=/opt/mynet/var/logs
-PID_FILE=/opt/mynet/var/run/mynet.pid
-ROUTER_MODE=auto
-```
-
-由 `mynet refresh-config --node-id N` 从 driver/gnb 配置读取后按模板生成。
-
-#### conf/command.{platform}.json — 远程命令映射
-
-守护进程收到服务端命令时查此表执行：
-
-```json
-{
-  "mynet.start":               {"command": "scripts/mynetd", "args": ["start"]},
-  "mynet.stop":                {"command": "scripts/mynetd", "args": ["stop"]},
-  "mynet.gnb.refresh.route":   {"command": "bin/mynet", "args": ["refresh-routes", "--auto", "--node-id", "{{.NodeID}}"],
-                                 "chain_commands": ["mynet.restart"]},
-  "mynet.gnb.refresh.address": {"command": "bin/mynet", "args": ["refresh-config", "--auto", "--node-id", "{{.NodeID}}"]},
-  "mynet.route.refresh":       {"command": "scripts/services/service-manager.sh", "args": ["route", "refresh"]}
-}
-```
-
-支持模板变量（`{{.NodeID}}`）、命令链（chain_commands）、超时控制、结果回调。
+旧 `conf/command.{platform}.json` 映射表**已退役**：服务端命令面收敛为 mynetd 内置 Op 表
+（`mynetd/commands/commands.go`，见 [`spec/local-api.md`](spec/local-api.md) §5），
+mynetd 只翻译成 `exec mynet <子命令>`，系统能力全在执行器。
 
 ---
 
