@@ -88,6 +88,7 @@
 | [spec/rc6-onboarding-execution-report.md](spec/rc6-onboarding-execution-report.md) | RC6 执行与验收报告（2026-12-14 快照） | 归档 |
 | [spec/o7-acceptance-record.md](spec/o7-acceptance-record.md) | O7 验收记录 | 归档 |
 | [spec/tips-kb-contract.md](spec/tips-kb-contract.md) | **tips/小助手知识库**：蒸馏清单 + 载荷契约 + `/d/kb/` 分发与合并语义 | 现行 |
+| [spec/mcp-byo-roadmap.md](spec/mcp-byo-roadmap.md) | MCP 能力与 BYO 交互分批实施及验收 | 开发完成，待实机验收 |
 | [spec/assistant-selection.md](spec/assistant-selection.md) | 小助手接入与 provider 选型（BYOK 直连 + 只读工具面 v1） | 现行 |
 | [spec/biz-migrate-180-to-xiawo.md](spec/biz-migrate-180-to-xiawo.md) | 业务面迁移 `.180` → xiawo（gw 留 `.180`） | 已执行（2026-11-03） |
 | [spec/node-upgrade-plan-180-182.md](spec/node-upgrade-plan-180-182.md) | 现网升级部署计划（H6，`.180`/`.182`） | 计划，未执行 |
