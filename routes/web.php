@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\KbController;
 use App\Http\Controllers\Api\V1\ManifestController;
 use App\Http\Controllers\Api\V1\PluginController;
 use App\Http\Controllers\Api\V1\ProxyController;
+use App\Http\Controllers\Api\V1\ReleaseManifestController;
 use App\Http\Controllers\Api\V1\ScriptController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,14 @@ Route::prefix('d')->group(function () {
         ->where('product', '[a-z0-9_\-]+');
     Route::get('/{product}/latest.json', [ManifestController::class, 'tauriLatest'])
         ->where('product', '[a-z0-9_\-]+');
+    Route::get('/{product}/release-manifest.json', [ReleaseManifestController::class, 'latest'])
+        ->where('product', '[a-z0-9_\-]+');
+    Route::get('/{product}/release-manifest.json.sig', [ReleaseManifestController::class, 'latestSig'])
+        ->where('product', '[a-z0-9_\-]+');
+    Route::get('/{product}/releases/{version}/release-manifest.json', [ReleaseManifestController::class, 'byVersion'])
+        ->where(['product' => '[a-z0-9_\-]+', 'version' => 'v[0-9A-Za-z._\-]+']);
+    Route::get('/{product}/releases/{version}/release-manifest.json.sig', [ReleaseManifestController::class, 'byVersionSig'])
+        ->where(['product' => '[a-z0-9_\-]+', 'version' => 'v[0-9A-Za-z._\-]+']);
     Route::get('/{product}/plugins.json', [ManifestController::class, 'plugins'])
         ->where('product', '[a-z0-9_\-]+');
     Route::get('/detect/openwrt.sh', [DetectController::class, 'openwrtScript']);
@@ -41,6 +50,8 @@ Route::prefix('d')->group(function () {
         ->where('name', '[a-z0-9_\-]+\.(md|txt)(\.sha256)?');
 
     // tips/小助手知识库载荷（spec/tips-kb-contract.md §3.2）
+    Route::get('/kb/releases/{version}/{name}', [KbController::class, 'showVersioned'])
+        ->where(['version' => 'v[0-9A-Za-z._\-]+', 'name' => 'tips-kb\.json(\.sha256)?']);
     Route::get('/kb/{name}', [KbController::class, 'show'])
         ->where('name', 'tips-kb\.json(\.sha256)?');
 

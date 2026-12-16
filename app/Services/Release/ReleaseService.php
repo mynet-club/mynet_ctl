@@ -77,6 +77,9 @@ class ReleaseService
             throw new RuntimeException("预发布版本 {$version} 禁止发布到 stable 渠道（请指定 channel=beta|dev 且 is_stable=0）");
         }
 
+        $sha256 = hash_file('sha256', $file->getRealPath());
+        $size = $file->getSize();
+
         $tauriUpdaterSig = isset($data['tauri_updater_signature'])
             ? trim((string) $data['tauri_updater_signature'])
             : '';
@@ -84,28 +87,39 @@ class ReleaseService
         $tauriUpdaterPath = null;
         $tauriUpdaterSha256 = null;
 
+        $isDarwinPkgMain = $product === 'mynet' && strtolower($platform) === 'darwin' && $ext === 'pkg';
+
         if ($tauriUpdaterFile !== null || $tauriUpdaterSig !== '') {
-            if ($tauriUpdaterFile === null || $tauriUpdaterSig === '') {
+            if ($tauriUpdaterSig === '') {
                 throw new RuntimeException('Tauri 更新归档文件（tauri_updater_file）与 Tauri 签名（tauri_updater_signature）必须成对提供');
             }
             if (str_starts_with($tauriUpdaterSig, 'v1:')) {
                 throw new RuntimeException('禁止将 MyNet v1 元数据签名填入 tauri_updater_signature');
             }
-            $updaterOrig = strtolower((string) $tauriUpdaterFile->getClientOriginalName());
-            $updaterExt = $this->extractTauriUpdaterExt($updaterOrig);
-            if ($updaterExt === '') {
-                throw new RuntimeException("不支持的 Tauri 更新归档格式: {$updaterOrig}（仅允许 tar.gz/tgz/zip，禁止直接提交 pkg/dmg）");
-            }
-            $tauriUpdaterFilename = $this->buildTauriUpdaterFilename($product, $platform, $arch, $version, $updaterExt);
-            if (Release::where('tauri_updater_filename', $tauriUpdaterFilename)->orWhere('filename', $tauriUpdaterFilename)->exists()) {
-                throw new ConflictHttpException("tauri_updater_filename 已存在，拒绝重复登记: {$tauriUpdaterFilename}");
-            }
-            $tauriUpdaterPath = "releases/{$product}/{$version}/updater/{$tauriUpdaterFilename}";
-            $tauriUpdaterSha256 = hash_file('sha256', $tauriUpdaterFile->getRealPath());
-        }
 
-        $sha256 = hash_file('sha256', $file->getRealPath());
-        $size = $file->getSize();
+            if ($tauriUpdaterFile === null) {
+                if ($isDarwinPkgMain) {
+                    // macOS Desktop 整包主路径：复用主 .pkg 作为 Tauri updater 交付件，避免重复落盘
+                    $tauriUpdaterFilename = $filename;
+                    $tauriUpdaterPath = $path;
+                    $tauriUpdaterSha256 = $sha256;
+                } else {
+                    throw new RuntimeException('Tauri 更新归档文件（tauri_updater_file）与 Tauri 签名（tauri_updater_signature）必须成对提供');
+                }
+            } else {
+                $updaterOrig = strtolower((string) $tauriUpdaterFile->getClientOriginalName());
+                $updaterExt = $this->extractTauriUpdaterExt($updaterOrig);
+                if ($updaterExt === '') {
+                    throw new RuntimeException("不支持的 Tauri 更新归档格式: {$updaterOrig}（仅允许 tar.gz/tgz/zip，禁止直接提交 pkg/dmg）");
+                }
+                $tauriUpdaterFilename = $this->buildTauriUpdaterFilename($product, $platform, $arch, $version, $updaterExt);
+                if (Release::where('tauri_updater_filename', $tauriUpdaterFilename)->orWhere('filename', $tauriUpdaterFilename)->exists()) {
+                    throw new ConflictHttpException("tauri_updater_filename 已存在，拒绝重复登记: {$tauriUpdaterFilename}");
+                }
+                $tauriUpdaterPath = "releases/{$product}/{$version}/updater/{$tauriUpdaterFilename}";
+                $tauriUpdaterSha256 = hash_file('sha256', $tauriUpdaterFile->getRealPath());
+            }
+        }
 
         DB::transaction(function () use ($data, $file, $tauriUpdaterFile, $filename, $path, $sha256, $size, $tauriUpdaterFilename, $tauriUpdaterPath, $tauriUpdaterSha256, $tauriUpdaterSig, $product, $version, $platform, $arch, $variant, $kind, $channel, $isStable, &$release) {
             Storage::disk('local')->putFileAs(

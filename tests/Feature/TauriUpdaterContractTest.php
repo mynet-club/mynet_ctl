@@ -166,4 +166,55 @@ class TauriUpdaterContractTest extends TestCase
         Storage::disk('local')->delete($betaRelease->tauri_updater_file_path);
         $this->getJson('/d/mynet/latest.json?channel=beta')->assertNotFound();
     }
+
+    public function test_darwin_pkg_main_file_reuses_tauri_updater_signature_and_serves_pkg_in_latest_json(): void
+    {
+        Storage::fake('local');
+        $svc = app(ReleaseService::class);
+        $v1Sig = 'v1:7785d077:'.base64_encode(str_repeat('D', 64));
+
+        // Upload macOS .pkg with minisign tauri_updater_signature ONLY (no duplicate tauri_updater_file)
+        $pkgRelease = $svc->upload([
+            'product' => 'mynet',
+            'version' => 'v0.5.0-rc.13',
+            'platform' => 'darwin',
+            'arch' => 'arm64',
+            'channel' => 'beta',
+            'signature' => $v1Sig,
+            'tauri_updater_signature' => 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduLXBrZy1yYzEz',
+            'is_stable' => false,
+        ], UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0-rc.13.pkg', 256));
+
+        $this->assertSame($pkgRelease->filename, $pkgRelease->tauri_updater_filename);
+        $this->assertSame($pkgRelease->file_path, $pkgRelease->tauri_updater_file_path);
+        $this->assertSame($pkgRelease->sha256, $pkgRelease->tauri_updater_sha256);
+
+        $resp = $this->getJson('/d/mynet/latest.json?channel=beta')
+            ->assertOk()
+            ->assertJsonPath('version', '0.5.0-rc.13')
+            ->assertJsonPath('platforms.darwin-aarch64.signature', 'dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduLXBrZy1yYzEz');
+
+        $url = (string) $resp->json('platforms.darwin-aarch64.url');
+        $this->assertStringEndsWith('/d/mynet/mynet_darwin_arm64_v0.5.0-rc.13.pkg', $url);
+
+        // Downloadable via /d/mynet/{filename}
+        $this->get('/d/mynet/'.$pkgRelease->filename)->assertOk();
+
+        // Still rejects v1: signature in tauri_updater_signature for .pkg-only upload
+        try {
+            $svc->upload([
+                'product' => 'mynet',
+                'version' => 'v0.5.0-rc.14',
+                'platform' => 'darwin',
+                'arch' => 'arm64',
+                'channel' => 'beta',
+                'signature' => $v1Sig,
+                'tauri_updater_signature' => $v1Sig,
+                'is_stable' => false,
+            ], UploadedFile::fake()->create('mynet_darwin_arm64_v0.5.0-rc.14.pkg', 128));
+            $this->fail('Expected RuntimeException for v1: signature in tauri_updater_signature');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('v1', $e->getMessage());
+        }
+    }
 }

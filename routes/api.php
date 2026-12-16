@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\PluginController;
 use App\Http\Controllers\Api\V1\ProxyController;
 use App\Http\Controllers\Api\V1\QuickConfigController;
 use App\Http\Controllers\Api\V1\ReleaseController;
+use App\Http\Controllers\Api\V1\ReleaseManifestController;
 use App\Http\Controllers\Api\V1\ScriptController;
 use App\Http\Controllers\Api\V1\SetupController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,12 @@ Route::prefix('v2')->group(function () {
         Route::middleware('auth.token:release:manage')
             ->delete('/{releaseId}', [ReleaseController::class, 'disable'])
             ->where('releaseId', '[0-9]+');
+    });
+
+    // ── Release Manifests (schema 2 全组件版本映射清单) ─────────────────
+    Route::prefix('release-manifests')->group(function () {
+        Route::middleware('auth.token:release:upload')
+            ->post('/', [ReleaseManifestController::class, 'store']);
     });
 
     // ── Plugins ──────────────────────────────────────────────────────────

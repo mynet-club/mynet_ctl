@@ -56,4 +56,35 @@ class TipsKbEndpointTest extends TestCase
         $this->get('/d/kb/nope.json')->assertNotFound();
         $this->get('/d/kb/tips-kb.sh')->assertNotFound();
     }
+
+    public function test_versioned_kb_query_and_release_route_match_active_artifact(): void
+    {
+        $active = $this->get('/d/kb/tips-kb.json')->assertOk();
+        $version = (string) $active->headers->get('X-KB-Version');
+        $checksum = (string) $active->headers->get('X-KB-Checksum');
+        $this->assertNotEmpty($version);
+
+        // Query param ?version=
+        $byQuery = $this->get("/d/kb/tips-kb.json?version={$version}")
+            ->assertOk()
+            ->assertHeader('X-KB-Version', $version)
+            ->assertHeader('X-KB-Checksum', $checksum);
+        $this->assertSame($active->getContent(), $byQuery->getContent());
+
+        // Path route /d/kb/releases/{version}/tips-kb.json & .sha256
+        $byPath = $this->get("/d/kb/releases/{$version}/tips-kb.json")
+            ->assertOk()
+            ->assertHeader('X-KB-Version', $version)
+            ->assertHeader('X-KB-Checksum', $checksum);
+        $this->assertSame($active->getContent(), $byPath->getContent());
+
+        $byPathSum = $this->get("/d/kb/releases/{$version}/tips-kb.json.sha256")
+            ->assertOk()
+            ->assertHeader('X-KB-Version', $version);
+        $this->assertStringStartsWith($checksum, $byPathSum->getContent());
+
+        // Unknown version returns 404
+        $this->get('/d/kb/tips-kb.json?version=v19990101.9')->assertNotFound();
+        $this->get('/d/kb/releases/v19990101.9/tips-kb.json')->assertNotFound();
+    }
 }

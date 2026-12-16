@@ -424,6 +424,12 @@ class ManifestService
                 if (! $this->isAllowedTauriUpdaterArchive($release->platform, $updaterFilename)) {
                     continue;
                 }
+                // macOS 同版本同时存在 .pkg 与历史 .app.tar.gz 时，优先输出整包 .pkg
+                if (isset($platforms[$target])
+                    && str_ends_with(strtolower($platforms[$target]['url']), '.pkg')
+                    && ! str_ends_with(strtolower($updaterFilename), '.pkg')) {
+                    continue;
+                }
                 $displayName = $domain->getProductFilenamePrefix($internalProduct);
                 $platforms[$target] = [
                     'signature' => $updaterSig,
@@ -483,7 +489,7 @@ class ManifestService
         $p = strtolower(trim($platform));
 
         return match ($p) {
-            'darwin', 'macos' => str_ends_with($lower, '.tar.gz') || str_ends_with($lower, '.tgz'),
+            'darwin', 'macos' => str_ends_with($lower, '.pkg') || str_ends_with($lower, '.tar.gz') || str_ends_with($lower, '.tgz'),
             'windows', 'win' => str_ends_with($lower, '.zip'),
             'linux' => str_ends_with($lower, '.tar.gz') || str_ends_with($lower, '.tgz'),
             default => false,

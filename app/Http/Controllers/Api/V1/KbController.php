@@ -8,8 +8,10 @@ use Illuminate\Routing\Controller;
 use RuntimeException;
 
 /**
- * GET /d/kb/tips-kb.json          — tips/小助手知识库载荷（manifest + chunks）
- * GET /d/kb/tips-kb.json.sha256   — 同文校验和
+ * GET /d/kb/tips-kb.json                          — tips/小助手知识库载荷（支持 ?version=<ver>）
+ * GET /d/kb/tips-kb.json.sha256                   — 同文校验和
+ * GET /d/kb/releases/{version}/tips-kb.json       — 按版本查询归档/现役快照
+ * GET /d/kb/releases/{version}/tips-kb.json.sha256
  *
  * 与 /d/ 其它端点一致：无认证、可 CDN、脚本/清单类 no-cache。
  * 内容读蒸馏产物 scripts/tips-kb/tips-kb.json（build_tips_kb.py 生成；
@@ -20,7 +22,84 @@ class KbController extends Controller
 {
     private const ARTIFACT = 'scripts/tips-kb/tips-kb.json';
 
+    private const ARCHIVE_REL_DIR = 'scripts/tips-kb/releases';
+
     public function show(Request $request, string $name): Response
+    {
+        $requestedVersion = $request->query('version');
+        $versionFilter = is_string($requestedVersion) && trim($requestedVersion) !== ''
+            ? trim($requestedVersion)
+            : null;
+
+        return $this->serveArtifact($request, $name, $versionFilter);
+    }
+
+    public function showVersioned(Request $request, string $version, string $name): Response
+    {
+        return $this->serveArtifact($request, $name, trim($version));
+    }
+
+    /**
+     * 解析当前现役或指定版本的 tips-kb.json 产物。
+     *
+     * @return array{path: string, content: string, sha256: string, version: string}|null
+     */
+    public static function resolveArtifact(?string $requestedVersion = null): ?array
+    {
+        if ($requestedVersion !== null && ! preg_match('/^v[0-9A-Za-z._-]+$/', $requestedVersion)) {
+            return null;
+        }
+
+        $activePath = base_path(self::ARTIFACT);
+        if (is_file($activePath)) {
+            $activeContent = file_get_contents($activePath);
+            if ($activeContent === false) {
+                throw new RuntimeException('unreadable kb artifact');
+            }
+            $activeVersion = self::extractVersion($activeContent);
+            if ($requestedVersion === null || $activeVersion === $requestedVersion) {
+                return [
+                    'path' => $activePath,
+                    'content' => $activeContent,
+                    'sha256' => hash('sha256', $activeContent),
+                    'version' => $activeVersion,
+                ];
+            }
+        } elseif ($requestedVersion === null) {
+            return null;
+        }
+
+        // 按版本回退查询归档快照（优先仓库内归档，其次 storage 归档）
+        $candidates = [
+            base_path(self::ARCHIVE_REL_DIR."/{$requestedVersion}/tips-kb.json"),
+            storage_path("app/kb/releases/{$requestedVersion}/tips-kb.json"),
+        ];
+
+        foreach ($candidates as $path) {
+            if (! is_file($path)) {
+                continue;
+            }
+            $content = file_get_contents($path);
+            if ($content === false) {
+                throw new RuntimeException('unreadable archived kb artifact');
+            }
+            $version = self::extractVersion($content);
+            if ($version !== '' && $version !== $requestedVersion) {
+                continue;
+            }
+
+            return [
+                'path' => $path,
+                'content' => $content,
+                'sha256' => hash('sha256', $content),
+                'version' => $version !== '' ? $version : $requestedVersion,
+            ];
+        }
+
+        return null;
+    }
+
+    private function serveArtifact(Request $request, string $name, ?string $requestedVersion): Response
     {
         $wantChecksum = str_ends_with($name, '.sha256');
         $base = $wantChecksum ? substr($name, 0, -strlen('.sha256')) : $name;
@@ -29,18 +108,16 @@ class KbController extends Controller
             abort(404, "unknown kb artifact: {$base}");
         }
 
-        $path = base_path(self::ARTIFACT);
-        if (! is_file($path)) {
-            abort(404, 'kb artifact missing on server');
+        $artifact = self::resolveArtifact($requestedVersion);
+        if ($artifact === null) {
+            abort(404, $requestedVersion !== null
+                ? "kb artifact not found for version: {$requestedVersion}"
+                : 'kb artifact missing on server');
         }
 
-        $content = file_get_contents($path);
-        if ($content === false) {
-            throw new RuntimeException('unreadable kb artifact');
-        }
-
-        $sha = hash('sha256', $content);
-        $version = $this->artifactVersion($content);
+        $content = $artifact['content'];
+        $sha = $artifact['sha256'];
+        $version = $artifact['version'];
 
         if ($wantChecksum) {
             return response($sha.'  '.$base."\n", 200, [
@@ -68,7 +145,7 @@ class KbController extends Controller
         ]);
     }
 
-    private function artifactVersion(string $content): string
+    private static function extractVersion(string $content): string
     {
         $doc = json_decode($content, true);
 
