@@ -1,0 +1,43 @@
+# AS01 本机真实端点只读实测记录（http://127.0.0.1:8096，已脱敏）
+# 说明：仅执行 GET 与只读 MCP tools/list / tools/call，零写入、零设备变更、零外部模型调用。
+
+=== 1. GET /api/v1/status ===
+HTTP 200
+{"data":{"daemon":"mynetd","gateway":{"connected":true,"gateway":"wss://gwmn.dsplat.com/v1/node/connect","last_connected_at":"2026-12-17T15:16:35Z","last_error":""},"listen":"127.0.0.1:8096","role":"transport-only"},"success":true}
+
+=== 2. GET /mcp ===
+HTTP 200
+{"name":"mynet-local-mcp","protocolVersion":"2024-11-05","tools_count":48,"transport":"streamable-http","version":"1.1.0"}
+
+=== 3. POST /mcp tools/list ===
+HTTP 200, tools_count=48
+完整 48 项清单见 mcp-registry-diff.json。
+
+=== 4. POST /mcp Origin 防护校验 ===
+Origin: https://evil.example -> HTTP 403 {"success":false,"message":"invalid origin"}
+无 Origin 头（本机进程/curl）-> HTTP 200 放行（见 isolated-probe-output.txt）
+
+=== 5. 只读 MCP tools/call 实测 ===
+- get_local_status: HTTP 200, isError=False
+  摘要：node_status.state=RUNNING, active_node_id=<REDACTED>, gnb_bin=/opt/mynet/bin/gnb, home=/opt/mynet, gateway.connected=true
+- get_local_acceleration_status: HTTP 200, isError=False
+  摘要：config={enabled:true, dns_enabled:true, custom_domains:[], dns_sources:["custom","tenant","peer","clean_public"]},
+        runtime={alive:true, wanted:true, state:"running", active:true, listen:"127.0.0.1:53", domains:116, pins:708, routes:408,
+                 exit_probe:{driver:"gnb", link:"direct", reachable:true, rtt_ms:106.3, fails:0, monitoring:true}}
+- get_upgrade_status: HTTP 200, isError=False
+  摘要：agent_product="mynet-lite", install_mode="lite", channel="beta", current_version="v0.5.0-rc.13", enabled=true,
+        component_states={gnb:v1.6.9/up_to_date, mynet:v0.5.0-rc.13/up_to_date, utc:v3.6.3/no_channel_artifact}
+- auth_status: HTTP 200, isError=False
+  摘要：logged_in=true, user_email=<REDACTED>, user_id=<REDACTED>, tenant_id=<REDACTED>, token_preview=<MASKED_BY_MYNETD>, credential_path=/opt/mynet/conf/credential.json
+- get_local_remote_monitor_policy: HTTP 200, isError=False -> {"enabled":true}
+- get_local_utc_relay_status: HTTP 200, isError=False -> {configured:false, enabled:false, running:false, listen_port:19447, detected_ipv4:<REDACTED>}
+- get_gateway_proxy: HTTP 200, isError=False -> describe="effective=local@rev45 local-only", custom_direct=["*.deepseek.com","deepseek.com"]
+- get_network_topology(limit=5): HTTP 200, isError=False -> count=39, 前 3 台在线节点均返回 conflict=true（复现 P1-02）
+- node_list: HTTP 200, isError=False -> count=16, 节点 status 字段返回整数 2（对应 mynet_api Node::STATUS_ONLINE=2），但 mcp_network_audit.go:516-523 isOnlineStatusString 仅识别 "1" 不识别 "2"，导致在线节点被误判离线并触发 conflict=true
+- get_network_history(limit=5): HTTP 200, isError=False -> count=0, policy={enabled:false, interval_minutes:60}
+- get_task_status(task_id=000...000): HTTP 200, isError=False -> {"reason":"任务已过期、服务已重启或调用方不匹配","state":"interrupted"}
+- verify_operation(operation_id=000...000): HTTP 200, isError=True -> {"error":"操作已过期、正在执行或调用方不匹配，请勿重复提交"}
+
+=== 6. 只读 LocalAPI GET 端点实测 ===
+- GET /api/v1/acceleration/domains: HTTP 200, len=15744, blocked_count=453, blocked_enabled=true, cloud_direct 含 cn/中国等
+- GET /api/v1/kb/tips-kb.json: HTTP 200, len=28783, version="v20261216.1", lang="zh-CN"

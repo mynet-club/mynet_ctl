@@ -1,0 +1,66 @@
+# AS01 隔离 mynetd (-console, 127.0.0.1:18096, 临时 MYNET_HOME) 探针实测记录（已脱敏）
+# 说明：完全隔离临时目录，不连接真实 /opt/mynet，不修改宿主 DNS/路由/防火墙，不调用外部模型。
+
+=== A. Multi-question payloads (needs_input=true) ===
+remote_deploy_node: needs_input=True, question_count=5, fields=['transport', 'target', 'channel', 'node_name', 'enable_gateway']
+remote_set_gateway_dns: needs_input=True, question_count=5, fields=['transport', 'target', 'target_os', 'gateway_ip', 'dns_ip']
+remote_deploy_openwrt: needs_input=True, question_count=5, fields=['transport', 'target', 'channel', 'pkg_mgr', 'node_name']
+remote_check_health: needs_input=True, question_count=4, fields=['mode', 'node_name', 'api_url', 'target']
+diagnose_network_tuning: needs_input=True, question_count=3, fields=['transport', 'target', 'peer_ip']
+
+=== B. Direct write without confirm=true (no Origin header) ===
+set_local_acceleration (no confirm): HTTP 200, isError=False
+  response: {"dns_enabled":false,"enabled":true,"message":"本机加速配置已保存并应用","success":true}
+  persisted GET /api/v1/acceleration after call: HTTP 200
+  persisted data: {"enabled":true,"dns_enabled":false,"dns_sources":["tenant","peer","clean_public"],"custom_domains":[]}
+
+mynet_manage_exit_domains add (no confirm): HTTP 200, isError=False
+  response: {"action":"add","custom_domains":["example.com"],"domain":"example.com","success":true}
+  GET /api/v1/acceleration/domains after add: HTTP 200
+  domains data: {"blocked_count":0,"blocked_enabled":true,"cloud_direct":[],"cloud_domains":[],"custom_blocked":[],"custom_domains":["example.com"],"version":""}
+
+mynet_manage_exit_domains batch array ({"action":"add","domains":["a.com","b.com"]}): HTTP 200, isError=True
+  response: {"error":"domain is required for add/remove"}
+
+mynet_write_share_file (no confirm, share disabled): HTTP 200, isError=True
+  response: {"error":"本机共享文件夹未开启，拒绝写入"} (file_exists=False)
+
+run_upgrade (no confirm): HTTP 200, isError=True
+  response: {"error":"run_upgrade 会替换本机二进制并可能重启服务，请向用户确认后显式传入 confirm=true 再执行", ...}
+
+set_upgrade_config (no confirm): HTTP 200, isError=False
+  response: {"data":{"agent_product":"mynet-cli","channel":"beta","check_interval_hours":6,"current_version":"dev","enabled":true,"install_mode":"cli",...},"success":true}
+
+set_local_utc_relay (no confirm): HTTP 200, isError=True (console mode has no edge.conf)
+  response: {"error":"个人 UTC 中转未配置：未找到 edge.conf"}
+
+run_local_repair (no confirm): HTTP 200, isError=True (MYNET_BIN=/nonexistent/mynet)
+  response: {"error":"fork/exec /nonexistent/mynet: no such file or directory","output":{"argv":["service","restart","gnb"],...}}
+
+node_create (no confirm): HTTP 200, isError=True (no credential.json in temp home)
+  response: {"error":"未登录，请先完成账号登录","logged_in":false}
+
+node_issue_claim_token (no confirm): HTTP 200, isError=True (no credential.json in temp home)
+  response: {"error":"未登录，请先完成账号登录","logged_in":false}
+
+config_use (no confirm): HTTP 200, isError=True (MYNET_BIN=/nonexistent/mynet)
+  response: {"mode":"local","result":{"error":"fork/exec /nonexistent/mynet: no such file or directory","output":{"argv":["config","use","local"],...}}}
+
+=== C. Batch domain validation & overwrite semantics on PUT /api/v1/acceleration ===
+PUT invalid batch (["good.com","https://bad..domain"]): HTTP 400
+  response: {"message":"invalid desktop domain \"https://bad..domain\"","reason_code":"INVALID_DOMAIN","success":false}
+PUT batch 1 (["one.com"]): HTTP 200
+  response: {"data":{"enabled":true,"dns_enabled":true,"dns_sources":["clean_public"],"custom_domains":["one.com"]},"success":true}
+PUT batch 2 (["two.com"]): HTTP 200 (silently overwrote ["one.com"], no revision/version check)
+  response: {"data":{"enabled":true,"dns_enabled":true,"dns_sources":["clean_public"],"custom_domains":["two.com"]},"success":true}
+
+=== D. Non-MCP write endpoints without confirmation ===
+POST /api/v1/command {"argv":["service","restart","gnb"]}: HTTP 500 (passed allowedSubcommand, reached exec)
+  response: {"argv":["service","restart","gnb"],"message":"fork/exec /nonexistent/mynet: no such file or directory","stderr":"","stdout":"","success":false}
+POST /api/v1/upgrade/run {"component":"gnb"}: HTTP 400 (reached UpgradeRun directly without confirm field)
+PUT /api/v1/policy/remote-monitor {"enabled":false}: HTTP 200
+  response: {"data":{"enabled":false},"success":true}
+PUT /api/v1/utc/relay/toggle {"enabled":true}: HTTP 409 (reached UTCRelaySetEnabled directly without confirm)
+  response: {"message":"个人 UTC 中转未配置：未找到 edge.conf","reason_code":"UTC_RELAY_TOGGLE_FAILED","success":false}
+POST /api/v1/daemon/quit {}: HTTP 200 (shut down isolated mynetd)
+  response: {"message":"正在退出本机服务","success":true}
