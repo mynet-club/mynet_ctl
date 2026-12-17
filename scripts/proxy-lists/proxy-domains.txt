@@ -8,10 +8,29 @@
 
 # ── 搜索 / 浏览器 ─────────────────────────────────────────
 google.com
+google
+google.cn
+g.cn
+goog
+pki.goog
+1e100.net
 googleapis.com
 gstatic.com
 googleusercontent.com
 googlevideo.com
+xn--ngstr-lra8j.com
+youtube-nocookie.com
+yt.be
+gvt1.com
+gvt2.com
+gvt3.com
+android.com
+googlesource.com
+appspot.com
+recaptcha.net
+googlezip.net
+app-measurement.com
+doubleclick.net
 googlesyndication.com
 googleadservices.com
 google-analytics.com
