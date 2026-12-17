@@ -1,0 +1,52 @@
+# AS02 未认证只读生产端点可达性探测记录
+# 探测时间：2026-12-17 UTC
+# 探测性质：未认证、只读、零 LLM 调用成本（不构成已登录真实业务验收）
+# 说明：默认 Python-urllib User-Agent 会被 Cloudflare 拦截返回 HTTP 403（Error 1010），以下探测统一使用标准 curl/8.7.1 User-Agent。
+
+## 1. 后端健康与公开知识库清单
+GET https://api.mynet.club/up
+  -> HTTP 200
+  -> {"status":"up"}
+
+GET https://api.mynet.club/api/v1/public/kb/manifest
+  -> HTTP 200
+  -> version: "v20261030.1", doc_count: 34, chunk_count: 84, updated_at: "2026-12-17T17:49:05Z"
+
+## 2. User AI 公开入口与流式契约端点（未认证边界探测）
+GET https://api.mynet.club/api/v1/user-ai/capabilities
+  -> HTTP 422
+  -> {"success":false,"message":"缺少 tenant_slug 参数"}
+
+GET https://api.mynet.club/api/v1/user-ai/capabilities?tenant_slug=platform
+  -> HTTP 404
+  -> {"success":false,"message":"租户不存在或未激活"}
+
+POST https://api.mynet.club/api/v1/user-ai/ask
+  -> HTTP 422
+  -> {"success":false,"message":"缺少 tenant_slug 参数"}
+
+GET https://api.mynet.club/api/v1/user-ai/conversations
+  -> HTTP 422
+  -> {"success":false,"message":"缺少 tenant_slug 参数"}
+
+POST https://api.mynet.club/api/v1/user-ai/stream/resolve
+  -> HTTP 401
+  -> {"success":false,"message":"缺少或无效的流式服务凭据","error_code":"AI_STREAM_SERVICE_AUTH_REQUIRED"}
+  -> 结论：路由已部署，且生产环境已配置 AI_STREAMING_SERVICE_TOKEN（未配置会返回 503 AI_STREAM_SERVICE_AUTH_UNCONFIGURED）。
+
+## 3. Node SSE 引擎反代可达性（未认证边界探测）
+POST https://api.mynet.club/ai-stream/chat
+  -> HTTP 422
+  -> {"success":false,"message":"缺少 X-Tenant-ID 头"}
+
+POST https://my.mynet.club/ai-stream/chat
+  -> HTTP 422
+  -> {"success":false,"message":"缺少 X-Tenant-ID 头"}
+
+GET https://my.mynet.club/
+  -> HTTP 200 (SPA HTML)
+
+## 4. 凭证库核查（crtvault）
+执行 crtvault_vault_search 检索 mynet / xiawo / api.mynet / staging / test / club / deepseek / admin：
+  -> 未发现任何已授权的 MyNet 测试租户账号、测试 JWT 或 staging 环境凭据。
+  -> 因此所有需登录态、真实 LLM 推理、真实流式端到端、真实会话归属与真实额度扣减的验收项均归类为「缺少授权、环境或额度，暂时无法验证」。

@@ -1,0 +1,109 @@
+{
+  "probe_type": "isolated_gui_contract_simulation",
+  "checks": {
+    "should_fallback_matrix": {
+      "non_fallback_all_false": true,
+      "fallback_all_true": true,
+      "non_fallback_statuses": [
+        400,
+        401,
+        402,
+        403,
+        422,
+        429,
+        500
+      ],
+      "fallback_statuses": [
+        404,
+        405,
+        501,
+        502,
+        503
+      ]
+    },
+    "data_stream_parser": {
+      "event_types": [
+        "data",
+        "text",
+        "tool-call",
+        "tool-result",
+        "text",
+        "error",
+        "unknown",
+        "finish"
+      ],
+      "meta_conv_id": 90001,
+      "text_joined": "你好，世界",
+      "has_sse_wrapped_text": true,
+      "has_tool_call": true,
+      "has_tool_result": true,
+      "has_error_event": true,
+      "has_unknown_no_throw": true,
+      "has_flushed_finish": true
+    },
+    "stream_non_fallback_errors": {
+      "401": {
+        "threw": true,
+        "status": 401,
+        "should_fallback": false,
+        "message": "err-401"
+      },
+      "402": {
+        "threw": true,
+        "status": 402,
+        "should_fallback": false,
+        "message": "err-402"
+      },
+      "403": {
+        "threw": true,
+        "status": 403,
+        "should_fallback": false,
+        "message": "err-403"
+      },
+      "429": {
+        "threw": true,
+        "status": 429,
+        "should_fallback": false,
+        "message": "err-429"
+      }
+    },
+    "stream_html_fallback": {
+      "threw": true,
+      "status": 503,
+      "should_fallback": true
+    },
+    "stream_empty_fallback": {
+      "threw": true,
+      "status": 503,
+      "should_fallback": true
+    },
+    "stream_normal_aggregation": {
+      "conversation_id": 777,
+      "text": "你当前有 1 个节点。",
+      "error": null,
+      "tools": [
+        {
+          "id": "t1",
+          "name": "mynet_user_nodes_list",
+          "state": "done"
+        },
+        {
+          "id": "t2",
+          "name": "mynet_user_utc_status",
+          "state": "error"
+        }
+      ],
+      "event_count": 7
+    },
+    "stream_abort_signal": {
+      "aborted": true,
+      "status": null
+    },
+    "tenant_slug_cache": {
+      "s1": "mynet-hq",
+      "s2": "mynet-hq",
+      "s3": "mynet-hq",
+      "fetch_calls": 2
+    }
+  }
+}

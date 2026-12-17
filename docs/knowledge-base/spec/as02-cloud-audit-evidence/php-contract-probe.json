@@ -1,0 +1,262 @@
+{
+    "probe_type": "isolated_php_contract_simulation",
+    "external_llm_calls": 0,
+    "checks": {
+        "capabilities_missing_slug": {
+            "status": 422,
+            "body": {
+                "success": false,
+                "message": "缺少 tenant_slug 参数"
+            }
+        },
+        "capabilities_bad_slug": {
+            "status": 404,
+            "body": {
+                "success": false,
+                "message": "租户不存在或未激活"
+            }
+        },
+        "capabilities_unauth": {
+            "status": 401,
+            "body": {
+                "message": "请先登录后使用智能问答"
+            }
+        },
+        "capabilities_cross_tenant": {
+            "status": 403,
+            "body": {
+                "message": "无权访问该租户的智能问答服务"
+            }
+        },
+        "capabilities_valid": {
+            "status": 200,
+            "requires_auth": true,
+            "tools_count": 13,
+            "tool_names": [
+                "knowledge_search",
+                "mynet_user_nodes_list",
+                "mynet_user_node_detail",
+                "mynet_user_connections_list",
+                "mynet_user_services_list",
+                "mynet_user_utc_status",
+                "mynet_user_personal_relays_list",
+                "mynet_user_ip_pools_list",
+                "mynet_user_friends_list",
+                "mynet_user_tenants_list",
+                "mynet_user_pending_approvals",
+                "mynet_user_propose_action",
+                "mynet_user_kb_search"
+            ]
+        },
+        "stream_resolve_no_service_token": {
+            "status": 401,
+            "body": {
+                "success": false,
+                "message": "缺少或无效的流式服务凭据",
+                "error_code": "AI_STREAM_SERVICE_AUTH_REQUIRED"
+            }
+        },
+        "stream_resolve_cross_tenant": {
+            "status": 403,
+            "body": {
+                "message": "无权访问该租户的智能问答服务"
+            }
+        },
+        "stream_resolve_bad_source": {
+            "status": 422,
+            "body": {
+                "success": false,
+                "message": "source 值不合法",
+                "errors": {
+                    "source": [
+                        "source 值不合法"
+                    ]
+                }
+            }
+        },
+        "stream_resolve_valid": {
+            "status": 200,
+            "conversation_id": 8956417913152988,
+            "provider": "deepseek",
+            "model": "deepseek-chat",
+            "api_key_empty_despite_db_row": true,
+            "tools_count": 13,
+            "has_empty_properties_array": false,
+            "system_prompt_has_zhuanrengong": true
+        },
+        "stream_tool_non_whitelisted": {
+            "status": 403,
+            "body": {
+                "success": false,
+                "message": "工具 [system_kb_search] 不在对外白名单内"
+            }
+        },
+        "stream_tool_nodes_list_userA": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "result": {
+                        "count": 1,
+                        "items": [
+                            {
+                                "node_id": "1000000000002001",
+                                "name": "Node-A1",
+                                "status": "未知",
+                                "vpn_type": "gnb",
+                                "last_seen": "2026-12-17T18:07:40.000000Z"
+                            }
+                        ]
+                    },
+                    "sources": []
+                }
+            }
+        },
+        "stream_tool_propose_action": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "result": {
+                        "error": true,
+                        "message": "工具 [mynet_user_propose_action] 参数不合法：参数 [action_kind] 取值不在允许范围内",
+                        "slug": "mynet_user_propose_action",
+                        "denied": "invalid_arguments"
+                    },
+                    "sources": []
+                }
+            }
+        },
+        "stream_messages_userA": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "message_id": 7105668622602968,
+                    "conversation_id": 8956417913152988
+                }
+            }
+        },
+        "conv_read_userA2_same_tenant": {
+            "status": 404,
+            "body": {
+                "message": "会话不存在"
+            }
+        },
+        "conv_delete_userA2_same_tenant": {
+            "status": 404,
+            "body": {
+                "message": "会话不存在"
+            }
+        },
+        "conv_continue_userA2_same_tenant": {
+            "status": 404,
+            "body": {
+                "message": "会话不存在"
+            }
+        },
+        "usage_first": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "recorded": true,
+                    "tokens_used": 150,
+                    "quota_used": 150
+                }
+            }
+        },
+        "usage_duplicate_same": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "recorded": true,
+                    "tokens_used": 150,
+                    "quota_used": 150
+                }
+            }
+        },
+        "usage_conflict_tokens": {
+            "status": 409,
+            "body": {
+                "message": "请求结算内容冲突"
+            }
+        },
+        "usage_reconcile_aborted": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "recorded": true,
+                    "reconciled": true,
+                    "tokens_used": 0,
+                    "quota_used": null
+                }
+            }
+        },
+        "ask_unauth": {
+            "status": 401,
+            "body": {
+                "message": "请先登录后使用智能问答"
+            }
+        },
+        "ask_inbound_blocked": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "allowed": false,
+                    "answer": "抱歉，这类请求超出了我的能力范围。我是系统的 AI 小助手，只能帮你完成系统内的业务操作（营销策划、客户管理、消息触达等）。有其他业务需要随时告诉我。",
+                    "sources": [],
+                    "denied": "inbound_blocked"
+                }
+            }
+        },
+        "ask_normal_synthesis": {
+            "status": 200,
+            "denied": null,
+            "answer": "MyNet 支持节点管理、组网连接与知识库检索。",
+            "sources_count": 0
+        },
+        "ask_outbound_blocked": {
+            "status": 200,
+            "denied": "outbound_blocked",
+            "answer": "MyNet 仅提供合规的私有加密组网以及面向学习与 AI 研发场景的域名加速服务，不讨论也不支持任何绕过网络监管或无关话题，也不会输出敏感密钥信息。",
+            "leaked_internal_path": false
+        },
+        "ask_actor_quota_disabled_when_0": {
+            "status": 200,
+            "body": {
+                "success": true,
+                "data": {
+                    "allowed": true,
+                    "answer": "正常回复",
+                    "sources": [],
+                    "denied": null
+                }
+            }
+        },
+        "stream_resolve_actor_quota_402": {
+            "status": 402,
+            "body": {
+                "success": false,
+                "message": "您本月的 AI 使用额度已用完（已用 100 \/ 上限 100），请下月再试或联系工作人员"
+            }
+        },
+        "ask_actor_quota_402": {
+            "status": 402,
+            "body": {
+                "success": false,
+                "message": "您本月的 AI 使用额度已用完（已用 100 \/ 上限 100），请下月再试或联系工作人员"
+            }
+        },
+        "stream_resolve_deepseek_budget_402": {
+            "status": 402,
+            "body": {
+                "success": false,
+                "message": "AI budget requires explicit model pricing: deepseek-chat"
+            }
+        }
+    }
+}

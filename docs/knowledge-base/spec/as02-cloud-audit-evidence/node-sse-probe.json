@@ -1,0 +1,87 @@
+{
+  "probe_type": "isolated_node_sse_engine_simulation",
+  "external_llm_calls": 0,
+  "checks": {
+    "missing_tenant_header": {
+      "status": 422,
+      "body": {
+        "success": false,
+        "message": "缺少 X-Tenant-ID 头"
+      },
+      "php_calls": 0
+    },
+    "inbound_guard_422": {
+      "status": 422,
+      "message": "抱歉，这类请求超出了我的能力范围。我是系统的 AI 小助手，只能帮你完成系统内的业务操作（营销策划、客户管理、消息触达等）。有其他业务需要随时告诉我。",
+      "has_generic_saas_copy": true,
+      "php_calls": 0
+    },
+    "resolve_401": {
+      "status": 401,
+      "content_type": "application/json",
+      "body": {
+        "success": false,
+        "message": "请先登录后使用智能问答"
+      }
+    },
+    "resolve_402": {
+      "status": 402,
+      "content_type": "application/json",
+      "body": {
+        "success": false,
+        "message": "您本月的 AI 使用额度已用完"
+      }
+    },
+    "missing_api_key_500": {
+      "status": 500,
+      "body": {
+        "success": false,
+        "message": "未获得 API Key（key_delivery=none 时需配置 AI_STREAMING_API_KEY）"
+      },
+      "usage_calls_count": 1,
+      "usage_status": "failed",
+      "usage_dispatched": false,
+      "usage_reconcile": true
+    },
+    "normal_stream": {
+      "status": 200,
+      "content_type": "text/plain; charset=utf-8",
+      "has_meta_frame": true,
+      "has_text_frames": true,
+      "has_finish_frame": true,
+      "usage_calls_count": 1,
+      "usage_status": "success",
+      "usage_reconcile": false,
+      "usage_tokens": 48,
+      "messages_calls_count": 1,
+      "all_php_calls_had_service_token": true
+    },
+    "tool_call_stream": {
+      "status": 200,
+      "has_tool_call_frame": true,
+      "has_tool_result_frame": true,
+      "has_final_text": true,
+      "php_tool_calls_count": 1,
+      "php_tool_name": "mynet_user_nodes_list",
+      "usage_calls_count": 1,
+      "messages_calls_count": 1,
+      "reported_tool_results_count": 1
+    },
+    "outbound_guard_interception": {
+      "status": 200,
+      "intercepted": true,
+      "leaked_src_modules": false,
+      "leaked_tenant_id": false,
+      "has_finish_frame": false,
+      "elapsed_ms": 1503
+    },
+    "client_abort_midstream": {
+      "got_first_chunk": true,
+      "upstream_llm_aborted": true,
+      "usage_calls_count": 1,
+      "usage_status": "aborted",
+      "usage_reconcile": true,
+      "messages_calls_count": 0
+    }
+  }
+}
