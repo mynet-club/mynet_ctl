@@ -1,5 +1,7 @@
 # MyNet 助手 v2.0 开发与验收
 
+> [首轮验收记录](first-round-review.md) · AS01 盘点通过，五入口同条件实测待补。状态仅适用于验收分支。
+
 > [两专项联合开发顺序与直接依赖（43 项）](assistant-package-order.md) · 首轮 PU01 与 AS01 并行。
 
 2026-12-18 · [设计定稿](assistant-v2.md) · [动作清单](assistant-v2-actions.md) · [原计划](mcp-byo-roadmap.md) · [开发总表](../dev-plan.md)

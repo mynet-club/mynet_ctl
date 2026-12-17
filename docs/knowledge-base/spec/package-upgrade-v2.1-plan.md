@@ -1,5 +1,7 @@
 # MyNet v2.1 开发任务与验收
 
+> [首轮验收记录](first-round-review.md) · PU01 修复后通过契约层复测。状态仅适用于验收分支。
+
 > [两专项联合开发顺序与直接依赖（43 项）](assistant-package-order.md) · 首轮 PU01 与 AS01 并行。
 
 2026-12-18 · [设计定稿](package-upgrade-v2.1.md) · [总计划](../dev-plan.md) · [验收规则](../AGENTS.md#71-反纸面达成五条2026-09-24-新增硬规矩)
