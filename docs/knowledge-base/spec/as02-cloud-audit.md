@@ -360,12 +360,30 @@ flowchart LR
 
 > 严格遵守架构红线：**禁止直接修改 `mynet_api/vendor/` 下任何框架代码**；框架能力缺口必须在框架仓（`dsplat/multi-tenant-saas` / `dsplat/multi-tenant-saas-module-*`）修复发版后，由 `mynet_api` 通过 Composer 升级消费。
 
+### 8.0 框架复用边界（第二轮补审，优先于下列改造建议）
+
+本次静态核对本地源码、Composer 锁文件及安装清单。以下区分 MyNet 已安装能力与上游可选能力，未验证生产部署或真实扣费。
+
+| 来源 | 核对入口 | 复用范围 |
+|---|---|---|
+| multi_tenant_saas @ 0485c03e | src/Modules/Billing/Services/CreditAccountService.php、src/Modules/Ai/Services/AiUsageReservationService.php | 账户与用量预留基础能力 |
+| multi-tenant-saas-modules @ 84a8721 | src/Modules/AiCredit/{composer.json,Routes/public.php,Services/ManagedInference.php,Services/PersonalBilling.php} | 个人额度、预留、结算、退款、兑换和订单。同步 ask 按租户、用户和客户端请求标识防重，派发后结果不明进入待核对 |
+| multi-tenant-saas-front @ 512064c | packages/web-views/src/components/AiCreditPanel.vue、packages/user-ai-core/src/session.ts | 额度面板、购买流程和会话状态。MyNet GUI 接入前核对组件依赖与身份切换 |
+| mynet_api | composer.lock 与 vendor/composer/installed.json | 主框架 dev-main @ e5e87439，ai、ai-streaming、user-ai 均为 v3.35.0，未安装 ai-credit。已有流式租户及主体用量结算见全文 StreamUsageSettlementService 记录 |
+
+**任务顺序**
+
+1. AS14 先做会话隔离、停止与断流防重发、历史恢复。AS15 聚焦设备授权、写操作确认和执行去重。BYO 不自动转入官方服务。两项均不依赖个人额度商城。
+2. 先用现有 UserAi 验证租户预算、主体限额、断流、重复回调与同步兜底。一次请求的重复回调与用户端发起两次不同请求分别验收。P1-02 属于启用预算时的成本配置核查，不能据此推导需要个人收费。
+3. 如需个人额度，先核对可用发行版本与依赖。AiCredit 声明主框架、base、commerce、order、pay、coupon、user-ai 均需 ^3.50。隔离验证迁移、授权与回滚后再决定启用。同步 /ai-credit/ask 与 /user-ai/stream 是独立入口，须验证多轮、工具、取消和结算归属，禁止同一轮同时调用两条问答链路。
+4. MyNet 不自建账户、价表、预扣、结算、退款或支付模块。下列框架事项先在目标版本复核，仅将仍可复现的差距反馈上游，不改 vendor。
+
 ### 8.1 业务仓改造清单
 
 | 仓库 | 改造项 | 对应问题 |
 |---|---|---|
 | `mynet_api` | 1. 在 `config/user-ai.php` 或 `AiProviderConfigServiceProvider` 中统一声明默认 `model.provider=deepseek`、`model.model=deepseek-chat`（或明确生产 `.env` 四项对齐清单），消除流式/同步分裂 | P0-01 |
-| `mynet_api` | 2. 在 `config/ai.php`（或独立 `config/ai-pricing.php` 合并）补齐 `deepseek-chat`、`deepseek-reasoner`、`qwen3.7-flash` 定价，确保开启 `monthly_budget_limit` 不误报 402 | P1-02 |
+| `mynet_api` | 2. 按实际启用模型核对框架成本配置，启用月度预算时验证正常放行与超限拒绝 | P1-02 |
 | `mynet_api` | 3. 在 `config/ai.php` 覆盖 `content_guard.message` 为 MyNet 合规文案，消除「营销策划、客户管理、消息触达等」通用 SaaS 残留 | P1-01 |
 | `mynet_api` | 4. 为 `/api/v1/user-ai/*` 与 `/api/v1/user-ai/stream/*` 补齐 HTTP 集成测试（含跨租户、跨用户、幂等结算、出站守护、402 额度） | P2-01 |
 | `mynet_api` | 5. 生产部署清单固化：Node systemd 同步注入 `AI_STREAMING_OUTBOUND_KEYWORDS`（与 `MyNetUserAiProfileResolver::complianceKeywords()` 一致）、`AI_STREAMING_USAGE_SPOOL` 指向持久化私有目录、配置 `user-ai:prune-conversations` 定时任务 | P0-02, P1-07, P2-02 |
@@ -399,7 +417,7 @@ flowchart LR
    - [ ] 配置每日定时任务执行 `php artisan user-ai:prune-conversations`。
 2. **代码缺陷修复（开箱即用前必做）**：
    - [ ] 修复 P0-03（`UserAiAssistant.vue` 防重放、流式竞态、IME 回车）与 P0-04（登出/切区状态与缓存清理、`switch_tenant` 走 `authStore`）；
-   - [ ] 修复 P1-01（入站守护通用 SaaS 文案 + 提示词「转人工」矛盾）与 P1-02（DeepSeek 定价缺失导致预算闸 402）；
+   - [ ] 修复 P1-01 文案。启用月度预算时按 §8.0 验证 P1-02；
    - [ ] 推动框架侧修复 P0-01、P0-02、P1-03（出站守护流未收尾）。
 3. **授权真实云端端到端验收（独立验收必做）**：
    - [ ] 提供已授权的 MyNet 测试租户账号（至少 2 个同租户用户 + 1 个跨租户用户）与受控测试额度；
@@ -440,6 +458,6 @@ flowchart LR
 3. **数据隔离与合规红线**：
    - 每个新工具必须使用 `tenant_id = $tenantId` 且 `user_id = $this->actorId()` 双条件过滤，禁止从模型入参接收 `user_id` 或 `tenant_id`。
    - 严禁在工具返回中输出私钥、`back_priv`、内部路径、未脱敏密钥或 `internal` 受众知识库文档。
-   - 新增模型（如 DeepSeek / Qwen3.7）若启用 `monthly_budget_limit`，必须先在 `AiPricing` 补齐对应模型定价，否则触发 402。
+   - 新增模型（如 DeepSeek / Qwen3.7）若启用 `monthly_budget_limit`，先验证目标框架版本能解析模型成本，缺失时反馈上游。
 4. **验收门禁**：
    - 每个新增工具必须配套 `MyNetAiToolsTest` 级别的跨用户/跨租户隔离单测 + `/api/v1/user-ai/stream/tools` 白名单 403 回归测试，并在获得授权测试租户后完成真实云端端到端验收。
