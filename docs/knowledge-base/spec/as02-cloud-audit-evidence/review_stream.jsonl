@@ -1,0 +1,7 @@
+{"case": "401", "stream": 1, "sync": 0}
+{"case": "402", "stream": 1, "sync": 0}
+{"case": "403", "stream": 1, "sync": 0}
+{"case": "429", "stream": 1, "sync": 0}
+{"case": "503", "stream": 1, "sync": 1}
+{"case": "partial", "stream": 1, "sync": 1}
+{"case": "tool", "stream": 1, "sync": 1}

@@ -1,5 +1,7 @@
 # AS02：MyNet 官方云端助手架构、真实可用性与边界审计报告
 
+> [独立验收与断流复测](second-round-review.md) · AS02 部分通过。部署状态和实际费用只按授权环境证据认定。
+
 - **任务编号**：AS02（MyNet 智能助手 v2.0 第二轮）
 - **审计日期**：2026-12-17
 - **基线 Commit**：
@@ -10,12 +12,12 @@
   - `mynet_desktop`（只读）：`dfa9471356763fa113c0c710f21fb18dced6ee45`
 - **证据目录**：`mynet_ctl/docs/knowledge-base/spec/as02-cloud-audit-evidence/`
   - `live-unauth-probe.txt`（未认证只读生产端点可达性探测）
-  - `php-contract-probe.json`（PHP 隔离契约模拟，26 项断言，零外部 LLM 调用）
+  - `php-contract-probe.json`（PHP 隔离契约模拟，28 条记录，零外部 LLM 调用）
   - `node-sse-probe.json`（Node SSE 引擎隔离模拟，9 场景，零外部 LLM 调用）
   - `gui-contract-probe.json`（GUI 前端契约模拟，8 组断言，零网络调用）
   - `existing-tests-summary.txt`（既有 PHPUnit / Go test 执行摘要）
 
-> **审计口径声明**：本报告严格区分「未认证生产端点可达性探测」「本地隔离契约模拟」与「已登录真实云端端到端验收」。因凭证库（`crtvault`）中不存在已授权的 MyNet 测试租户或 staging 凭据，所有需登录态、真实 LLM 推理、真实流式端到端、真实会话归属与真实额度扣减的验收项均如实归类为「缺少授权、环境或额度，暂时无法验证」，绝不以模拟或未认证探测替代真实业务验收。
+> **审计口径声明**：本报告严格区分「未认证生产端点可达性探测」「本地隔离契约模拟」与「已登录真实云端端到端验收」。因本次交付未提供已授权的 MyNet 测试租户与额度证据，所有需登录态、真实 LLM 推理、真实流式端到端、真实会话归属与真实额度扣减的验收项均如实归类为「缺少授权、环境或额度，暂时无法验证」，绝不以模拟或未认证探测替代真实业务验收。
 
 ---
 
@@ -188,22 +190,22 @@ flowchart LR
 |---|---|---|
 | `GET https://api.mynet.club/up` 健康检查 | **① 已实现且真实端点验证通过** | 未认证只读探测返回 HTTP 200 `{"status":"up"}`（`live-unauth-probe.txt`） |
 | `GET https://api.mynet.club/api/v1/public/kb/manifest` 公开知识库清单 | **① 已实现且真实端点验证通过** | 未认证只读探测返回 HTTP 200，`version=v20261030.1`，34 篇文档 / 84 切片（`live-unauth-probe.txt`） |
-| `POST /api/v1/user-ai/stream/resolve` 服务凭据边界（未认证拒绝） | **① 已实现且真实端点验证通过** | 未认证探测返回 HTTP 401 `AI_STREAM_SERVICE_AUTH_REQUIRED`（证明路由已部署且生产已配置 `AI_STREAMING_SERVICE_TOKEN`，未配置会返回 503）（`live-unauth-probe.txt`） |
+| `POST /api/v1/user-ai/stream/resolve` 服务凭据边界（未认证拒绝） | **① 已实现且真实端点验证通过** | 未认证探测返回 HTTP 401 `AI_STREAM_SERVICE_AUTH_REQUIRED`（仅证明该请求被拒绝，无法据此核实服务间凭据匹配及实际可用性）（`live-unauth-probe.txt`） |
 | `POST /ai-stream/chat`（`api.mynet.club` 与 `my.mynet.club`）Node SSE 反代与 `X-Tenant-ID` 校验 | **① 已实现且真实端点验证通过** | 两域名未认证探测均返回 HTTP 422 `缺少 X-Tenant-ID 头`；`GET https://my.mynet.club/` 返回 200 SPA（`live-unauth-probe.txt`） |
 | `GET /api/v1/user-ai/capabilities`、`POST /api/v1/user-ai/ask`、`GET /api/v1/user-ai/conversations` 路由部署与 `tenant_slug` 校验 | **① 已实现且真实端点验证通过** | 未认证探测均返回 HTTP 422 `缺少 tenant_slug 参数`；无效 slug 返回 404（`live-unauth-probe.txt`） |
 | `mynet_api` 12 个 `mynet_user_*` 工具注册、DeepSeek env 注入、公开 KB 接口（既有单测） | **① 已实现且本地自动化测试通过** | PHPUnit 26 tests / 501 assertions PASS（`existing-tests-summary.txt`） |
 | `mynet_agent` 本机 `/api/v1/relay` 与 `/api/v1/ai/proxy` 白名单与 SSRF 防护（既有单测） | **① 已实现且本地自动化测试通过** | `go test ./mynetd/localapi -run 'TestRelay\|TestAIProxy'` 4/4 PASS（`existing-tests-summary.txt`） |
-| PHP 契约边界（鉴权 401、跨租户 403、会话归属 404、工具白名单 403、用量幂等/冲突 409/对账、同步入站/出站守护、主体配额 402、DeepSeek 预算 402） | **① 已实现且本地隔离契约模拟通过** | 26/26 项断言通过（`php-contract-probe.json`，零外部 LLM 调用） |
+| PHP 契约边界（鉴权 401、跨租户 403、会话归属 404、工具白名单 403、用量幂等/冲突 409/对账、同步入站/出站守护、主体配额 402、DeepSeek 预算 402） | **① 已实现且本地隔离契约模拟通过** | 原摘要称 26 项断言，实际文件包含 28 条记录，未交付模拟脚本，无法复算断言数（`php-contract-probe.json`，零外部 LLM 调用） |
 | Node SSE 引擎契约（缺租户 422、入站守护 422、401/402 非 SSE JSON 拒绝、缺 key 500+failed、正常流/工具流、出站守护拦截、客户端断连中止 `reconcile=true` 且 0 条消息落库） | **① 已实现且本地隔离契约模拟通过** | 9/9 场景执行完成（`node-sse-probe.json`，零外部 LLM 调用；同时实测发现出站守护拦截后未发 `d:` 结束帧） |
 | GUI 前端契约（`shouldFallback` 矩阵、`DataStreamParser` 分片/SSE 包装/坏行容错、`streamUserAiChat` 401/402/403/429 不兜底、HTML/空流 503 兜底、AbortSignal、slug 缓存） | **① 已实现且本地隔离契约模拟通过** | 8/8 组断言通过（`gui-contract-probe.json`，零网络调用） |
 | `mynet_api` 生产 `.env` 中 `USER_AI_STREAM_PROVIDER` / `USER_AI_STREAM_MODEL` / `DEEPSEEK_API_KEY` / `AI_PROVIDER` / `AI_MODEL` 实际生效值 | **④ 缺少授权、环境或额度，暂时无法验证** | 本机禁止读取生产 `.env` 与 `mynet_api/.deployment-info.tmp`；未认证探测无法触发 resolve 返回模型配置 |
-| 已登录真实租户调用 `/api/v1/user-ai/capabilities`、`/ai-stream/chat` 真实 LLM 推理、流内工具调用、`/user-ai/ask` 同步兜底、会话落库与跨用户隔离 | **④ 缺少授权、环境或额度，暂时无法验证** | `crtvault` 无已授权 MyNet 测试租户凭据，且禁止消耗生产真实额度 |
+| 已登录真实租户调用 `/api/v1/user-ai/capabilities`、`/ai-stream/chat` 真实 LLM 推理、流内工具调用、`/user-ai/ask` 同步兜底、会话落库与跨用户隔离 | **④ 缺少授权、环境或额度，暂时无法验证** | 本轮缺少已授权测试租户的实测证据，且禁止消耗生产真实额度 |
 | 生产 Node 进程环境变量 `AI_STREAMING_OUTBOUND_KEYWORDS` 是否已同步配置 MyNet 19 个合规/私钥关键词 | **④ 缺少授权、环境或额度，暂时无法验证** | 需登录编译机/生产机核查 systemd EnvironmentFile 或通过已登录测试租户实测流式出站拦截 |
 | 生产数据库 `ai_tenant_configs` / `ai_usage_quotas` / `ai_actor_usage_quotas` / `external_kb_connections` 实际配置状态 | **④ 缺少授权、环境或额度，暂时无法验证** | 无生产库只读授权与测试租户凭据 |
 | 生产定时任务是否已配置 `user-ai:prune-conversations` 每日清理 | **④ 缺少授权、环境或额度，暂时无法验证** | 需核查生产 crontab / Laravel scheduler 配置 |
-| 桌面端 / Web 端作为独立 `source` 上报（`UserAiStreamResolveController.php:80` 仅允许 `h5,miniapp`） | **③ 已部署但未启用或配置不完整** | 代码已硬限制 `in:h5,miniapp` 且 `server.ts:1120` 未透传 `source`（恒落 `h5`），`desktop`/`web` 会返回 422 |
-| 单用户月度 Token 硬闸（`USER_AI_SUBJECT_TOKEN_LIMIT`） | **③ 已部署但未启用或配置不完整** | `mynet_api/config/user-ai.php:167` 默认 `0`（关闭），且 `AiUsageService.php:319-322` 以配置值为唯一事实源覆盖库表 |
-| 管理后台 `ai_providers` 多源配置与 `system_settings` 覆盖层对 C 端流式生效 | **③ 已部署但未启用或配置不完整** | `UserAiStreamResolveController.php:102-103, 178` 只读 `config('ai.providers.*')`，完全忽略 `ai_providers` 表与 `system_settings` |
+| 桌面端 / Web 端作为独立 `source` 上报（`UserAiStreamResolveController.php:80` 仅允许 `h5,miniapp`） | **④ 源码行为已核对，部署配置未验证** | 代码已硬限制 `in:h5,miniapp` 且 `server.ts:1120` 未透传 `source`（恒落 `h5`），`desktop`/`web` 会返回 422 |
+| 单用户月度 Token 硬闸（`USER_AI_SUBJECT_TOKEN_LIMIT`） | **④ 源码行为已核对，部署配置未验证** | `mynet_api/config/user-ai.php:167` 默认 `0`（关闭），且 `AiUsageService.php:319-322` 以配置值为唯一事实源覆盖库表 |
+| 管理后台 `ai_providers` 多源配置与 `system_settings` 覆盖层对 C 端流式生效 | **④ 源码行为已核对，部署配置未验证** | `UserAiStreamResolveController.php:102-103, 178` 只读 `config('ai.providers.*')`，完全忽略 `ai_providers` 表与 `system_settings` |
 | 前端历史会话列表、切换、恢复与删除 UI | **⑤ 尚未实现** | 后端已有 `GET/DELETE /api/v1/user-ai/conversations*`，但 `mynet_gui` 未调用任何会话历史接口 |
 | 云端助手前端自动化测试（`UserAiAssistant.vue` 单测/组件测）与后端 `/api/v1/user-ai/*` HTTP 集成测试 | **⑤ 尚未实现** | `mynet_api/tests` 无 `/api/v1/user-ai/*` HTTP 测试；`mynet_gui` 无 `UserAiAssistant` 测试 |
 | 云端助手 L2 写操作服务端确认门（`UserAiStreamToolController`） | **⑤ 尚未实现** | `UserAiStreamToolController.php:27-28, 59-66` 无 L2 确认门（当前仅靠 12 个工具全为 L1 只读保证安全） |
@@ -313,6 +315,10 @@ flowchart LR
   - **证据**：`vendor/.../user-ai/Http/Controllers/UserAiStreamToolController.php:27-28, 59-66` 直接调用 `ToolRegistry::execute()`，未接入 operator 侧的 L2 确认门。
   - **影响**：当前仅因 12 个工具全为 L1 只读而未触发风险；AS15 若引入任何写工具，必须强制走「提案卡片 + 用户显式确认 + 正式 REST API」或服务端 L2 确认令牌，绝不可直接放行写工具。
 
+- **P0-06：流式响应中途断开会再次提交原问题**
+  - 独立验收以合成问题复现首段文字或工具调用帧后断流，两种情况均出现第二次同步请求。[浏览器复测](as02-cloud-audit-evidence/review_stream.jsonl)。
+  - UserAiAssistant.vue 的网络错误分支没有检查此前已收到的事件。AS14 需在请求已受理或结果不明时停止自动重发，保留部分结果并提供查询。若同一意图允许重试，跨通道沿用同一请求标识，服务端核验结算幂等。没有真实扣费证据。
+
 ### P1（严重影响可用性、计费准确性或合规口径）
 
 - **P1-01：入站守护硬编码通用 SaaS 文案，且系统提示词残留「转人工」矛盾指令**
@@ -397,7 +403,7 @@ flowchart LR
    - [ ] 推动框架侧修复 P0-01、P0-02、P1-03（出站守护流未收尾）。
 3. **授权真实云端端到端验收（独立验收必做）**：
    - [ ] 提供已授权的 MyNet 测试租户账号（至少 2 个同租户用户 + 1 个跨租户用户）与受控测试额度；
-   - [ ] 在真实 `https://my.mynet.club` 与 `https://api.mynet.club` 完成：登录态 `capabilities` 13 工具校验、真实 DeepSeek 流式首帧与工具调用、客户端点击 Stop 后 `aborted` 结算与 0 条半截消息落库、跨用户会话 404 隔离、同步兜底 `/user-ai/ask`、出站合规拦截、额度扣减与 402 拦截全链路实测。
+   - [ ] 在授权隔离测试租户和批准的测试额度内完成：登录态 `capabilities` 13 工具校验、真实 DeepSeek 流式首帧与工具调用、客户端点击 Stop 后 `aborted` 结算与 0 条半截消息落库、跨用户会话 404 隔离、同步兜底 `/user-ai/ask`、出站合规拦截、额度扣减与 402 拦截全链路实测。
 
 ---
 

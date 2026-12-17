@@ -1,5 +1,7 @@
 # MyNet v2.1 开发任务与验收
 
+> [第二轮验收分支记录](second-round-review.md) · PU02 修复后通过，后续使用验收版接口。
+
 > [首轮验收记录](first-round-review.md) · PU01 修复后通过契约层复测，下一项 PU02。
 
 > [两专项联合开发顺序与直接依赖（43 项）](assistant-package-order.md) · 首轮已验收，第二轮并行 PU02 与 AS02。

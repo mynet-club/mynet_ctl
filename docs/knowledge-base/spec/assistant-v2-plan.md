@@ -1,5 +1,7 @@
 # MyNet 助手 v2.0 开发与验收
 
+> [第二轮验收分支记录](second-round-review.md) · AS02 审计部分通过，真实租户待补验。
+
 > [首轮验收记录](first-round-review.md) · [AS01 五入口补验通过](as01-comparison.md)，下一项 AS02。
 
 > [两专项联合开发顺序与直接依赖（43 项）](assistant-package-order.md) · 首轮已验收，第二轮并行 PU02 与 AS02。
