@@ -2,11 +2,11 @@
 
 # MyNet 开发计划
 
-> [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮 PU01 与 AS01 并行。
+> [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮已验收，第二轮并行 PU02 与 AS02。
 
 > 2026-12-18 · [助手 v2.0 定稿](spec/assistant-v2.md) · [动作与确认清单](spec/assistant-v2-actions.md) · [开发验收 AS01–AS17](spec/assistant-v2-plan.md)
 
-> 2026-12-18 专项 · [分包与双模升级 v2.1](spec/package-upgrade-v2.1.md) · [跨仓任务与验收 PU01–PU26](spec/package-upgrade-v2.1-plan.md)。从 PU01 开始，实施与实机验收分开登记，原 77 项编号及状态不变。
+> 2026-12-18 专项 · [分包与双模升级 v2.1](spec/package-upgrade-v2.1.md) · [跨仓任务与验收 PU01–PU26](spec/package-upgrade-v2.1-plan.md)。实施与实机验收分开登记，原 77 项编号及状态不变。
 
 > 依据：`docs/mynet-overview.md`（设计与决策）· `docs/repo-migration.md`（仓库结构与迁移）· 2026-09-23 三仓摸底实测
 > 状态：**可执行**。架构与策略层面已无未决项（`back` 密钥轮换明确「后期可加」）。

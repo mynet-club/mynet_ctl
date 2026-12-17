@@ -1,0 +1,6 @@
+=== RUN   TestAS01Client
+    as01_client_test.go:68: A: required=[enabled] fields=2
+    as01_client_test.go:82: A: cancelled before dispatch; status=1 saves=0 changes=0
+--- PASS: TestAS01Client (0.00s)
+PASS
+ok  	github.com/mynet-club/mynet_agent/mynetd/localapi	0.808s

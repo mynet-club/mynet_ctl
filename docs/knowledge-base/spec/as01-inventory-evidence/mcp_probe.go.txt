@@ -1,0 +1,83 @@
+package localapi
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/mynet-club/mynet_agent/shared/domain"
+)
+
+// Synthetic local endpoint A. The local DNS tool itself has no tenant or target input.
+func TestAS01Client(t *testing.T) {
+	t.Setenv("MYNET_HOME", t.TempDir())
+	s := NewServer(Config{ProxyConfDir: t.TempDir()})
+	st := &domain.ProxyIntentState{Desktop: &domain.DesktopAccelerationConfig{Enabled: true, DNSEnabled: true}}
+	saves, changes, reads := 0, 0, 0
+	s.ProxyLoad = func(string) (*domain.ProxyIntentState, error) { return st, nil }
+	s.ProxySave = func(_ string, n *domain.ProxyIntentState) error { saves++; st = n; return nil }
+	s.Ops = func(a []string) (any, error) {
+		if strings.Join(a, " ") == "proxy dns-hook status" {
+			reads++
+		} else {
+			changes++
+		}
+		return map[string]any{"stdout": "state=running"}, nil
+	}
+	ts := httptest.NewServer(s.mux)
+	defer ts.Close()
+	call := func(method string, params any) string {
+		b, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := ts.Client().Post(ts.URL+"/mcp", "application/json", bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var out struct {
+			Result json.RawMessage
+			Error  any
+		}
+		if err = json.NewDecoder(resp.Body).Decode(&out); err != nil || resp.StatusCode != http.StatusOK || out.Error != nil || len(out.Result) == 0 {
+			t.Fatalf("rpc failed %v %v", resp.StatusCode, err)
+		}
+		return string(out.Result)
+	}
+	tools := call("tools/list", map[string]any{})
+	var list struct {
+		Tools []struct {
+			Name        string
+			InputSchema struct {
+				Properties map[string]any
+				Required   []string
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(tools), &list); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, tool := range list.Tools {
+		if tool.Name == "set_local_acceleration" {
+			found = true
+			t.Logf("A: required=%v fields=%d", tool.InputSchema.Required, len(tool.InputSchema.Properties))
+		}
+	}
+	if !found {
+		t.Fatal("missing action")
+	}
+	status := call("tools/call", map[string]any{"name": "get_local_acceleration_status", "arguments": map[string]any{}})
+	if !strings.Contains(status, "dns_enabled") || strings.Contains(status, `"isError":true`) {
+		t.Fatal("status not available")
+	}
+	// User cancels in this client before submitting the enabled=false draft.
+	if reads != 1 || saves != 0 || changes != 0 || !st.Desktop.DNSEnabled {
+		t.Fatal(reads, saves, changes)
+	}
+	t.Logf("A: cancelled before dispatch; status=%d saves=%d changes=%d", reads, saves, changes)
+}

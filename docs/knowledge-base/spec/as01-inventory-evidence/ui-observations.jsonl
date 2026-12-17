@@ -1,0 +1,7 @@
+{"entry": "lite", "target": "当前本机", "questions": 0, "cancel": 1, "dns_preflight": 0, "cancelled": true, "pending": false, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "local/home", "target": "当前本机", "questions": 0, "cancel": 1, "dns_preflight": 0, "cancelled": true, "pending": false, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "local/diagnostics", "target": "AS01-A (fixture)", "questions": 0, "cancel": 0, "dns_preflight": 0, "reopened_pending": true, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "cloud/dashboard", "target": "AS01-A (fixture)", "questions": 0, "cancel": 0, "dns_preflight": 0, "reopened_pending": true, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "switch", "target": "当前本机", "questions": 0, "cancel": 1, "dns_preflight": 0, "after_select_B_pending": true, "still_local": true, "after_layout_pending": false, "history": true, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "late-lite", "late_card": false, "stop_available": false, "input_enabled": true, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
+{"entry": "late-cloud", "late_card": false, "stop_available": false, "input_enabled": true, "dns_write_requests": 0, "page_errors": [], "dns_writes_only_checked": true}
