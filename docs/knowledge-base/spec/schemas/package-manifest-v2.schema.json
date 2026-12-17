@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mynet:spec:schemas:package-manifest-v2",
+  "title": "MyNet Package Manifest v2",
+  "description": "Machine-readable schema for per-package MANIFEST.json in MyNet package & dual-mode upgrade v2.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "package",
+    "version",
+    "build_id",
+    "git_commit",
+    "target",
+    "provides",
+    "requires",
+    "install",
+    "files"
+  ],
+  "properties": {
+    "schema": {
+      "const": 2,
+      "description": "Must be 2. Unknown schema versions must be rejected."
+    },
+    "package": {
+      "type": "string",
+      "enum": [
+        "mynet-updater",
+        "mynet-desktop",
+        "mynet-tray",
+        "luci-app-mynet",
+        "mynet-agent",
+        "mynet-gui",
+        "gnb",
+        "utc-client"
+      ]
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Normalized SemVer 2.0.0 without leading v."
+    },
+    "build_id": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{3,127}$",
+      "description": "Unique build identifier covering pipeline, retry attempt, and target."
+    },
+    "git_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "target": {
+      "$ref": "#/$defs/target"
+    },
+    "provides": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/providedInterface"
+      }
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/packageRequirement"
+      }
+    },
+    "install": {
+      "$ref": "#/$defs/installDirective"
+    },
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {
+        "^(?!/)(?!.*\\\\)(?!MANIFEST\\.json(?:\\.sig)?$)(?!\\.\\.(?:/|$))(?!.*/\\.\\.(?:/|$))(?!\\.(?:/|$))(?!.*/\\.(?:/|$))[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "description": "Relative payload paths mapped to lowercase 64-hex SHA256. Excludes MANIFEST.json and MANIFEST.json.sig."
+    },
+    "external_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "source", "sha256"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(?!/)(?!.*\\\\)(?!\\.\\.(?:/|$))(?!.*/\\.\\.(?:/|$))[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "upstream_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{40}$"
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["os", "arch"],
+      "properties": {
+        "os": {
+          "type": "string",
+          "enum": ["linux", "openwrt", "openwrt-sdk", "darwin", "windows", "freebsd", "openbsd", "any"]
+        },
+        "arch": {
+          "type": "string",
+          "enum": [
+            "amd64",
+            "i386",
+            "arm64",
+            "arm64-softfp",
+            "armv7",
+            "armv7-hardfp",
+            "armv7-softfp",
+            "armv6-softfp",
+            "mips64",
+            "mips64el",
+            "mips",
+            "mips-softfp",
+            "mipsel",
+            "mipsel-softfp",
+            "mipsel-muslsf",
+            "mipsel-sf",
+            "mips-sf",
+            "riscv64",
+            "all"
+          ]
+        },
+        "libc": {
+          "type": "string",
+          "enum": ["glibc", "musl", "msvc", "darwin", "bsd", "none"]
+        },
+        "sdk_series": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "abi": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+        },
+        "platform_independent": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "os": { "const": "any" } }
+          },
+          "then": {
+            "required": ["platform_independent"],
+            "properties": {
+              "arch": { "const": "all" },
+              "platform_independent": { "const": true }
+            }
+          }
+        }
+      ]
+    },
+    "providedInterface": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "protocolConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["range"],
+      "properties": {
+        "range": {
+          "type": "string",
+          "minLength": 2,
+          "pattern": "^(>=|<=|==|!=|>|<|=)v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:,(>=|<=|==|!=|>|<|=)v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?)*$"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "packageRequirement": {
+      "type": "object",
+      "properties": {
+        "optional": {
+          "type": "boolean"
+        },
+        "condition": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/protocolConstraint"
+      }
+    },
+    "installDirective": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["restart", "min_updater_version", "reboot_required"],
+      "properties": {
+        "restart": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["mynetd", "gnb", "utcd", "utc-edge", "mynet-tray", "mynet-desktop", "rpcd"]
+          },
+          "uniqueItems": true
+        },
+        "min_updater_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+        },
+        "reboot_required": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+    "schema": 2,
+    "note": "TEST-ONLY Ed25519 signing vectors derived in memory from a public test label. No production or private key material is stored.",
+    "test_public_key_b64": "rxZMbEdaw9ERK8SaLFjTKYP2Ieq0HdG5k0I6OLLQ1+s=",
+    "test_key_id": "9fef2b73",
+    "valid_vectors": [
+        {
+            "id": "pkg-manifest-agent",
+            "file": "valid/package-manifest-agent.json",
+            "sig_file": "valid/package-manifest-agent.json.sig",
+            "domain": "mynet-pkg-manifest-v2",
+            "raw_size": 1018,
+            "raw_sha256": "eadfbaf82e3b1f0184d5afd7004a4cd554a4c45f4742cdf879cb9063f030553e",
+            "signing_payload_sha256": "6b08efb10a511fe79947b802fb2aa5bf8f358340e138f5b8a7252a84ef3cc8c4",
+            "signature": "v1:9fef2b73:SRp9+sdzhSY1FwmrL0plF0HfuBX7j3Vw5OiKJR4qEPNoX+cvhugY+zDJBRpVgqV0SXNef2IeEAhKpL/JgllXDg=="
+        },
+        {
+            "id": "pkg-manifest-gui",
+            "file": "valid/package-manifest-gui.json",
+            "sig_file": "valid/package-manifest-gui.json.sig",
+            "domain": "mynet-pkg-manifest-v2",
+            "raw_size": 843,
+            "raw_sha256": "21f886f08bef919225ca5a809c643480de055da9daaab324efd60e45965dab5f",
+            "signing_payload_sha256": "cd61e57b4be2c9a8df34b82211bd77aaf91ecf91e077b1317bc2b4ab93586d4a",
+            "signature": "v1:9fef2b73:VpFZhBUKgYj+0BPtTRbQywo5hLhs0DrjQOMsjviqhE4jDGqkdtReZLVV9xg/N16EEKIdave17t56gFq9OZlkDg=="
+        },
+        {
+            "id": "pkg-index-agent",
+            "file": "valid/package-index-agent.json",
+            "sig_file": "valid/package-index-agent.json.sig",
+            "domain": "mynet-index-v2",
+            "raw_size": 1414,
+            "raw_sha256": "f67efce2962d9946eca8b11c549eece26d0077e592b7d978acc18e06c130dbd7",
+            "signing_payload_sha256": "e24a281b8ff11c26761e975123a79caff1b9a3a75cc2ad3b31f42a39bac79723",
+            "signature": "v1:9fef2b73:EriW4ormji3YYUzjotuLWWTNNZ/BkHEMjmoicce5+ATekeBD89Edte9DGVXOXTWBHkWNQLkln4yWeV3UyTuxAA=="
+        },
+        {
+            "id": "bundle-manifest-cli",
+            "file": "valid/bundle-manifest-cli.json",
+            "sig_file": "valid/bundle-manifest-cli.json.sig",
+            "domain": "mynet-bundle-manifest-v2",
+            "raw_size": 1984,
+            "raw_sha256": "f34c997ec8c9c87a8c56b7b322276785fdb29a32dca4e3736f6e6dd30e76f9dc",
+            "signing_payload_sha256": "36eae1d008eeab27f6a69b49c46ec1506633ca094d282eddb8ccbaacd7ec284f",
+            "signature": "v1:9fef2b73:JiVWW751oY8fQIS6nXd34PFrixFJr9Se8+8FO/295vRNBxbAjgYuCf+3kJDl7pGgmwalGvxCenUw0PCExMNbBA=="
+        },
+        {
+            "id": "bundle-manifest-desktop",
+            "file": "valid/bundle-manifest-desktop.json",
+            "sig_file": "valid/bundle-manifest-desktop.json.sig",
+            "domain": "mynet-bundle-manifest-v2",
+            "raw_size": 2783,
+            "raw_sha256": "ae3882d2de0c3c3b3637c7fad855f821c654a531b214fb42b75ce6b33ddf82d6",
+            "signing_payload_sha256": "ee7b3552f492a5885906b2f521e43d89470429fd42c6d97e1a627ab70a211fc4",
+            "signature": "v1:9fef2b73:4fUDvqef9t0bnyg1j0XSW+/U4WYj6Ymk4Ih/qFYoamMGkgXeuIuvSdgsSZWmSffWJsLVvHwIk6LFo3xRAF2BBQ=="
+        }
+    ],
+    "legacy_file_v1_vector": {
+        "domain": "mynet-release-file-v1",
+        "raw_utf8": "{\"schema\":2,\"product_version\":\"v0.5.0-rc.14\",\"channel\":\"beta\"}\n",
+        "signing_payload_utf8": "mynet-release-file-v1\nsize=63\nsha256=062300189f171623824ffce0db3b6826ac64c8160e288c893894686a10712a0a\n",
+        "signature": "v1:9fef2b73:llj/vR5A9C12jPe5zNDkzpVTyxW6XsazDPYkym18NQanjdBwSpYHhtAtwcgrPNVH0ZEbLT4bztzW8WwJ67KdAQ=="
+    },
+    "invalid_vectors": [
+        {
+            "id": "wrong-domain-replay",
+            "file": "valid/package-manifest-agent.json",
+            "domain": "mynet-index-v2",
+            "signature": "v1:9fef2b73:SRp9+sdzhSY1FwmrL0plF0HfuBX7j3Vw5OiKJR4qEPNoX+cvhugY+zDJBRpVgqV0SXNef2IeEAhKpL/JgllXDg==",
+            "reason": "Valid signature for package_manifest_v2 replayed under package_index_v2 domain"
+        },
+        {
+            "id": "unknown-key-id",
+            "file": "valid/package-manifest-agent.json",
+            "domain": "mynet-pkg-manifest-v2",
+            "signature": "v1:deadbeef:SRp9+sdzhSY1FwmrL0plF0HfuBX7j3Vw5OiKJR4qEPNoX+cvhugY+zDJBRpVgqV0SXNef2IeEAhKpL/JgllXDg==",
+            "reason": "Signature references untrusted key_id"
+        },
+        {
+            "id": "truncated-signature",
+            "file": "valid/package-manifest-agent.json",
+            "domain": "mynet-pkg-manifest-v2",
+            "signature": "v1:9fef2b73:c2hvcnQ=",
+            "reason": "Ed25519 signature shorter than 64 bytes"
+        },
+        {
+            "id": "bad-prefix",
+            "file": "valid/package-manifest-agent.json",
+            "domain": "mynet-pkg-manifest-v2",
+            "signature": "v9:9fef2b73:SRp9+sdzhSY1FwmrL0plF0HfuBX7j3Vw5OiKJR4qEPNoX+cvhugY+zDJBRpVgqV0SXNef2IeEAhKpL/JgllXDg==",
+            "reason": "Unsupported signature format version prefix"
+        }
+    ]
+}

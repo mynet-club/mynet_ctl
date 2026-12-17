@@ -48,13 +48,22 @@ v{major}.{minor}.{patch}[.{pre}]
 ### 历史（已退役，解析旧文件名时用）
 
 | ID | 名称 | 文件名前缀 | 承接者 |
-|----|------|-----------|--------|
+|---|---|---|---|
 | `mynet_agent` | MyNet Agent (Legacy) | `mynet_agent` | `mynet-cli`（旧 `mynet_agent_*` 件仍按 filename 精确下载） |
 | `mynet_lite` | MyNet Lite (Legacy) | `mynet_lite` | `mynet-lite` |
 | `mynet_desktop` | MyNet Desktop (Legacy) | `mynet_desktop` | `mynet` |
 | `tui` | MyNet TUI | `tui` | `mynet-cli`（**不得指 client**；原 `mynet` 别名已收回给现役桌面完整版） |
 | `client` | MyNet Client | `client` | `mynet-cli` |
 | `lua` | MyNet Lua | `lua` | `luci`（新版 ucode 插件） |
+
+### v2.1 分包逻辑标识与契约注册表（2026-12-18 PU01）
+
+> 目标架构见 [`spec/package-upgrade-v2.1.md`](spec/package-upgrade-v2.1.md)，完整机器可读 Schema、版本比较规范与签名字节约定见 [`spec/package-contracts-v2.1.md`](spec/package-contracts-v2.1.md) 及 [`spec/schemas/package-contracts-v2.1.json`](spec/schemas/package-contracts-v2.1.json)。旧发布链路保持上述现行/历史表兼容不变。
+
+- **逻辑包（8 个）**：`mynet-updater`、`mynet-desktop`、`mynet-tray`、`luci-app-mynet`、`mynet-agent`、`mynet-gui`、`gnb`、`utc-client`（`utc` → `utc-client`、`luci`/`lua` → `luci-app-mynet` 通过显式映射过渡，禁止据文件名推断产品）。
+- **发行版（3 个）**：`mynet`、`mynet-lite`、`mynet-cli`。
+- **可变数据资产（排除出软件对齐判据）**：`tips-kb`、`proxy-lists`。
+- **版本比较规则**：统一采用 SemVer 2.0.0（去单个前导 `v`/`V`，忽略 `+` 构建元数据，预发布恒小于正式版，数字段数值比较如 `rc.9 < rc.10`）；历史异常版本 `v1.6.0.a` 映射为 `1.6.0-a`、`v0.9.8.10` 按 4 段数值比较；未知格式禁止自动替换。
 
 ## 平台与架构
 

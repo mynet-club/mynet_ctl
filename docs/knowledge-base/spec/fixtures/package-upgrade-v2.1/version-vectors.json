@@ -1,0 +1,65 @@
+{
+  "schema": 2,
+  "description": "Cross-language version comparison, legacy anomaly mapping, protocol range, and capability test vectors for MyNet v2.1 (PU01).",
+  "compare_cases": [
+    { "id": "rc9-vs-rc10", "a": "v0.5.0-rc.9", "b": "v0.5.0-rc.10", "want": -1, "note": "Numeric prerelease segment comparison" },
+    { "id": "rc10-vs-stable", "a": "0.5.0-rc.10", "b": "0.5.0", "want": -1, "note": "Prerelease < stable" },
+    { "id": "minor-9-vs-10", "a": "0.9.0", "b": "0.10.0", "want": -1, "note": "Numeric minor comparison" },
+    { "id": "leading-v-eq", "a": "v1.2.3", "b": "1.2.3", "want": 0, "note": "Leading lowercase v normalized" },
+    { "id": "leading-V-eq", "a": "V1.2.3", "b": "v1.2.3", "want": 0, "note": "Leading uppercase V normalized" },
+    { "id": "build-meta-ignored", "a": "1.2.3+build.1", "b": "1.2.3+build.2", "want": 0, "note": "Build metadata does not affect precedence" },
+    { "id": "build-meta-vs-plain", "a": "1.2.3+20261218", "b": "1.2.3", "want": 0, "note": "Build metadata ignored vs plain" },
+    { "id": "pre-alpha-lt-beta", "a": "0.5.0-alpha.1", "b": "0.5.0-beta.1", "want": -1, "note": "SemVer ASCII order: alpha < beta" },
+    { "id": "pre-beta-lt-dev", "a": "0.5.0-beta.1", "b": "0.5.0-dev.1", "want": -1, "note": "SemVer ASCII order: beta < dev (differs from PHP version_compare)" },
+    { "id": "pre-dev-lt-rc", "a": "0.5.0-dev.1", "b": "0.5.0-rc.1", "want": -1, "note": "SemVer ASCII order: dev < rc" },
+    { "id": "pre-p-lt-stable", "a": "1.0.0-p.1", "b": "1.0.0", "want": -1, "note": "All prereleases < stable (differs from PHP version_compare pl/p)" },
+    { "id": "pre-num-lt-alpha", "a": "1.0.0-1", "b": "1.0.0-alpha", "want": -1, "note": "Numeric prerelease identifier < alphanumeric" },
+    { "id": "pre-shorter-lt-longer", "a": "1.0.0-alpha", "b": "1.0.0-alpha.1", "want": -1, "note": "Shorter prerelease < longer with same prefix" },
+    { "id": "legacy-gnb-a-lt-stable", "a": "v1.6.0.a", "b": "v1.6.0", "want": -1, "note": "Historical GNB v1.6.0.a maps to 1.6.0-a < 1.6.0" },
+    { "id": "legacy-gnb-a-lt-b", "a": "v1.6.0.a", "b": "v1.6.0.b", "want": -1, "note": "Historical GNB 1.6.0-a < 1.6.0-b" },
+    { "id": "legacy-gnb-a-eq-hyphen", "a": "v1.6.0.a", "b": "1.6.0-a", "want": 0, "note": "Historical GNB v1.6.0.a normalizes to 1.6.0-a" },
+    { "id": "legacy-four-part-9-lt-10", "a": "v0.9.8.9", "b": "v0.9.8.10", "want": -1, "note": "Historical 4-part numeric TUI version" },
+    { "id": "legacy-four-part-gt-three", "a": "v0.9.8.1", "b": "v0.9.8", "want": 1, "note": "Historical 4-part numeric > 3-part with implicit .0" },
+    { "id": "legacy-two-part-eq-three", "a": "v1.2", "b": "1.2.0", "want": 0, "note": "Legacy 2-part maps to 1.2.0" }
+  ],
+  "invalid_versions": [
+    { "id": "empty", "input": "", "reason": "empty string" },
+    { "id": "bare-v", "input": "v", "reason": "prefix only" },
+    { "id": "non-numeric", "input": "latest", "reason": "unknown order keyword" },
+    { "id": "underscore-pre", "input": "v0.5.0_rc1", "reason": "underscore prohibited in version" },
+    { "id": "double-dot", "input": "1..2.3", "reason": "empty numeric segment" },
+    { "id": "trailing-hyphen", "input": "1.2.3-", "reason": "empty prerelease identifier" },
+    { "id": "five-segments", "input": "1.2.3.4.5", "reason": "unsupported 5-segment version" },
+    { "id": "double-v", "input": "vv1.2.3", "reason": "duplicate v prefix" },
+    { "id": "leading-zero-major", "input": "01.2.3", "reason": "leading zero in numeric segment" },
+    { "id": "empty-build-meta", "input": "1.2.3+", "reason": "empty build metadata" }
+  ],
+  "range_cases": [
+    { "id": "in-range-lower-bound", "version": "1.6.0", "range": ">=1.6.0,<2.0.0", "want": true },
+    { "id": "in-range-mid", "version": "1.9.12", "range": ">=1.6.0,<2.0.0", "want": true },
+    { "id": "below-lower-bound", "version": "1.5.9", "range": ">=1.6.0,<2.0.0", "want": false },
+    { "id": "at-exclusive-upper", "version": "2.0.0", "range": ">=1.6.0,<2.0.0", "want": false },
+    { "id": "prerelease-below-lower", "version": "1.6.0-rc.1", "range": ">=1.6.0,<2.0.0", "want": false },
+    { "id": "prerelease-excluded-by-upper-stable", "version": "2.0.0-rc.1", "range": ">=1.6.0,<2.0.0", "want": false, "note": "Prerelease of upper major excluded unless range explicitly opts in" },
+    { "id": "prerelease-explicit-range", "version": "1.6.0-rc.10", "range": ">=1.6.0-rc.9,<1.6.0", "want": true },
+    { "id": "exact-match-single-eq", "version": "v1.3.0", "range": "=1.3.0", "want": true },
+    { "id": "exact-match-double-eq", "version": "1.3.0+build.9", "range": "==1.3.0", "want": true },
+    { "id": "not-equal-true", "version": "1.3.1", "range": ">=1.3.0,!=1.3.2,<2.0.0", "want": true },
+    { "id": "not-equal-false", "version": "1.3.2", "range": ">=1.3.0,!=1.3.2,<2.0.0", "want": false },
+    { "id": "lte-inclusive", "version": "2.0.0", "range": ">=1.6.0,<=2.0.0", "want": true },
+    { "id": "gt-exclusive", "version": "1.6.0", "range": ">1.6.0,<2.0.0", "want": false }
+  ],
+  "invalid_ranges": [
+    { "id": "empty-range", "range": "" },
+    { "id": "tilde-unsupported", "range": "~1.6.0" },
+    { "id": "caret-unsupported", "range": "^1.6.0" },
+    { "id": "bare-version-no-op", "range": "1.6.0" },
+    { "id": "trailing-comma", "range": ">=1.6.0," },
+    { "id": "bad-version-in-range", "range": ">=latest,<2.0.0" }
+  ],
+  "capability_cases": [
+    { "id": "subset-match", "provided": ["upgrade_plan", "upgrade_transaction", "p2_proxy"], "required": ["upgrade_plan", "upgrade_transaction"], "want": true },
+    { "id": "empty-required", "provided": ["p2_proxy"], "required": [], "want": true },
+    { "id": "missing-feature", "provided": ["upgrade_plan"], "required": ["upgrade_plan", "upgrade_transaction"], "want": false }
+  ]
+}

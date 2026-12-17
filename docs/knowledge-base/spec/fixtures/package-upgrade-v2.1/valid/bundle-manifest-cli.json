@@ -1,0 +1,61 @@
+{
+  "schema": 2,
+  "edition": "mynet-cli",
+  "release_version": "0.5.0-rc.14",
+  "channel": "beta",
+  "sequence": 14,
+  "issued_at": "2026-12-18T00:00:00Z",
+  "expires_at": "2026-12-25T00:00:00Z",
+  "key_id": "9fef2b73",
+  "target": {
+    "os": "linux",
+    "arch": "amd64",
+    "libc": "glibc"
+  },
+  "recommended": {
+    "mynet-updater": {
+      "version": "1.0.0",
+      "build_id": "gh-1234567890-1-linux-amd64-updater",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "manifest_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+    },
+    "mynet-agent": {
+      "version": "0.5.0-rc.14",
+      "build_id": "gh-1234567890-2-linux-amd64",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "gnb": {
+      "version": "1.6.9",
+      "build_id": "gh-1234567890-1-linux-amd64-gnb",
+      "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "manifest_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+    }
+  },
+  "optional_packages": {
+    "utc-client": {
+      "version": "2.0.0",
+      "build_id": "gh-1234567890-1-linux-amd64-utc",
+      "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "manifest_sha256": "abababababababababababababababababababababababababababababababab"
+    }
+  },
+  "installers": [
+    {
+      "kind": "tgz",
+      "file": "mynet-cli_linux_amd64_v0.5.0-rc.14.tgz",
+      "url": "/d/mynet-cli/mynet-cli_linux_amd64_v0.5.0-rc.14.tgz",
+      "size": 12582912,
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "signature_ref": "/d/mynet-cli/mynet-cli_linux_amd64_v0.5.0-rc.14.tgz.sig"
+    }
+  ],
+  "revocations": {
+    "keys": [],
+    "artifacts": []
+  },
+  "migration": {
+    "required": false,
+    "irreversible": false
+  }
+}

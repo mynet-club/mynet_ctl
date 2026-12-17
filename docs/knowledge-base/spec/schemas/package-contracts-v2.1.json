@@ -1,0 +1,211 @@
+{
+  "schema": 2,
+  "spec_version": "2.1.0",
+  "infer_product_from_filename": false,
+  "logical_packages": {
+    "mynet-updater": {
+      "role": "bootstrap_and_recovery",
+      "self_replace_in_tx": false,
+      "delivery": "native_installer_or_system_pkg",
+      "platform_independent": false
+    },
+    "mynet-desktop": {
+      "role": "desktop_shell",
+      "self_replace_in_tx": false,
+      "delivery": "native_installer",
+      "platform_independent": false
+    },
+    "mynet-tray": {
+      "role": "lite_tray",
+      "self_replace_in_tx": false,
+      "delivery": "native_installer",
+      "platform_independent": false
+    },
+    "luci-app-mynet": {
+      "role": "openwrt_luci",
+      "self_replace_in_tx": false,
+      "delivery": "opkg_or_apk",
+      "platform_independent": true
+    },
+    "mynet-agent": {
+      "role": "core_agent_and_daemon",
+      "self_replace_in_tx": true,
+      "delivery": "package_archive",
+      "platform_independent": false
+    },
+    "mynet-gui": {
+      "role": "spa_static_bundle",
+      "self_replace_in_tx": true,
+      "delivery": "package_archive",
+      "platform_independent": true
+    },
+    "gnb": {
+      "role": "vpn_driver",
+      "self_replace_in_tx": true,
+      "delivery": "package_archive",
+      "platform_independent": false
+    },
+    "utc-client": {
+      "role": "utc_client_and_edge",
+      "self_replace_in_tx": true,
+      "delivery": "package_archive",
+      "platform_independent": false
+    }
+  },
+  "data_assets": {
+    "tips-kb": {
+      "excluded_from_software_alignment": true,
+      "ctl_path": "/d/kb/tips-kb.json"
+    },
+    "proxy-lists": {
+      "excluded_from_software_alignment": true,
+      "ctl_path": "/d/plugins/mp/proxy-domains.txt"
+    }
+  },
+  "editions": {
+    "mynet": {
+      "platforms": ["darwin", "windows"],
+      "installer_kinds": {
+        "darwin": ["pkg"],
+        "windows": ["exe"]
+      },
+      "default_packages": ["mynet-updater", "mynet-desktop", "mynet-agent", "mynet-gui", "gnb", "utc-client"],
+      "optional_packages": []
+    },
+    "mynet-lite": {
+      "platforms": ["darwin", "windows", "linux"],
+      "installer_kinds": {
+        "darwin": ["pkg"],
+        "windows": ["exe"],
+        "linux": ["tgz"]
+      },
+      "default_packages": ["mynet-updater", "mynet-agent", "mynet-gui", "gnb", "utc-client"],
+      "platform_extra_packages": {
+        "darwin": ["mynet-tray"],
+        "windows": ["mynet-tray"]
+      },
+      "optional_packages": []
+    },
+    "mynet-cli": {
+      "platforms": ["linux", "openwrt"],
+      "installer_kinds": {
+        "linux": ["tgz"],
+        "openwrt": ["ipk", "apk", "tgz"]
+      },
+      "default_packages": ["mynet-updater", "mynet-agent", "gnb"],
+      "optional_packages": ["utc-client", "luci-app-mynet"]
+    }
+  },
+  "legacy_product_mapping": {
+    "mynet": { "target_kind": "edition", "target_id": "mynet", "status": "active_edition" },
+    "mynet-lite": { "target_kind": "edition", "target_id": "mynet-lite", "status": "active_edition" },
+    "mynet-cli": { "target_kind": "edition", "target_id": "mynet-cli", "status": "active_edition" },
+    "gnb": { "target_kind": "package", "target_id": "gnb", "status": "active_package" },
+    "utc": { "target_kind": "package", "target_id": "utc-client", "status": "alias_transition" },
+    "luci": { "target_kind": "package", "target_id": "luci-app-mynet", "status": "alias_transition" },
+    "proxy": { "target_kind": "optional_third_party", "target_id": "mihomo", "status": "optional_plugin" },
+    "mynet_agent": { "target_kind": "edition", "target_id": "mynet-cli", "status": "retired" },
+    "mynet_lite": { "target_kind": "edition", "target_id": "mynet-lite", "status": "retired" },
+    "mynet_desktop": { "target_kind": "edition", "target_id": "mynet", "status": "retired" },
+    "tui": { "target_kind": "edition", "target_id": "mynet-cli", "status": "retired" },
+    "client": { "target_kind": "edition", "target_id": "mynet-cli", "status": "retired" },
+    "lua": { "target_kind": "package", "target_id": "luci-app-mynet", "status": "retired" }
+  },
+  "target_matrix": {
+    "valid_combinations": {
+      "linux": ["amd64", "arm64", "armv7", "armv7-hardfp", "armv7-softfp", "armv6-softfp", "i386", "mips", "mips64", "mipsel", "mips64el", "mips-softfp", "mipsel-softfp", "arm64-softfp", "riscv64"],
+      "openwrt": ["amd64", "arm64", "armv7", "armv7-hardfp", "armv7-softfp", "armv6-softfp", "i386", "mips", "mips64", "mipsel", "mips64el", "mips-softfp", "mipsel-softfp", "mipsel-muslsf", "arm64-softfp", "riscv64", "all"],
+      "openwrt-sdk": ["amd64", "arm64", "armv7", "mips", "mips-sf", "mipsel", "mipsel-sf"],
+      "darwin": ["amd64", "arm64"],
+      "windows": ["amd64", "arm64"],
+      "freebsd": ["amd64", "arm64"],
+      "openbsd": ["amd64", "arm64"],
+      "any": ["all"]
+    },
+    "goarch_to_ctl_arch": {
+      "amd64": "amd64",
+      "386": "i386",
+      "arm64": "arm64",
+      "arm": "armv7",
+      "mips": "mips",
+      "mipsle": "mipsel",
+      "mips64": "mips64",
+      "mips64le": "mips64el",
+      "riscv64": "riscv64"
+    },
+    "openwrt_abi_sharing": {
+      "default_policy": "exact_match_required",
+      "explicit_verified_equivalences": []
+    }
+  },
+  "version_rules": {
+    "leading_v_normalization": "strip single leading v or V on input only; serialized manifests omit leading v",
+    "build_metadata": "ignored_for_precedence",
+    "prerelease_precedence": "semver_2_0_0_numeric_then_ascii_lexicographic",
+    "legacy_anomaly_mappings": [
+      {
+        "name": "gnb_trailing_alpha_prerelease",
+        "pattern": "^v?([0-9]+\\.[0-9]+\\.[0-9]+)\\.([A-Za-z][A-Za-z0-9]*)$",
+        "normalized_template": "$1-$2",
+        "example_input": "v1.6.0.a",
+        "example_normalized": "1.6.0-a",
+        "note": "Historical GNB release suffix treated as prerelease of major.minor.patch (1.6.0-a < 1.6.0)."
+      },
+      {
+        "name": "legacy_four_part_numeric",
+        "pattern": "^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)\\.([0-9]+)$",
+        "comparison": "numeric_four_tuple_where_missing_fourth_is_zero",
+        "example_input": "v0.9.8.10",
+        "note": "Historical 4-segment TUI version; 0.9.8.10 > 0.9.8.9 > 0.9.8. Disallowed for new v2.1 package manifests."
+      },
+      {
+        "name": "legacy_two_part_numeric",
+        "pattern": "^v?([0-9]+)\\.([0-9]+)$",
+        "normalized_template": "$1.$2.0",
+        "example_input": "v1.2",
+        "example_normalized": "1.2.0",
+        "note": "Legacy input compatibility only; disallowed for new v2.1 package manifests."
+      }
+    ],
+    "unknown_order_policy": "reject_and_forbid_auto_replace",
+    "range_operators": ["=", "==", "!=", ">", ">=", "<", "<="],
+    "range_combinator": "comma_intersection"
+  },
+  "signing_contract": {
+    "algorithm": "Ed25519",
+    "signature_format": "v1:<key_id>:<base64(64B_raw_ed25519_sig)>",
+    "key_id_rule": "lowercase hex of first 4 bytes of SHA-256(32B raw Ed25519 public key)",
+    "domains": {
+      "package_manifest_v2": {
+        "prefix": "mynet-pkg-manifest-v2",
+        "payload_construction": "UTF-8(prefix + \"\\n\") || raw_manifest_json_bytes",
+        "re_serialization_allowed": false
+      },
+      "package_index_v2": {
+        "prefix": "mynet-index-v2",
+        "payload_construction": "UTF-8(prefix + \"\\n\") || raw_index_json_bytes",
+        "re_serialization_allowed": false
+      },
+      "bundle_manifest_v2": {
+        "prefix": "mynet-bundle-manifest-v2",
+        "payload_construction": "UTF-8(prefix + \"\\n\") || raw_bundle_manifest_json_bytes",
+        "re_serialization_allowed": false
+      },
+      "legacy_release_file_v1": {
+        "prefix": "mynet-release-file-v1",
+        "payload_construction": "UTF-8(\"mynet-release-file-v1\\nsize=<byte_len>\\nsha256=<64-hex>\\n\")",
+        "re_serialization_allowed": false
+      },
+      "legacy_release_artifact_v1": {
+        "prefix": "mynet-release-artifact-v1",
+        "payload_construction": "Canonical multi-line artifact metadata text (see mynet_agent/mynet/upgrade/sign.go)",
+        "re_serialization_allowed": false
+      }
+    },
+    "json_strictness": {
+      "reject_duplicate_keys": true,
+      "reject_unknown_schema": true,
+      "reject_trailing_garbage": true
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema": 2,
+  "edition": "mynet",
+  "release_version": "0.5.0-rc.14",
+  "channel": "beta",
+  "sequence": 14,
+  "issued_at": "2026-12-18T00:00:00Z",
+  "expires_at": "2026-12-25T00:00:00Z",
+  "key_id": "9fef2b73",
+  "target": {
+    "os": "darwin",
+    "arch": "arm64",
+    "libc": "darwin"
+  },
+  "recommended": {
+    "mynet-updater": {
+      "version": "1.0.0",
+      "build_id": "gh-1234567890-1-darwin-arm64-updater",
+      "sha256": "1212121212121212121212121212121212121212121212121212121212121212",
+      "manifest_sha256": "2323232323232323232323232323232323232323232323232323232323232323"
+    },
+    "mynet-desktop": {
+      "version": "0.5.0-rc.14",
+      "build_id": "gh-1234567890-1-darwin-arm64-desktop",
+      "sha256": "3434343434343434343434343434343434343434343434343434343434343434",
+      "manifest_sha256": "4545454545454545454545454545454545454545454545454545454545454545"
+    },
+    "mynet-agent": {
+      "version": "0.5.0-rc.14",
+      "build_id": "gh-1234567890-2-darwin-arm64-agent",
+      "sha256": "5656565656565656565656565656565656565656565656565656565656565656",
+      "manifest_sha256": "6767676767676767676767676767676767676767676767676767676767676767"
+    },
+    "mynet-gui": {
+      "version": "0.5.0-rc.14",
+      "build_id": "gh-1234567890-1-any-all",
+      "sha256": "7878787878787878787878787878787878787878787878787878787878787878",
+      "manifest_sha256": "8989898989898989898989898989898989898989898989898989898989898989"
+    },
+    "gnb": {
+      "version": "1.6.9",
+      "build_id": "gh-1234567890-1-darwin-arm64-gnb",
+      "sha256": "9090909090909090909090909090909090909090909090909090909090909090",
+      "manifest_sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+    },
+    "utc-client": {
+      "version": "2.0.0",
+      "build_id": "gh-1234567890-1-darwin-arm64-utc",
+      "sha256": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "manifest_sha256": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3"
+    }
+  },
+  "installers": [
+    {
+      "kind": "pkg",
+      "file": "mynet_darwin_arm64_v0.5.0-rc.14.pkg",
+      "url": "/d/mynet/mynet_darwin_arm64_v0.5.0-rc.14.pkg",
+      "size": 31457280,
+      "sha256": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+      "signature_ref": "/d/mynet/mynet_darwin_arm64_v0.5.0-rc.14.pkg.sig",
+      "platform_signature": {
+        "type": "apple-notarized",
+        "publisher": "MyNet Club"
+      }
+    }
+  ],
+  "revocations": {
+    "keys": [],
+    "artifacts": []
+  },
+  "interop_record": {
+    "matrix_id": "interop-20261218-rc14",
+    "verified_at": "2026-12-18T00:00:00Z",
+    "notes": "Sample test interop record"
+  },
+  "migration": {
+    "required": false,
+    "irreversible": false
+  }
+}

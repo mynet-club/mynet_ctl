@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mynet:spec:schemas:package-index-v2",
+  "title": "MyNet Package Index v2",
+  "description": "Machine-readable schema for CTL /d/{package}/manifest.json in MyNet package & dual-mode upgrade v2.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "package",
+    "channel",
+    "sequence",
+    "issued_at",
+    "expires_at",
+    "key_id",
+    "revocations",
+    "candidates"
+  ],
+  "properties": {
+    "schema": {
+      "const": 2
+    },
+    "package": {
+      "type": "string",
+      "enum": [
+        "mynet-updater",
+        "mynet-desktop",
+        "mynet-tray",
+        "luci-app-mynet",
+        "mynet-agent",
+        "mynet-gui",
+        "gnb",
+        "utc-client"
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["stable", "beta", "dev"]
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Strictly monotonic per-(package, channel) index sequence number."
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}$"
+    },
+    "revocations": {
+      "$ref": "#/$defs/revocations"
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/candidate"
+      }
+    }
+  },
+  "$defs": {
+    "revocations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keys", "artifacts"],
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}$"
+          },
+          "uniqueItems": true
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "build_id",
+        "channel",
+        "target",
+        "size",
+        "unpacked_size",
+        "url",
+        "sha256",
+        "signature_ref",
+        "manifest_sha256",
+        "provides",
+        "requires",
+        "install"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        },
+        "build_id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{3,127}$"
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["stable", "beta", "dev"]
+        },
+        "target": {
+          "$ref": "package-manifest-v2.schema.json#/$defs/target"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unpacked_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "signature_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "provides": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "package-manifest-v2.schema.json#/$defs/providedInterface"
+          }
+        },
+        "requires": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "package-manifest-v2.schema.json#/$defs/packageRequirement"
+          }
+        },
+        "install": {
+          "$ref": "package-manifest-v2.schema.json#/$defs/installDirective"
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "revoked": {
+          "type": "boolean"
+        },
+        "published_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

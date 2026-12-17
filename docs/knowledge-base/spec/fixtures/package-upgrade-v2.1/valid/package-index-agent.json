@@ -1,0 +1,52 @@
+{
+  "schema": 2,
+  "package": "mynet-agent",
+  "channel": "beta",
+  "sequence": 42,
+  "issued_at": "2026-12-18T00:00:00Z",
+  "expires_at": "2026-12-25T00:00:00Z",
+  "key_id": "9fef2b73",
+  "revocations": {
+    "keys": [],
+    "artifacts": [
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    ]
+  },
+  "candidates": [
+    {
+      "version": "0.5.0-rc.14",
+      "build_id": "gh-1234567890-2-linux-amd64",
+      "channel": "beta",
+      "target": {
+        "os": "linux",
+        "arch": "amd64",
+        "libc": "glibc"
+      },
+      "size": 8388608,
+      "unpacked_size": 25165824,
+      "url": "/d/mynet-agent/builds/gh-1234567890-2-linux-amd64/pkg.tgz",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "signature_ref": "/d/mynet-agent/builds/gh-1234567890-2-linux-amd64/pkg.tgz.sig",
+      "manifest_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "provides": {
+        "localapi": {
+          "version": "1.3.0",
+          "features": ["upgrade_plan", "upgrade_transaction"]
+        }
+      },
+      "requires": {
+        "gnb": {
+          "gnb_proto": {
+            "range": ">=1.6.0,<2.0.0",
+            "features": ["p2_proxy"]
+          }
+        }
+      },
+      "install": {
+        "restart": ["mynetd"],
+        "min_updater_version": "1.0.0",
+        "reboot_required": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 2,
+  "package": "mynet-agent",
+  "version": "0.5.0-rc.14",
+  "build_id": "gh-1234567890-2-linux-amd64",
+  "git_commit": "201896d01e392736b0d811222aa1f10bd87295ad",
+  "target": {
+    "os": "linux",
+    "arch": "amd64"
+  },
+  "provides": {},
+  "requires": {},
+  "install": {
+    "restart": ["mynetd"],
+    "min_updater_version": "1.0.0",
+    "reboot_required": false
+  },
+  "files": {
+    "../etc/passwd": "1111111111111111111111111111111111111111111111111111111111111111",
+    "MANIFEST.json": "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+}
