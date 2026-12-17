@@ -85,6 +85,12 @@ class PackageContractV2
             }
         }
 
+        foreach (explode('.', explode('-', $s, 2)[0]) as $field) {
+            if (ctype_digit($field) && (strlen($field) > 19 || (strlen($field) === 19 && strcmp($field, '9223372036854775807') > 0))) {
+                throw new InvalidArgumentException('版本核心数字超出范围');
+            }
+        }
+
         // 1. 标准 SemVer 2.0.0
         if (preg_match('/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?$/', $s, $m)) {
             $pre = self::parsePrerelease($m[4] ?? '', $raw);
@@ -217,10 +223,9 @@ class PackageContractV2
             $xNum = ctype_digit($x);
             $yNum = ctype_digit($y);
             if ($xNum && $yNum) {
-                $xi = (int) $x;
-                $yi = (int) $y;
-                if ($xi !== $yi) {
-                    return $xi < $yi ? -1 : 1;
+                $cmp = (strlen($x) <=> strlen($y)) ?: strcmp($x, $y);
+                if ($cmp !== 0) {
+                    return $cmp < 0 ? -1 : 1;
                 }
             } elseif ($xNum && ! $yNum) {
                 return -1;
@@ -473,6 +478,14 @@ class PackageContractV2
             throw new RuntimeException('git_commit 必须是 40 位小写十六进制');
         }
 
+        if (! is_string($doc['build_id']) || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{3,127}$/D', $doc['build_id'])) {
+            throw new RuntimeException('build_id 格式错误');
+        }
+        $target = $doc['target'];
+        if (empty($target['os']) || empty($target['arch']) || ($target['os'] === 'any' && ($target['arch'] !== 'all' || ($target['platform_independent'] ?? null) !== true))) {
+            throw new RuntimeException('目标字段缺失或不一致');
+        }
+
         // install 白名单校验（禁止命令与任意路径）
         $install = $doc['install'];
         if (! is_array($install)) {
@@ -489,6 +502,9 @@ class PackageContractV2
                 throw new RuntimeException("install 缺少必填字段: {$reqI}");
             }
         }
+        if (! is_bool($install['reboot_required']) || ! is_array($install['restart']) || ! array_is_list($install['restart'])) {
+            throw new RuntimeException('install 字段类型错误');
+        }
         foreach ($install['restart'] as $svc) {
             if (! in_array($svc, self::ALLOWED_RESTART_SERVICES, true)) {
                 throw new RuntimeException("install.restart 包含未知服务: {$svc}");
@@ -504,7 +520,7 @@ class PackageContractV2
         $lowerSeen = [];
         foreach ($files as $relPath => $sha) {
             $p = (string) $relPath;
-            if ($p === '' || str_starts_with($p, '/') || str_contains($p, '\\') || $p === 'MANIFEST.json' || $p === 'MANIFEST.json.sig') {
+            if (! preg_match('~^[A-Za-z0-9._/-]+$~D', $p) || str_starts_with($p, '/') || str_contains($p, '\\') || in_array(strtolower($p), ['manifest.json', 'manifest.json.sig'], true)) {
                 throw new RuntimeException("files 路径非法: {$p}");
             }
             $segs = explode('/', $p);

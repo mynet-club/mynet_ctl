@@ -155,6 +155,7 @@ class PackageContractV2Test extends TestCase
             'path-traversal.json',
             'unknown-install-action.json',
             'case-collision-files.json',
+            'missing-target.json', 'missing-reboot.json', 'windows-drive.json', 'invalid-build.json', 'case-alias.json',
         ];
         foreach ($invalidFiles as $name) {
             $raw = (string) file_get_contents($this->fixtureDir().'/invalid/'.$name);

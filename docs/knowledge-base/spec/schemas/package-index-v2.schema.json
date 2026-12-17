@@ -122,7 +122,7 @@
           "enum": ["stable", "beta", "dev"]
         },
         "target": {
-          "$ref": "package-manifest-v2.schema.json#/$defs/target"
+          "$ref": "urn:mynet:spec:schemas:package-manifest-v2#/$defs/target"
         },
         "size": {
           "type": "integer",
@@ -151,17 +151,17 @@
         "provides": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "package-manifest-v2.schema.json#/$defs/providedInterface"
+            "$ref": "urn:mynet:spec:schemas:package-manifest-v2#/$defs/providedInterface"
           }
         },
         "requires": {
           "type": "object",
           "additionalProperties": {
-            "$ref": "package-manifest-v2.schema.json#/$defs/packageRequirement"
+            "$ref": "urn:mynet:spec:schemas:package-manifest-v2#/$defs/packageRequirement"
           }
         },
         "install": {
-          "$ref": "package-manifest-v2.schema.json#/$defs/installDirective"
+          "$ref": "urn:mynet:spec:schemas:package-manifest-v2#/$defs/installDirective"
         },
         "paused": {
           "type": "boolean"

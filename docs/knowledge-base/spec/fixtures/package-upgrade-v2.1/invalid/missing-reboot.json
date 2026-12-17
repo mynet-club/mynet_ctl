@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "package": "mynet-gui",
+  "version": "0.5.0-rc.14",
+  "build_id": "gh-1234567890-1-any-all",
+  "git_commit": "3f49894ef12e423cd42632f16df483e0b21a8197",
+  "target": {
+    "os": "any",
+    "arch": "all",
+    "libc": "none",
+    "platform_independent": true
+  },
+  "provides": {
+    "gui_assets": {
+      "version": "1.3.0",
+      "features": [
+        "upgrade_plan_ui"
+      ]
+    }
+  },
+  "requires": {
+    "mynet-agent": {
+      "localapi": {
+        "range": ">=1.3.0,<2.0.0",
+        "features": [
+          "upgrade_plan"
+        ]
+      }
+    }
+  },
+  "install": {
+    "restart": [],
+    "min_updater_version": "1.0.0"
+  },
+  "files": {
+    "index.html": "3333333333333333333333333333333333333333333333333333333333333333",
+    "assets/app-abc123.js": "4444444444444444444444444444444444444444444444444444444444444444"
+  }
+}

@@ -52,7 +52,7 @@
       "pattern": "^[0-9a-f]{8}$"
     },
     "target": {
-      "$ref": "package-manifest-v2.schema.json#/$defs/target"
+      "$ref": "urn:mynet:spec:schemas:package-manifest-v2#/$defs/target"
     },
     "recommended": {
       "type": "object",
@@ -99,7 +99,7 @@
       }
     },
     "revocations": {
-      "$ref": "package-index-v2.schema.json#/$defs/revocations"
+      "$ref": "urn:mynet:spec:schemas:package-index-v2#/$defs/revocations"
     },
     "interop_record": {
       "type": "object",

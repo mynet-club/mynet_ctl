@@ -2,6 +2,8 @@
   "schema": 2,
   "description": "Cross-language version comparison, legacy anomaly mapping, protocol range, and capability test vectors for MyNet v2.1 (PU01).",
   "compare_cases": [
+    { "id": "long-pre", "a": "1.0.0-rc.9223372036854775808", "b": "1.0.0-rc.9223372036854775809", "want": -1 },
+    { "id": "large-core", "a": "1.0.4294967297", "b": "1.0.4294967296", "want": 1 },
     { "id": "rc9-vs-rc10", "a": "v0.5.0-rc.9", "b": "v0.5.0-rc.10", "want": -1, "note": "Numeric prerelease segment comparison" },
     { "id": "rc10-vs-stable", "a": "0.5.0-rc.10", "b": "0.5.0", "want": -1, "note": "Prerelease < stable" },
     { "id": "minor-9-vs-10", "a": "0.9.0", "b": "0.10.0", "want": -1, "note": "Numeric minor comparison" },
@@ -23,6 +25,7 @@
     { "id": "legacy-two-part-eq-three", "a": "v1.2", "b": "1.2.0", "want": 0, "note": "Legacy 2-part maps to 1.2.0" }
   ],
   "invalid_versions": [
+    { "id": "core-overflow", "input": "9223372036854775808.0.0" },
     { "id": "empty", "input": "", "reason": "empty string" },
     { "id": "bare-v", "input": "v", "reason": "prefix only" },
     { "id": "non-numeric", "input": "latest", "reason": "unknown order keyword" },
