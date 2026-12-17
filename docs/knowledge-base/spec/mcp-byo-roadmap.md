@@ -1,5 +1,7 @@
 # MyNet MCP 与 BYO 交互实施计划
 
+> 2026-12-18 范围更新见[助手 v2.0](assistant-v2.md)。官方云端助手已纳入产品，BYO 继续直连。旧文排除云端或限制为只读的表述仅适用于原批次。写操作以[统一确认规则](assistant-v2-actions.md)为准。
+
 2026-12-16 · 五批开发完成，放行前仍需实机验收。勾选表示开发实现，验证范围见文末。适用 mynet_agent、mynet_gui。沿用[桌面 BYOK 直连架构](assistant-selection.md)，不增加云端 AI 中转。外部 MCP 客户端与 BYO 共用本机执行层，交互各自适配。
 
 ## 首版用户旅程

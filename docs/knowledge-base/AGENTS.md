@@ -142,6 +142,8 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 
 ### 1.9 WebUI 构建：开发用 dev，发布用 embed
 
+> [v2.1 分包发布](spec/package-upgrade-v2.1.md) 分平台迁移。以下完整 WebUI embed 规则继续适用于旧链路。新链路须通过 [PU18 及对应平台安装验收](spec/package-upgrade-v2.1-plan.md) 后才可切换为 embed 最小救援页 + 已验签外置 GUI，验收改测断开外置资源后的救援功能和正常加载。dev 禁入发布、Origin/Host 防护及 OpenWrt 瘦构建约束保持不变。
+
 | 场景 | 构建标签 | 行为 |
 |---|---|---|
 | **开发** | `-tags dev` | 从 `MYNET_WEBUI_DIR`（或 `mynetd/localapi/webui`）**读盘**，改前端不重编 |

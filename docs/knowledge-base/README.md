@@ -1,5 +1,11 @@
 # MyNet 生态系统知识库
 
+> [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮 PU01 与 AS01 并行。
+
+> 2026-12-18 · [助手 v2.0 定稿](spec/assistant-v2.md) · [动作与确认清单](spec/assistant-v2-actions.md) · [开发验收 AS01–AS17](spec/assistant-v2-plan.md)
+
+> 2026-12-18 设计定稿 · [分包与双模升级 v2.1](spec/package-upgrade-v2.1.md) · [跨仓任务与验收 PU01–PU26](spec/package-upgrade-v2.1-plan.md)
+
 > **维护位置**：`mynet_ctl/docs/knowledge-base/`  
 > **维护原则**：本知识库是 MyNet 项目群的 **Single Source of Truth（SSOT）**，所有子项目的 agent 说明都应引用本知识库。
 > 

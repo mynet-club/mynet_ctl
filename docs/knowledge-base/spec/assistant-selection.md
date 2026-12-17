@@ -1,5 +1,7 @@
 # SPEC: 小助手接入架构与 provider 选型（BYOK 桌面直连）
 
+> 2026-12-18 范围更新见[助手 v2.0](assistant-v2.md)。官方云端助手已纳入产品，BYO 继续直连。旧文排除云端或限制为只读的表述仅适用于原批次。写操作以[统一确认规则](assistant-v2-actions.md)为准。
+
 > **SSOT 位置**：`mynet_ctl/docs/knowledge-base/spec/`
 > **适用**：`mynet_gui`（桌面/embed 面小助手 UI 与 provider 直连）· `mynet_agent`（工具面 localapi）。
 > **mynet_api 不加 AI 面**（架构裁定，见 §1）。
