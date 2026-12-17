@@ -315,7 +315,9 @@ class ManifestService
             $minVersion = $firstRelease->min_version ?: null;
 
             $versions[$version] = [
-                'released_at' => $firstRelease->created_at->toIso8601String(),
+                'released_at' => $firstRelease->created_at
+                    ? $firstRelease->created_at->toIso8601String()
+                    : now()->toIso8601String(),
                 'channel' => $channel,
                 'rollout_percent' => $rolloutPercent,
                 'min_version' => $minVersion,

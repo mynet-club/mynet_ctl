@@ -44,12 +44,9 @@ database/seeders/
 database/sql/
 database/*.sqlite
 
-# Laravel 缓存和日志（服务器端生成）
-storage/logs/*.log
-storage/framework/cache/*
-storage/framework/sessions/*
-storage/framework/views/*
-bootstrap/cache/*
+# Laravel 运行时存储与缓存（服务器端维护，严禁 rsync 覆盖目录权限或 --delete 误删产物）
+storage/
+bootstrap/cache/
 
 # 脚本目录（开发/部署工具，不需要在生产环境）
 scripts/

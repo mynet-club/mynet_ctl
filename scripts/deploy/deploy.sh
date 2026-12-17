@@ -21,15 +21,15 @@
 #   ./scripts/deploy/deploy.sh full         # 完整部署（含 nginx 配置）
 #   ./scripts/deploy/deploy.sh nginx        # 仅更新 nginx 配置
 #
-# 服务器: root@10.182.236.180 (ctl.mynet.club)
+# 服务器: admin@xiawo (ctl.mynet.club, 可通过 CTL_DEPLOY_HOST / CTL_DEPLOY_USER 覆盖)
 # 目录:   /data/app/mynet.club/ctl
 # ════════════════════════════════════════════════════════════
 
 set -euo pipefail
 
 # ── 配置 ──
-REMOTE_HOST="10.182.236.180"
-REMOTE_USER="root"
+REMOTE_HOST="${CTL_DEPLOY_HOST:-xiawo}"
+REMOTE_USER="${CTL_DEPLOY_USER:-admin}"
 REMOTE_DIR="/data/app/mynet.club/ctl"
 REMOTE_BACKUP_DIR="/data/backup/mynet/ctl"
 DOMAIN="ctl.mynet.club"
@@ -198,7 +198,7 @@ sync_code() {
 
     # 确保远程目录结构
     ssh "$REMOTE_USER@$REMOTE_HOST" << EOF
-mkdir -p "$REMOTE_DIR"/{storage/{logs,framework/{cache,sessions,views},app/{releases,plugins,scripts,openwrt_cache}},bootstrap/cache}
+sudo mkdir -p "$REMOTE_DIR"/{storage/{logs,framework/{cache,sessions,views},app/{private/releases,releases,plugins,scripts,openwrt_cache}},bootstrap/cache}
 EOF
 
     log_info "rsync 同步中..."
@@ -268,10 +268,10 @@ remote_permissions() {
     log_step "修复权限"
 
     ssh "$REMOTE_USER@$REMOTE_HOST" << EOF
-chown -R www-data:www-data "$REMOTE_DIR/storage"
-chown -R www-data:www-data "$REMOTE_DIR/bootstrap/cache"
-chmod -R 775 "$REMOTE_DIR/storage"
-chmod -R 775 "$REMOTE_DIR/bootstrap/cache"
+sudo chown -R www-data:www-data "$REMOTE_DIR/storage"
+sudo chown -R www-data:www-data "$REMOTE_DIR/bootstrap/cache"
+sudo chmod -R ug+rwX "$REMOTE_DIR/storage"
+sudo chmod -R ug+rwX "$REMOTE_DIR/bootstrap/cache"
 echo "✅ 权限已修复"
 EOF
     log_success "权限修复完成"
@@ -282,14 +282,14 @@ remote_reload_php() {
     log_info "重载 PHP-FPM..."
     ssh "$REMOTE_USER@$REMOTE_HOST" << 'EOFPHP'
 PHP_FPM_SVC=""
-for svc in php8.3-fpm php8.2-fpm php8.1-fpm php-fpm; do
+for svc in php8.4-fpm php8.3-fpm php8.2-fpm php8.1-fpm php-fpm; do
     if systemctl is-active --quiet "$svc" 2>/dev/null; then
         PHP_FPM_SVC="$svc"
         break
     fi
 done
 if [ -n "$PHP_FPM_SVC" ]; then
-    systemctl reload "$PHP_FPM_SVC" && echo "✅ $PHP_FPM_SVC 已重载"
+    sudo systemctl reload "$PHP_FPM_SVC" && echo "✅ $PHP_FPM_SVC 已重载"
 else
     echo "⚠️ 未检测到运行中的 php-fpm 服务"
 fi
