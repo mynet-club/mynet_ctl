@@ -1,5 +1,7 @@
 # 分包升级与智能助手联合开发顺序
 
+> [Linux CLI v0.5.0-rc.14 线上 beta 验收与提交记录](linux-cli-beta-rc14.md) · 已放量 Linux amd64 glibc 全新安装。旧端、其他平台与 stable 保持原状。
+
 > [第五轮验收记录](fifth-round-review.md) · PU10 和 AS06 已本地验收。下一阶段由 Codex 直接开发、验收和发布升级链路，助手任务暂停。见[当前顺序](assistant-package-order.md#更新发布优先)。
 >
 > [第四轮验收记录](fourth-round-review.md) · PU08 和 AS04 已合并推送。
