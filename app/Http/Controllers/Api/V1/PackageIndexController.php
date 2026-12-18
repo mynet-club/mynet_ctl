@@ -54,18 +54,21 @@ class PackageIndexController extends Controller
         } catch (RuntimeException $e) {
             abort(422, $e->getMessage());
         }
+        $archiveName = str_ends_with(strtolower((string) $data['file']->getClientOriginalName()), '.zip')
+            ? 'pkg.zip'
+            : 'pkg.tgz';
         $disk = Storage::disk('local');
         $dir = "package-artifacts/{$package}/{$data['build_id']}";
         $tmp = $dir.'.'.bin2hex(random_bytes(8));
         // Publish both files in one same-volume rename. A populated directory cannot be replaced.
         try {
-            if (! $disk->put("$tmp/pkg.tgz", $bytes) || ! $disk->put("$tmp/pkg.tgz.sig", $signature."\n")) {
+            if (! $disk->put("$tmp/$archiveName", $bytes) || ! $disk->put("$tmp/$archiveName.sig", $signature."\n")) {
                 abort(500, 'Artifact storage failed');
             }
             $created = @rename($disk->path($tmp), $disk->path($dir));
             if (! $created) {
-                abort_unless($disk->exists("$dir/pkg.tgz"), 500);
-                abort_unless(hash_equals($data['sha256'], hash_file('sha256', $disk->path("$dir/pkg.tgz"))) && trim((string) $disk->get("$dir/pkg.tgz.sig")) === $signature, 409, 'Build ID already bound');
+                abort_unless($disk->exists("$dir/$archiveName"), 500);
+                abort_unless(hash_equals($data['sha256'], hash_file('sha256', $disk->path("$dir/$archiveName"))) && trim((string) $disk->get("$dir/$archiveName.sig")) === $signature, 409, 'Build ID already bound');
             }
         } finally {
             $disk->deleteDirectory($tmp);

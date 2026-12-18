@@ -1358,10 +1358,18 @@ class ReleaseManifestService
 
             if (str_starts_with($installer['url'], '/d/v2/')) {
                 $url = BundleInstallerStore::url($edition, $file);
-                $expected = (new ReleaseDomainService)->generateFilename(
+                $domain = new ReleaseDomainService;
+                $expected = $domain->generateFilename(
                     $edition, $target['os'], $target['arch'], 'v'.$releaseVersion, $installer['kind']
                 );
-                if ($file !== $expected || $installer['url'] !== $url || $installer['signature_ref'] !== $url.'.sig'
+                $allowedFiles = [$expected];
+                if (! empty($target['sdk_series'])) {
+                    $allowedFiles[] = sprintf(
+                        '%s_%s_%s_sdk-%s_v%s.%s',
+                        $edition, $target['os'], $target['arch'], $target['sdk_series'], $releaseVersion, $installer['kind']
+                    );
+                }
+                if (! in_array($file, $allowedFiles, true) || $installer['url'] !== $url || $installer['signature_ref'] !== $url.'.sig'
                     || ! BundleInstallerStore::matches($edition, $file, (int) $installer['size'], $sha)) {
                     throw new RuntimeException("bundle 安装器目标或已登记摘要不一致: {$file}");
                 }

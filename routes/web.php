@@ -29,7 +29,7 @@ Route::get('/quickconfig', [PageController::class, 'quickconfig']);
 // ── 分发文件（.json / .sh，非 REST API） ─────────────────
 Route::prefix('d')->group(function () {
     Route::get('/{package}/builds/{build}/{file}', [PackageIndexController::class, 'artifact'])
-        ->where(['build' => '[A-Za-z0-9][A-Za-z0-9._-]{3,127}', 'file' => 'pkg\.tgz(\.sig)?']);
+        ->where(['build' => '[A-Za-z0-9][A-Za-z0-9._-]{3,127}', 'file' => 'pkg\.(tgz|zip)(\.sig)?']);
 
     Route::get('/apps.json', [ManifestController::class, 'appsIndex']);
     Route::get('/conventions.json', [ManifestController::class, 'conventions']);
