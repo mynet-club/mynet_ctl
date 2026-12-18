@@ -1198,7 +1198,7 @@ class ReleaseManifestService
                     && $cand->target_os === 'any'
                     && $cand->target_arch === 'all';
 
-                if (! $isPlatformIndependent && $this->targetIdentityKeyFromCandidate($cand) !== $bundleTargetKey) {
+                if (! $isPlatformIndependent && ! $this->candidateTargetMatchesBundle($cand, $doc['target'])) {
                     throw new RuntimeException(
                         "{$groupName}.{$pkgName} 候选目标（{$this->targetIdentityKeyFromCandidate($cand)}）与 bundle 目标（{$bundleTargetKey}）不匹配"
                     );
@@ -1367,6 +1367,17 @@ class ReleaseManifestService
                     $allowedFiles[] = sprintf(
                         '%s_%s_%s_sdk-%s_v%s.%s',
                         $edition, $target['os'], $target['arch'], $target['sdk_series'], $releaseVersion, $installer['kind']
+                    );
+                    if (! empty($target['abi'])) {
+                        $allowedFiles[] = sprintf(
+                            '%s_%s_%s_sdk-%s_%s_v%s.%s',
+                            $edition, $target['os'], $target['arch'], $target['sdk_series'], $target['abi'], $releaseVersion, $installer['kind']
+                        );
+                    }
+                } elseif (! empty($target['abi'])) {
+                    $allowedFiles[] = sprintf(
+                        '%s_%s_%s_%s_v%s.%s',
+                        $edition, $target['os'], $target['arch'], $target['abi'], $releaseVersion, $installer['kind']
                     );
                 }
                 if (! in_array($file, $allowedFiles, true) || $installer['url'] !== $url || $installer['signature_ref'] !== $url.'.sig'
@@ -1576,6 +1587,34 @@ class ReleaseManifestService
             (string) ($row->target_abi ?? ''),
             $row->platform_independent ? '1' : '0',
         ]);
+    }
+
+    /**
+     * 判断候选目标是否兼容 bundle 目标：
+     * os/arch/libc/sdk_series 必须精确一致；
+     * 候选若未限定 abi（ABI 无关的 Go/musl 二进制包）可兼容同平台任意具体 abi，
+     * 若候选显式声明了 abi 则必须与 bundle 目标 abi 完全一致。
+     *
+     * @param  array<string, mixed>  $bundleTarget
+     */
+    private function candidateTargetMatchesBundle(PackageCandidate $cand, array $bundleTarget): bool
+    {
+        if ((string) $cand->target_os !== (string) ($bundleTarget['os'] ?? '')) {
+            return false;
+        }
+        if ((string) $cand->target_arch !== (string) ($bundleTarget['arch'] ?? '')) {
+            return false;
+        }
+        if ((string) ($cand->target_libc ?? '') !== (string) ($bundleTarget['libc'] ?? '')) {
+            return false;
+        }
+        if ((string) ($cand->target_sdk_series ?? '') !== (string) ($bundleTarget['sdk_series'] ?? '')) {
+            return false;
+        }
+        $candAbi = (string) ($cand->target_abi ?? '');
+        $bundleAbi = (string) ($bundleTarget['abi'] ?? '');
+
+        return $candAbi === '' || $candAbi === $bundleAbi;
     }
 
     private function parseRfc3339(mixed $value, string $field): DateTimeImmutable

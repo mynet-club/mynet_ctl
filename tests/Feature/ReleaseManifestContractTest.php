@@ -1001,4 +1001,41 @@ class ReleaseManifestContractTest extends TestCase
         $this->get("/d/mynet-cli/{$release->filename}.sig")->assertOk()->assertContent("test-signature\n");
         $this->get("/d/mynet-lite/{$release->filename}.sig")->assertNotFound();
     }
+
+    public function test_pu08_openwrt_multi_abi_coexistence_and_shared_binary_candidates(): void
+    {
+        // ABI 无关的 openwrt/arm64/24.10 二进制候选，可同时被 aarch64_cortex-a53 与 aarch64_generic bundle 引用
+        $sharedArm64Target = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10'];
+        $sharedCands = $this->seedRegisteredPackageSet('beta', $sharedArm64Target, [
+            'mynet-updater', 'mynet-agent', 'gnb',
+        ]);
+
+        $a53Target = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10', 'abi' => 'aarch64_cortex-a53'];
+        $genTarget = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10', 'abi' => 'aarch64_generic'];
+
+        $a53File = 'mynet-cli_openwrt_arm64_sdk-24.10_aarch64_cortex-a53_v0.5.0-rc.16.ipk';
+        $genFile = 'mynet-cli_openwrt_arm64_sdk-24.10_aarch64_generic_v0.5.0-rc.16.ipk';
+        $a53Inst = $this->seedInstallerRelease('mynet-cli', '0.5.0-rc.16', 'beta', 'openwrt', 'arm64', 'ipk', $a53File);
+        $genInst = $this->seedInstallerRelease('mynet-cli', '0.5.0-rc.16', 'beta', 'openwrt', 'arm64', 'ipk', $genFile);
+
+        $a53Raw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 1, $a53Target, $sharedCands, $a53Inst, 'ipk');
+        $genRaw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 1, $genTarget, $sharedCands, $genInst, 'ipk');
+
+        $this->uploadBundle($a53Raw)->assertCreated();
+        $this->uploadBundle($genRaw)->assertCreated();
+
+        // 未指定 abi 时命中多个不同 ARM64 目标，报 422 消歧；指定 abi 后各自精确命中
+        $this->getJson('/d/v2/mynet-cli/bundle-manifest.json?channel=beta&os=openwrt&arch=arm64&libc=musl&sdk_series=24.10')
+            ->assertStatus(422);
+        $this->assertSame($a53Raw, $this->get('/d/v2/mynet-cli/bundle-manifest.json?channel=beta&os=openwrt&arch=arm64&libc=musl&sdk_series=24.10&abi=aarch64_cortex-a53')->assertOk()->getContent());
+        $this->assertSame($genRaw, $this->get('/d/v2/mynet-cli/bundle-manifest.json?channel=beta&os=openwrt&arch=arm64&libc=musl&sdk_series=24.10&abi=aarch64_generic')->assertOk()->getContent());
+
+        // 若候选显式限定了 abi=aarch64_generic，则禁止被 aarch64_cortex-a53 bundle 引用
+        $strictGenAgent = $this->makeCandidate('mynet-agent', 'beta', $genTarget, ['version' => '0.5.0-rc.16', 'build_id' => 'gh-strict-gen-agent']);
+        $this->registerPackageIndex('mynet-agent', 'beta', [$sharedCands['mynet-agent'], $strictGenAgent]);
+        $mismatchCands = $sharedCands;
+        $mismatchCands['mynet-agent'] = $strictGenAgent;
+        $badRaw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 2, $a53Target, $mismatchCands, $a53Inst, 'ipk');
+        $this->uploadBundle($badRaw)->assertStatus(422);
+    }
 }

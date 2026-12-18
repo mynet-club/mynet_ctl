@@ -116,7 +116,8 @@
      const m=await json(entry.manifest_url)
      if(ticket!==revision)return
      if(m.edition!==edition || m.target.os!==os || m.target.arch!==entry.target.arch ||
-       m.target.sdk_series!==entry.target.sdk_series || m.channel!=='beta' || !m.installers.length)throw Error('target')
+       (m.target.sdk_series||'')!==(entry.target.sdk_series||'') ||
+       (m.target.abi||'')!==(entry.target.abi||'') || m.channel!=='beta' || !m.installers.length)throw Error('target')
      if(!(Date.parse(m.expires_at)>Date.now()))return message('此版本的发行清单已过期，请查看历史版本或稍后重试。')
      el('product').textContent=labels[edition][0]
      el('identity').textContent='v'+m.release_version+'　·　'+el('target').selectedOptions[0].text
@@ -126,10 +127,14 @@
        windows:'测试版安装器未使用 Authenticode 签名，Windows 可能提示未知发布者。',
        darwin:'适用于 Apple 芯片。测试版 PKG 外层未使用 Apple Installer 证书签名。',
        linux:'解压后查看 install.sh，确认安装路径再运行。仅适用于 glibc 系统。',
-       openwrt:'请先核对固件和架构。原生包与独立 TGZ 任选其一，避免混装。'
+       openwrt:'请先核对固件系列与 opkg/apk 架构（DISTRIB_ARCH）。原生包与独立 TGZ 任选其一，避免混装。'
      })[os]
      el('message').hidden=true;el('package').hidden=false
    }catch{if(ticket===revision)message('无法加载此版本，请稍后重试或查看历史版本。')}
+ }
+ function targetLabel(t) {
+   const archLabel = t.abi ? t.abi : (t.arch==='amd64' ? 'x86_64' : t.arch)
+   return [os==='openwrt'?'OpenWrt '+t.sdk_series:'', archLabel].filter(Boolean).join(' · ')
  }
  function render() {
    platforms.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.os===os)))
@@ -147,9 +152,11 @@
    }))
    el('target-picker').hidden=true
    if(!edition){revision++;return message('此系统暂无 Beta 安装包，请查看历史版本。')}
-   const targets=rows(edition).sort((a,b)=>(b.target.sdk_series||'').localeCompare(a.target.sdk_series||''))
+   const targets=rows(edition).sort((a,b)=>(b.target.sdk_series||'').localeCompare(a.target.sdk_series||'')
+     || (a.target.arch||'').localeCompare(b.target.arch||'')
+     || (a.target.abi||'').localeCompare(b.target.abi||''))
    const picker=el('target')
-   picker.replaceChildren(...targets.map(({target:t},i)=>new Option([os==='openwrt'?'OpenWrt '+t.sdk_series:'', t.arch==='amd64'?'x86_64':t.arch].filter(Boolean).join(' · '),String(i))))
+   picker.replaceChildren(...targets.map(({target:t},i)=>new Option(targetLabel(t),String(i))))
    el('target-picker').hidden=targets.length<2
    picker.onchange=()=>load(targets[picker.selectedIndex])
    load(targets[0])
