@@ -31,3 +31,32 @@
 2. B 同快照比对 CLI、LocalAPI、桌面和 LuCI 各决策及授权后执行。
 3. C 补运行中的 UTC 两服务、真实 Windows 隧道恢复、小盘升级复验、持久化边界和不可信回滚演练。
 4. E 同一隔离 CTL 跑新旧端、停发撤销再发布和开关回退。通过后才合并推送并记录主线 SHA，再发布 beta。
+
+## 续验 2026-12-18 · 增量结果
+
+本节覆盖前文同项旧结论。按用户要求 35 MiB 剩余空间暂不设为发布门槛。未将该情况扩展为新的恢复机制。
+
+| 仓库 | 本地提交 | 实测范围 |
+|---|---|---|
+| mynet_desktop | cf7507c83eccc49c77c50df270a2eebcd6ae31b0 | Linux Lite 五包离线安装，隔离 CTL 两次 HTTP 发布回读 |
+| mynet_desktop | cd8a077a95fef187ec2a76bd5ddc2e9717590d8a | Windows 和 macOS 安装器载入独立 GUI，Desktop 实装访问 /gui/ 返回资源入口 |
+| mynet_utc | 5bebfaeefbab387476098e9e80b77bd9ea58fe74 | Windows Winsock 兼容，Linux 和 Windows 真机 demux 测试通过。Linux 真实 Core、Edge 和 utcd 联调通过双向 UDP、限速和撤销 |
+| mynet_desktop | 27a2c491b8f1ef76ab424cc863bb3dd65e643f61 | 同一 UTC 源提交、两端四个摘要，双二进制随 utc-client 签名打包，macOS 两个文件均验签 |
+| mynet_ctl | 3fff8a4e9fa664b6618e245b418a5d24eceb725e | SQLite 隔离回归 31 项 533 断言，含暂停后恢复、已撤销项不复活及旧快照字节不变 |
+
+### 实机和产物
+
+- Linux Lite 安装 tx-fc6c43f44ccb4bffcb40497c。UTC 启停状态自动化回归通过，实际通信联调与升级期间保持活跃分开记录。
+- OpenWrt r155 23.05.6 / 24.10.8 在低空间拦截时 PID 保持 2092 / 2566，释放空间后升级成功，均返回 HTTP 200。25.12.6 的 apk 报 pre-upgrade 空间不足后仍调用 post-upgrade，服务发生重启，原代际保持不变。实验 r156 不进入发布。
+- macOS Desktop 最后一批实装、GUI、UTC 双程序签名和帮助、单升、防降级、回滚通过。原服务哈希和 HTTP 200 复核通过。pkg 外层仍未签。
+- Windows Desktop 最后一批 NSIS 返回 0，GUI 正常。PowerShell 将 utcd 帮助的 stderr 当作错误，终止了该轮后续测试。恢复时发生目录占用，原目录被嵌入测试目录，已停服并将原目录移回。核对原目录、配置、SCM Auto 路径、原二进制和 HTTP 200，确认无残留 active/current/orig1。直接从测试代际复核 UTC 两个文件 SHA256 与锁文件一致，帮助均退出 0。使用此前 GUI 批次已通过的占用升级和回滚证据，不重复整包安装。
+- 100.20 目录 /opt/mynet-club/.pu26-0121988/mynet_desktop/dist。以下四个介质校验值为候选记录，Lite 两档本轮仅重打包。
+
+| 文件 | SHA256 |
+|---|---|
+| mynet_darwin_arm64_v0.5.0-rc.15.pkg | 3608fdd66281c6e14b7ff06b5cfa82c9f194d70350f3335264f07717145e0202 |
+| mynet-lite_darwin_arm64_v0.5.0-rc.15.pkg | e75a0f12bfe0ad99f74d7d1bba733c9655ea28883f87346faa2c7a01d2b7e096 |
+| mynet_windows_amd64_v0.5.0-rc.15.exe | b712340fda832abfa11b3a82f9b7b89357360d103f536ea88917cb86b73b8240 |
+| mynet-lite_windows_amd64_v0.5.0-rc.15.exe | 3d69a64c8d72ecd818bd486f2d7ec6b43394ca9f39a12bca62f63a17c8e5a283 |
+
+线上 Linux CLI beta 清单仍匹配 RC.14。现有 package-beta.yml 只接受 Linux CLI。桌面原生安装器包含壳，但 package-release-v2.py 的组合基线还要求壳独立构建身份，目前 mynet-pack 无壳产品输出。上述实装结果不等于多端 v2 组合发布验收。
