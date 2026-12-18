@@ -38,6 +38,9 @@
 | [node-upgrade-runbook-180-182.md](node-upgrade-runbook-180-182.md) | **今晚升级 Runbook（H6）**：开工前决策、commit 锚点、出包/取证/备份/步骤/验证/回滚/Go-NoGo/记录表 | **可执行清单，未执行**（2026-10-10 夜） |
 | [schemas/bundle-envelope-v2.schema.json](schemas/bundle-envelope-v2.schema.json) | R2 线格式 SSOT：BundleEnvelope + NetworkIntent + GnbIntent + WireGuardIntent | 机器可读契约 |
 | [schemas/tips-kb.schema.json](schemas/tips-kb.schema.json) | tips/小助手知识库载荷 SSOT：manifest + chunk 记录（见 [tips-kb-contract.md](tips-kb-contract.md)） | 机器可读契约 |
+| [as03-action-contracts.md](as03-action-contracts.md) | **AS03 统一动作契约**：四对象版本化 Schema（AssistantSession/ActionDefinition/InteractionStep/Operation）、统一动作注册表 SSOT、三端投影与 CI 写分类门禁 | **现行**（AS03） |
+| [schemas/action-registry.json](schemas/action-registry.json) | 助手统一动作注册表 SSOT（v1.0.0，投影至 mynet_agent `/mcp` 与 mynet_gui） | 机器可读契约 |
+| [fixtures/assistant-v2/](fixtures/assistant-v2/) | AS03 四对象与注册表正反样本 + 跨仓写分类 CI 校验脚本（`verify_contracts.py`） | 共享测试与 CI 门禁 |
 | [fixtures/bundle-envelope-v2/](fixtures/bundle-envelope-v2/) | R2 双端互解 fixtures（Go/PHP 共用，7 场景） | 共享测试数据 |
 | [v1-permission-matrix.md](v1-permission-matrix.md) | **权限矩阵（P0 冻结件）**：R1–R6 边界规则 + 六表面×操作域判据 + 9 条实测洞 | 全线（后端 / agent / 壳） |
 | [v1-error-codes.md](v1-error-codes.md) | **稳定错误码清单（P0 冻结件）**：7 套信封现状 + 现有码注册表 + 死码与分叉 + 冻结口径 | 全线（后端 / agent / 壳） |

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "operation_id": "op_bad_rollback_01",
+  "revision": 2,
+  "actor_id": "user:42",
+  "session_id": "sess_dev_002",
+  "target_identity": { "binding": "local_device", "device_id": "local" },
+  "action_id": "network.operation.rollback",
+  "normalized_params_digest": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+  "pre_state_version": "v0.4.0",
+  "plan_id": "plan_rollback_01",
+  "confirmation_nonce": "nonce_11223344556677889900",
+  "expires_at": "2026-12-18T12:20:00Z",
+  "idempotency_key": "idem_bad_rollback_01",
+  "state": "rolled_back",
+  "task_ref": null,
+  "redacted_evidence": {},
+  "recovery_spec": {
+    "mode": "rollback_operation",
+    "parent_operation_id": null,
+    "rollback_action_id": null,
+    "rollback_hint_zh": null
+  }
+}

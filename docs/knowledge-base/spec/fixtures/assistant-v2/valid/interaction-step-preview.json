@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_preview_01",
+  "revision": 2,
+  "kind": "preview",
+  "field": null,
+  "purpose_zh": "核对本机 DNS 加速关闭影响与保留规则。",
+  "consequence_zh": "关闭后将恢复系统 DNS 并释放动态路由，保留自定义域名列表。",
+  "options": [],
+  "constraints": {},
+  "selected_summary": "关闭本机 DNS 加速",
+  "allowed_next": ["submit", "modify", "cancel"]
+}

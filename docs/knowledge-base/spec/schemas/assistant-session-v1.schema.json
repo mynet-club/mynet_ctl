@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mynet:spec:schemas:assistant-session-v1",
+  "title": "MyNet AssistantSession v1",
+  "description": "Versioned schema for AssistantSession isolating actor, tenant, network, scope, device, provider, upstream conversation mapping, context revision, draft, and task references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "actor_id",
+    "tenant_id",
+    "network_id",
+    "scope",
+    "device_id",
+    "session_id",
+    "provider",
+    "upstream_conversation_id",
+    "context_revision",
+    "draft",
+    "task_refs"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "description": "Must be 1.0.0. Unknown schema versions must be rejected."
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._@-]+$",
+      "description": "Authenticated user ID or isolated local actor namespace (e.g. local:<machine_id>)."
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$",
+      "description": "Tenant identifier or 'local' for unauthenticated local sessions."
+    },
+    "network_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$",
+      "description": "Network/zone identifier or 'local' for local-only sessions."
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["local", "device", "network", "help"]
+    },
+    "device_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$",
+      "description": "Stable device/node ID, 'local', 'all', or 'none' (for help scope)."
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$"
+    },
+    "provider": {
+      "type": "string",
+      "enum": ["basic", "byo", "official", "external_mcp"]
+    },
+    "upstream_conversation_id": {
+      "type": ["string", "null"],
+      "maxLength": 256,
+      "description": "Provider-specific upstream conversation ID; never used alone to fetch context."
+    },
+    "context_revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "draft": {
+      "type": ["object", "null"],
+      "description": "In-progress intent draft preserved across layout or device switches."
+    },
+    "task_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "uniqueItems": true
+    }
+  }
+}

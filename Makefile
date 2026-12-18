@@ -12,6 +12,7 @@ test:
 	@echo "▸ test"
 	@if [ -x vendor/bin/phpunit ]; then php vendor/bin/phpunit; else echo "(无 phpunit 时跳过)"; fi
 	@bash scripts/proxy-lists/test_domain_publish.sh
+	@python3 docs/knowledge-base/spec/fixtures/assistant-v2/verify_contracts.py
 
 guard:
 	@echo "▸ guard（安全红线）"

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_q_null_01",
+  "revision": 1,
+  "kind": "question",
+  "field": null,
+  "purpose_zh": "question 步骤必须指定单个 field。",
+  "consequence_zh": "缺失 field 必须拒绝。",
+  "options": [],
+  "constraints": {},
+  "selected_summary": null,
+  "allowed_next": ["submit", "cancel"]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_q_multi_01",
+  "revision": 1,
+  "kind": "question",
+  "field": ["target", "port"],
+  "purpose_zh": "禁止一次问多个字段。",
+  "consequence_zh": "应拆分为单字段步进。",
+  "options": [],
+  "constraints": {},
+  "selected_summary": null,
+  "allowed_next": ["submit", "cancel"]
+}

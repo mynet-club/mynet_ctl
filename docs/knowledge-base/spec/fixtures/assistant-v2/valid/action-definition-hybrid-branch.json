@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "action_id": "local.accel.domains.manage",
+  "action_version": "1.0.0",
+  "title_zh": "管理自定义分流域名",
+  "description_zh": "添加或移除本机单出口自定义加速域名（写分支，保留无关配置）。",
+  "scope": "local",
+  "access": "write",
+  "risk_level": "L2",
+  "target_binding": "local_device",
+  "required_capability": "local.write",
+  "required_permission": "mynet.local.write",
+  "confirmation_policy": "inline",
+  "param_schema": {
+    "type": "object",
+    "properties": {
+      "action": { "type": "string", "enum": ["add", "remove"] },
+      "domain": { "type": "string" }
+    },
+    "required": ["action", "domain"]
+  },
+  "condition_order": ["domain"],
+  "adapters": {
+    "preflight": "localapi:/api/v1/acceleration/domains",
+    "execute": "mcp:mynet_manage_exit_domains:write",
+    "verify": "localapi:/api/v1/acceleration/domains",
+    "recovery": "compensating_action"
+  },
+  "legacy_mappings": {
+    "mcp_tools": ["mynet_manage_exit_domains"],
+    "mcp_branches": [
+      { "tool": "mynet_manage_exit_domains", "when": "action==add|remove" }
+    ],
+    "gui_tools": ["mynet_manage_exit_domains"]
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mynet:spec:schemas:operation-v1",
+  "title": "MyNet Operation v1",
+  "description": "Versioned schema for an assistant write operation lifecycle record with target binding, digest, pre-state version, nonce, idempotency key, state, evidence, and recovery spec.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation_id",
+    "revision",
+    "actor_id",
+    "session_id",
+    "target_identity",
+    "action_id",
+    "normalized_params_digest",
+    "pre_state_version",
+    "plan_id",
+    "confirmation_nonce",
+    "expires_at",
+    "idempotency_key",
+    "state",
+    "task_ref",
+    "redacted_evidence",
+    "recovery_spec"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "description": "Must be 1.0.0. Unknown schema versions must be rejected."
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._@-]+$"
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$"
+    },
+    "target_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["binding"],
+      "properties": {
+        "binding": {
+          "type": "string",
+          "enum": ["none", "local_device", "node_id", "ssh_host_fingerprint", "tenant_resource"]
+        },
+        "device_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "node_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "host_fingerprint": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "tenant_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "resource_id": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "action_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "normalized_params_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pre_state_version": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "plan_id": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "confirmation_nonce": {
+      "type": ["string", "null"],
+      "minLength": 16,
+      "maxLength": 128,
+      "description": "One-time random confirmation nonce; required once execution starts."
+    },
+    "expires_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "idempotency_key": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9:._-]+$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "needs_input",
+        "preflight_ok",
+        "awaiting_confirm",
+        "running",
+        "verifying",
+        "succeeded",
+        "partial",
+        "failed",
+        "unknown",
+        "cancelled",
+        "expired",
+        "rolled_back"
+      ]
+    },
+    "task_ref": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "redacted_evidence": {
+      "type": "object",
+      "description": "Sanitized execution and verification evidence; must never contain raw secrets."
+    },
+    "recovery_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "parent_operation_id", "rollback_action_id", "rollback_hint_zh"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["none", "rollback_operation", "compensating_action", "manual_guide"]
+        },
+        "parent_operation_id": {
+          "type": ["string", "null"],
+          "maxLength": 128
+        },
+        "rollback_action_id": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "rollback_hint_zh": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": { "enum": ["running", "verifying", "succeeded", "partial", "rolled_back"] }
+        }
+      },
+      "then": {
+        "properties": {
+          "confirmation_nonce": { "type": "string", "minLength": 16 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "state": { "const": "rolled_back" } }
+      },
+      "then": {
+        "properties": {
+          "recovery_spec": {
+            "properties": {
+              "parent_operation_id": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

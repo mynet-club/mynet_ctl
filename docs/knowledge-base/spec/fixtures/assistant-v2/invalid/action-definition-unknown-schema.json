@@ -1,0 +1,23 @@
+{
+  "schema_version": "2.0.0",
+  "action_id": "local.accel.toggle",
+  "action_version": "1.0.0",
+  "title_zh": "开关本机域名加速",
+  "description_zh": "未知 schema 版本必须拒绝。",
+  "scope": "local",
+  "access": "write",
+  "risk_level": "L2",
+  "target_binding": "local_device",
+  "required_capability": "local.write",
+  "required_permission": "mynet.local.write",
+  "confirmation_policy": "inline",
+  "param_schema": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+  "condition_order": ["enabled"],
+  "adapters": {
+    "preflight": "localapi:/api/v1/acceleration",
+    "execute": "mcp:set_local_acceleration",
+    "verify": "localapi:/api/v1/acceleration/status",
+    "recovery": "compensating_action"
+  },
+  "legacy_mappings": { "mcp_tools": ["set_local_acceleration"] }
+}

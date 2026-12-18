@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_q_target_01",
+  "revision": 1,
+  "kind": "question",
+  "field": "target",
+  "purpose_zh": "确认要管理的远端设备，避免误操作其他主机。",
+  "consequence_zh": "选定后将只对该设备执行只读预检，不会修改任何配置。",
+  "options": [
+    { "value": "root@192.168.0.2", "label": "家里路由器 (192.168.0.2)", "recommended_reason": "当前网络在线" }
+  ],
+  "constraints": {
+    "required": true,
+    "input_type": "text",
+    "max_length": 128
+  },
+  "selected_summary": null,
+  "allowed_next": ["submit", "cancel"]
+}

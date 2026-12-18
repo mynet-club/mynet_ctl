@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mynet:spec:schemas:action-definition-v1",
+  "title": "MyNet ActionDefinition v1",
+  "description": "Versioned schema for a single canonical assistant action definition projected to MCP and GUI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "action_id",
+    "action_version",
+    "title_zh",
+    "description_zh",
+    "scope",
+    "access",
+    "risk_level",
+    "target_binding",
+    "required_capability",
+    "required_permission",
+    "confirmation_policy",
+    "param_schema",
+    "condition_order",
+    "adapters",
+    "legacy_mappings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0",
+      "description": "Must be 1.0.0. Unknown schema versions must be rejected."
+    },
+    "action_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "description": "Stable dotted canonical action identifier."
+    },
+    "action_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "title_zh": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description_zh": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["local", "remote", "cloud", "network", "help"]
+    },
+    "access": {
+      "type": "string",
+      "enum": ["read", "write", "hybrid"]
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": ["L1", "L2", "L3"]
+    },
+    "target_binding": {
+      "type": "string",
+      "enum": ["none", "local_device", "node_id", "ssh_host_fingerprint", "tenant_resource"]
+    },
+    "required_capability": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_.-]+$"
+    },
+    "required_permission": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_.-]+$"
+    },
+    "confirmation_policy": {
+      "type": "string",
+      "enum": ["none", "inline", "expanded_impact", "explicit_danger"]
+    },
+    "param_schema": {
+      "type": "object",
+      "required": ["type", "properties"],
+      "properties": {
+        "type": { "const": "object" },
+        "properties": { "type": "object" },
+        "required": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "additionalProperties": { "type": "boolean" }
+      }
+    },
+    "condition_order": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "uniqueItems": true,
+      "description": "Ordered single-question field names used for one-question-at-a-time elicitation."
+    },
+    "adapters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preflight", "execute", "verify", "recovery"],
+      "properties": {
+        "preflight": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "execute": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "verify": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "recovery": {
+          "type": "string",
+          "enum": ["none", "rollback_operation", "compensating_action", "manual_guide"]
+        }
+      }
+    },
+    "legacy_mappings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mcp_tools": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true
+        },
+        "mcp_branches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tool", "when"],
+            "properties": {
+              "tool": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "when": { "type": "string", "minLength": 1, "maxLength": 128 }
+            }
+          }
+        },
+        "gui_tools": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true
+        },
+        "proposal_kinds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true
+        },
+        "repair_actions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "sensitive_output_fields": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "access": { "const": "read" } }
+      },
+      "then": {
+        "properties": {
+          "confirmation_policy": { "const": "none" },
+          "risk_level": { "const": "L1" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "access": { "enum": ["write", "hybrid"] } }
+      },
+      "then": {
+        "properties": {
+          "confirmation_policy": { "enum": ["inline", "expanded_impact", "explicit_danger"] }
+        }
+      }
+    }
+  ]
+}

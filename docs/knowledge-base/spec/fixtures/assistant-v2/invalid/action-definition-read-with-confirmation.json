@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "action_id": "local.accel.status",
+  "action_version": "1.0.0",
+  "title_zh": "查看域名加速状态",
+  "description_zh": "只读操作不得要求确认。",
+  "scope": "local",
+  "access": "read",
+  "risk_level": "L1",
+  "target_binding": "local_device",
+  "required_capability": "local.read",
+  "required_permission": "mynet.local.read",
+  "confirmation_policy": "inline",
+  "param_schema": { "type": "object", "properties": {} },
+  "condition_order": [],
+  "adapters": {
+    "preflight": "localapi:/api/v1/acceleration/status",
+    "execute": "mcp:get_local_acceleration_status",
+    "verify": "localapi:/api/v1/acceleration/status",
+    "recovery": "none"
+  },
+  "legacy_mappings": { "mcp_tools": ["get_local_acceleration_status"] }
+}

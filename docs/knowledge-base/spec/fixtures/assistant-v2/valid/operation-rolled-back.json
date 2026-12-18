@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "operation_id": "op_20261218_003",
+  "revision": 2,
+  "actor_id": "user:42",
+  "session_id": "sess_dev_002",
+  "target_identity": {
+    "binding": "ssh_host_fingerprint",
+    "node_id": "node_1001",
+    "host_fingerprint": "sha256:0123456789abcdef"
+  },
+  "action_id": "network.operation.rollback",
+  "normalized_params_digest": "a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0",
+  "pre_state_version": "v0.4.0",
+  "plan_id": "plan_rollback_01",
+  "confirmation_nonce": "nonce_11223344556677889900",
+  "expires_at": "2026-12-18T12:20:00Z",
+  "idempotency_key": "idem_rollback_003",
+  "state": "rolled_back",
+  "task_ref": null,
+  "redacted_evidence": {
+    "restored_version": "v0.4.0",
+    "identity_preserved": true
+  },
+  "recovery_spec": {
+    "mode": "rollback_operation",
+    "parent_operation_id": "op_20261218_002",
+    "rollback_action_id": null,
+    "rollback_hint_zh": "已恢复原快照"
+  }
+}

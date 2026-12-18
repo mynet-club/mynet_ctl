@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "actor_id": "user:42",
+  "tenant_id": "tenant_7",
+  "network_id": "net_home",
+  "scope": "device",
+  "device_id": "node_1001",
+  "session_id": "sess_dev_002",
+  "provider": "official",
+  "upstream_conversation_id": "conv_upstream_9981",
+  "context_revision": 3,
+  "draft": {
+    "action_id": "remote.upgrade.run",
+    "target": "root@192.168.0.2"
+  },
+  "task_refs": ["task_audit_01"]
+}

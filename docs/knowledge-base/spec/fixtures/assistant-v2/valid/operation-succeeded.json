@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0.0",
+  "operation_id": "op_20261218_002",
+  "revision": 4,
+  "actor_id": "local:macbook-pro-01",
+  "session_id": "sess_local_001",
+  "target_identity": {
+    "binding": "local_device",
+    "device_id": "local"
+  },
+  "action_id": "local.accel.toggle",
+  "normalized_params_digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "pre_state_version": "accel_rev_12",
+  "plan_id": null,
+  "confirmation_nonce": "nonce_9a8b7c6d5e4f3a2b1c0d",
+  "expires_at": "2026-12-18T12:10:00Z",
+  "idempotency_key": "idem_local_accel_off_002",
+  "state": "succeeded",
+  "task_ref": null,
+  "redacted_evidence": {
+    "verified": true,
+    "enabled": false,
+    "dns_enabled": false
+  },
+  "recovery_spec": {
+    "mode": "compensating_action",
+    "parent_operation_id": null,
+    "rollback_action_id": "local.accel.toggle",
+    "rollback_hint_zh": "可重新开启加速恢复原状态"
+  }
+}

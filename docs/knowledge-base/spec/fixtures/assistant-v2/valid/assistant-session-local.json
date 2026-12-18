@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "actor_id": "local:macbook-pro-01",
+  "tenant_id": "local",
+  "network_id": "local",
+  "scope": "local",
+  "device_id": "local",
+  "session_id": "sess_local_001",
+  "provider": "basic",
+  "upstream_conversation_id": null,
+  "context_revision": 1,
+  "draft": null,
+  "task_refs": []
+}

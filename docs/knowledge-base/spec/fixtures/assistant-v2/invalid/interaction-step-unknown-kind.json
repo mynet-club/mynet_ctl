@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_bad_kind_01",
+  "revision": 1,
+  "kind": "batch_form",
+  "field": null,
+  "purpose_zh": "未知 kind 必须拒绝。",
+  "consequence_zh": "仅允许 question/preview/progress/result/recovery。",
+  "options": [],
+  "constraints": {},
+  "selected_summary": null,
+  "allowed_next": ["submit"]
+}

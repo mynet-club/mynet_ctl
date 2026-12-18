@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "registry_version": "1.0.0",
+  "generated_at": "2026-12-18",
+  "actions": [
+    {
+      "schema_version": "1.0.0",
+      "action_id": "local.accel.toggle",
+      "action_version": "1.0.0",
+      "title_zh": "开关本机域名加速",
+      "description_zh": "故意漏掉写分类（access=read）用于验证 CI 必须失败。",
+      "scope": "local",
+      "access": "read",
+      "risk_level": "L1",
+      "target_binding": "local_device",
+      "required_capability": "local.read",
+      "required_permission": "mynet.local.read",
+      "confirmation_policy": "none",
+      "param_schema": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+      "condition_order": ["enabled"],
+      "adapters": {
+        "preflight": "localapi:/api/v1/acceleration",
+        "execute": "mcp:set_local_acceleration",
+        "verify": "localapi:/api/v1/acceleration/status",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "mcp_tools": ["set_local_acceleration"],
+        "gui_tools": ["set_local_acceleration"]
+      }
+    }
+  ]
+}

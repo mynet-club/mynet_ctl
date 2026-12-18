@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "step_id": "step_result_01",
+  "revision": 3,
+  "kind": "result",
+  "field": null,
+  "purpose_zh": "展示执行与复测结果。",
+  "consequence_zh": "已回读运行态确认 DNS hook 已停止且系统 DNS 已恢复。",
+  "options": [],
+  "constraints": {},
+  "selected_summary": "已完成并复测",
+  "allowed_next": ["back"]
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "operation_id": "op_bad_nonce_01",
+  "revision": 2,
+  "actor_id": "local:macbook-pro-01",
+  "session_id": "sess_local_001",
+  "target_identity": { "binding": "local_device", "device_id": "local" },
+  "action_id": "local.accel.toggle",
+  "normalized_params_digest": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "pre_state_version": "accel_rev_12",
+  "plan_id": null,
+  "confirmation_nonce": null,
+  "expires_at": "2026-12-18T12:10:00Z",
+  "idempotency_key": "idem_bad_nonce_01",
+  "state": "running",
+  "task_ref": null,
+  "redacted_evidence": {},
+  "recovery_spec": {
+    "mode": "compensating_action",
+    "parent_operation_id": null,
+    "rollback_action_id": "local.accel.toggle",
+    "rollback_hint_zh": null
+  }
+}

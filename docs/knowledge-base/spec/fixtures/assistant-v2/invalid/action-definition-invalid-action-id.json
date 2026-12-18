@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0.0",
+  "action_id": "LocalAccelToggle",
+  "action_version": "1.0.0",
+  "title_zh": "非法动作 ID",
+  "description_zh": "action_id 必须为小写点分格式。",
+  "scope": "local",
+  "access": "read",
+  "risk_level": "L1",
+  "target_binding": "local_device",
+  "required_capability": "local.read",
+  "required_permission": "mynet.local.read",
+  "confirmation_policy": "none",
+  "param_schema": { "type": "object", "properties": {} },
+  "condition_order": [],
+  "adapters": {
+    "preflight": "localapi:/api/v1/status",
+    "execute": "mcp:get_local_status",
+    "verify": "localapi:/api/v1/status",
+    "recovery": "none"
+  },
+  "legacy_mappings": { "mcp_tools": ["get_local_status"] }
+}
