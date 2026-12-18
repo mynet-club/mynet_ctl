@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\DetectController;
 use App\Http\Controllers\Api\V1\DocsController;
 use App\Http\Controllers\Api\V1\KbController;
 use App\Http\Controllers\Api\V1\ManifestController;
+use App\Http\Controllers\Api\V1\PackageIndexController;
 use App\Http\Controllers\Api\V1\PluginController;
 use App\Http\Controllers\Api\V1\ProxyController;
 use App\Http\Controllers\Api\V1\ReleaseManifestController;
@@ -28,8 +29,28 @@ Route::get('/quickconfig', [PageController::class, 'quickconfig']);
 Route::prefix('d')->group(function () {
     Route::get('/apps.json', [ManifestController::class, 'appsIndex']);
     Route::get('/conventions.json', [ManifestController::class, 'conventions']);
+
+    // v2.1 小包多版本候选索引（PU07）—— 版本化路径并行提供，旧端不切流
+    Route::prefix('v2')->group(function () {
+        Route::get('/packages.json', [PackageIndexController::class, 'catalog']);
+        Route::get('/{package}/manifest.json', [PackageIndexController::class, 'latest'])
+            ->where('package', '[a-z0-9_\-]+');
+        Route::get('/{package}/manifest.json.sig', [PackageIndexController::class, 'latestSig'])
+            ->where('package', '[a-z0-9_\-]+');
+        Route::get('/{package}/sequences/{sequence}/manifest.json', [PackageIndexController::class, 'bySequence'])
+            ->where(['package' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+        Route::get('/{package}/sequences/{sequence}/manifest.json.sig', [PackageIndexController::class, 'bySequenceSig'])
+            ->where(['package' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+        Route::get('/{package}/candidates.json', [PackageIndexController::class, 'candidates'])
+            ->where('package', '[a-z0-9_\-]+');
+    });
+
     Route::get('/{product}/manifest.json', [ManifestController::class, 'manifest'])
         ->where('product', '[a-z0-9_\-]+');
+    Route::get('/{package}/manifest.json.sig', [PackageIndexController::class, 'latestSig'])
+        ->where('package', '[a-z0-9_\-]+');
+    Route::get('/{package}/candidates.json', [PackageIndexController::class, 'candidates'])
+        ->where('package', '[a-z0-9_\-]+');
     Route::get('/{product}/latest.json', [ManifestController::class, 'tauriLatest'])
         ->where('product', '[a-z0-9_\-]+');
     Route::get('/{product}/release-manifest.json', [ReleaseManifestController::class, 'latest'])

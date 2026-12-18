@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Release\Services\ReleaseDomainService;
 use App\Services\Manifest\ManifestService;
+use App\Services\Manifest\PackageIndexService;
 use App\Services\Release\ReleaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -28,6 +30,8 @@ class ManifestController extends Controller
         private readonly ManifestService $service,
         private readonly ReleaseService $releaseService,
         private readonly ReleaseDomainService $domainService,
+        private readonly PackageIndexService $packageIndexService,
+        private readonly PackageIndexController $packageIndexController,
     ) {}
 
     /**
@@ -45,15 +49,24 @@ class ManifestController extends Controller
      * GET /d/{product}/manifest.json
      *
      * 返回指定产品的版本清单（schema v1.1）。
-     * 支持产品名别名：mynet → tui（向后兼容旧 install.sh 和 tui 配置）。
+     * 当显式传 ?schema=2，或该产品为 v2.1 逻辑包且无旧 releases 记录时，委派到 v2 小包索引；
+     * 旧产品（如 gnb/mynet/mynet-lite/mynet-cli/tui/utc）默认保持 schema v1.1 零回归。
      *
-     * 若产品无任何 release，返回 404。
+     * 若产品无任何 release 或 v2 索引，返回 404。
      */
-    public function manifest(string $product): JsonResponse
+    public function manifest(Request $request, string $product): Response|JsonResponse
     {
+        if ((string) $request->query('schema') === '2') {
+            return $this->packageIndexController->latest($request, $product);
+        }
+
         $manifest = $this->service->getManifest($product);
 
         if ($manifest === null) {
+            if ($this->packageIndexService->isLogicalPackage($product)) {
+                return $this->packageIndexController->latest($request, $product);
+            }
+
             return response()->json(['message' => "No releases found for product: {$product}"], 404);
         }
 

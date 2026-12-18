@@ -2,12 +2,14 @@
 
 namespace App\Services\Manifest;
 
+use App\Domain\Release\Services\PackageContractV2;
 use App\Domain\Release\Services\ReleaseDomainService;
 use App\Models\Plugin;
 use App\Models\Release;
 use App\Services\Script\ScriptService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 
 /**
  * ManifestService
@@ -75,11 +77,10 @@ class ManifestService
         // 获取所有有效产品及其最新版本
         // ⚠️ 版本比较必须**版本感知**：SQL MAX(version) 是字符串比较，
         // v10 恒小于 v9、v1.6.0.a 与 v1.6.0 序错，latest 会指错版本。
-        $domain = new ReleaseDomainService;
         $latestVersions = [];
         foreach (Release::where('status', 1)->select('product', 'version')->get() as $row) {
             $current = $latestVersions[$row->product] ?? null;
-            if ($current === null || $domain->compareVersions($row->version, $current) > 0) {
+            if ($current === null || $this->compareVersionDesc($current, $row->version) > 0) {
                 $latestVersions[$row->product] = $row->version;
             }
         }
@@ -559,17 +560,26 @@ class ManifestService
 
     /**
      * 降序版本比较（newest first）
-     * 支持语义化版本（v1.2.3）和带字母后缀（v1.6.0.a）
+     * 统一优先使用 PackageContractV2::compareVersions（对齐 SemVer 2.0.0 与历史异常映射），
+     * 仅对无法解析的遗留字符串回落到 version_compare / strcmp。
      */
     private function compareVersionDesc(string $a, string $b): int
     {
-        $clean = fn (string $v) => ltrim($v, 'v');
-        $cmp = version_compare($clean($b), $clean($a));
-        if ($cmp !== 0) {
-            return $cmp;
-        }
+        try {
+            $cmp = PackageContractV2::compareVersions($b, $a);
+            if ($cmp !== 0) {
+                return $cmp;
+            }
 
-        // version_compare 认为相等时，按字符串倒序
-        return strcmp($b, $a);
+            return strcmp($b, $a);
+        } catch (InvalidArgumentException) {
+            $clean = fn (string $v) => ltrim($v, 'vV');
+            $cmp = version_compare($clean($b), $clean($a));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+
+            return strcmp($b, $a);
+        }
     }
 }
