@@ -397,6 +397,21 @@ class PackageIndexV2ContractTest extends TestCase
         $this->assertSame(['0.5.1', '0.5.0', '0.4.9'], array_column($allResp->json('candidates'), 'version'));
         $this->assertTrue($allResp->json('candidates.2.revoked'));
 
+        // 新快照恢复已暂停的构建，不得同时复活已撤销的版本。
+        $resume = json_decode($guiSeq2, false, 512, JSON_THROW_ON_ERROR);
+        $resume->sequence = 3;
+        foreach ($resume->candidates as $candidate) {
+            if ($candidate->version === '0.5.1') {
+                $candidate->paused = false;
+            }
+        }
+        $this->uploadIndex(json_encode($resume, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR))->assertCreated();
+        $visible = $this->getJson('/d/v2/mynet-gui/candidates.json?channel=stable&os=linux&arch=amd64')
+            ->assertOk()->assertJsonPath('sequence', 3);
+        $this->assertSame(['0.5.1', '0.5.0'], array_column($visible->json('candidates'), 'version'));
+        $this->get('/d/v2/mynet-gui/sequences/2/manifest.json?channel=stable')
+            ->assertOk()->assertContent($guiSeq2);
+
         // 固定序号 seq 1 快照仍可完整获取且字节不变
         $seq1Resp = $this->get('/d/v2/mynet-gui/sequences/1/manifest.json?channel=stable')->assertOk();
         $this->assertSame($guiSeq1, $seq1Resp->getContent());
