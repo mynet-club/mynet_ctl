@@ -296,7 +296,12 @@ def check_write_classification(
     proposal_access: dict[str, set[str]] = {}
     repair_access: dict[str, set[str]] = {}
 
+    seen = set()
     for act in actions:
+        aid = act.get("action_id")
+        if aid in seen:
+            errors.append(f"CI FAIL: duplicate action_id {aid}")
+        seen.add(aid)
         access = act.get("access")
         conf = act.get("confirmation_policy")
         legacy = act.get("legacy_mappings", {})
@@ -335,6 +340,8 @@ def check_write_classification(
     for tool in sorted(gui_tools):
         if tool not in gui_access and tool not in mcp_access:
             errors.append(f"CI FAIL: GUI tool {tool!r} is unclassified in action-registry.json")
+        if tool in agent_mutating and tool in gui_access and "read" in gui_access[tool]:
+            errors.append(f"CI FAIL: GUI demotes mutating tool {tool!r}")
     # 5. Every proposal kind must map to write/hybrid
     for pk in sorted(proposal_kinds):
         accs = proposal_access.get(pk, set())
@@ -345,19 +352,9 @@ def check_write_classification(
         if ra not in repair_access:
             errors.append(f"CI FAIL: repair action {ra!r} is unclassified in action-registry.json")
 
-    return errors
-
-
-def check_gui_projection_sync(registry_doc: dict[str, Any], gui_dir: Path) -> list[str]:
-    reg_ts = gui_dir / "src" / "services" / "ai" / "actionRegistry.ts"
-    if not reg_ts.exists():
-        return [f"CI FAIL: missing GUI projection file {reg_ts}"]
-    text = reg_ts.read_text(encoding="utf-8")
-    errors: list[str] = []
-    for act in registry_doc["actions"]:
-        aid = act["action_id"]
-        if f"action_id: '{aid}'" not in text and f'"action_id": "{aid}"' not in text:
-            errors.append(f"CI FAIL: GUI actionRegistry.ts missing action_id {aid!r}")
+    for repair in repair_ids - {"check", "parity", "status"}:
+        if repair_access.get(repair) != {"write"}:
+            errors.append(f"CI FAIL: repair {repair} must be write")
     return errors
 
 
@@ -450,7 +447,8 @@ def main() -> int:
             print(f"  ✗ {e}", file=sys.stderr)
         return 1
 
-    sync_errs = check_gui_projection_sync(canonical, gui_dir)
+    from project_actions import verify
+    sync_errs = verify(canonical)
     if sync_errs:
         for e in sync_errs:
             print(f"  ✗ {e}", file=sys.stderr)
@@ -472,7 +470,10 @@ def main() -> int:
     if not any("set_local_acceleration" in e for e in mut_errs):
         raise ValueError("Negative self-test failed: removing write action did not trigger CI failure")
 
-    mutated_downgraded = json.loads((invalid_dir / "action-registry-unclassified-write.json").read_text(encoding="utf-8"))
+    mutation = json.loads((invalid_dir / "action-registry-unclassified-write.json").read_text(encoding="utf-8"))["actions"][0]
+    mutated_downgraded = copy.deepcopy(canonical)
+    mutated_downgraded["actions"] = [mutation if a["action_id"] == mutation["action_id"] else a
+                                      for a in canonical["actions"]]
     mut_errs2 = check_write_classification(
         mutated_downgraded, agent_tools, agent_mutating, gui_tools, proposal_kinds, repair_ids
     )

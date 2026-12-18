@@ -17,33 +17,42 @@
 
 ---
 
-## 2. 统一动作注册表 SSOT 与三端投影
+## 2. 统一动作注册表 SSOT 与GUI 与 MCP 投影
 
 - **注册表 Schema**：[`schemas/action-registry-v1.schema.json`](schemas/action-registry-v1.schema.json)
 - **注册表 SSOT**：[`schemas/action-registry.json`](schemas/action-registry.json)（`schema_version: "1.0.0"`，共 90 个规范动作）
 - **覆盖范围**：
   - `mynet_agent` `/mcp` 全部 48 个工具（26 只读 + 22 写/混合；其中 `mynet_manage_exit_domains` 拆分为 `local.accel.domains.list` 与 `local.accel.domains.manage`，`manage_network_monitor` 拆分为 `network.monitor.get` 与 `network.monitor.configure`，另预留 `local.accel.domains.batch` 承接 AS11 批量域名）
-  - `mynet_gui` 全部 45 个 BYO 工具（38 静态 + 12 动态标签去重）、7 个 `REPAIR_ACTIONS` 修复动作、30 个 `ActionProposalKind`（含 25 个云端提案 + 5 个本机/远端提案）
-- **三端投影规则**：
+  - `mynet_gui` 静态工具名与动态网络标签合计 50 个，修复动作 7 个，提案类型 35 个。实际可见集合取决于设备能力和入口权限。
+- **GUI 与 MCP 投影规则**：
   1. **`mynet_agent` `/mcp`**（`mynetd/localapi/mcp_action_registry.go` + `mcp_api.go`）：
      - `tools/list` 保留旧工具名兼容外部 MCP 客户端，同时投影 `action_id`、`action_version`、`access`、`risk_level`、`scope`、`target_binding`、`confirmation_policy` 及混合工具的 `read_action_id`/`write_action_id`；
      - 新增 `actions/list` JSON-RPC 方法返回版本化注册表投影；
      - `tools/call` 统一经 `resolveMCPAction` 解析旧工具名与规范 `action_id`，未知工具/未知动作一律返回 `code: "unknown_action"` 拒绝，非本机 MCP 动作返回 `code: "unsupported_action"` 拒绝；
      - 写操作限流（`mcp:mutate`）与 `_owner` 注入均按解析后的规范动作生效，防止通过 `action_id` 绕过限流或归属校验。
   2. **`mynet_gui`**（`src/services/ai/actionRegistry.ts` → `localToolBridge.ts` / `actionProposals.ts` / `repairActions.ts`）：
-     - 前端消费注册表投影生成 `LOCAL_AI_TOOL_LABELS`、`MCP_DELEGATED_LOCAL_TOOLS`、`networkWrites`、`directWrites`、`previewTools`、`VALID_PROPOSAL_KINDS`、`DANGER_PROPOSAL_KINDS` 与 `REPAIR_ACTIONS` 元数据；
+     - 前端从注册表投影解析工具、修复动作和提案。BYO 保留独立的执行范围及预览适配器，MCP 注册工具不会自动扩大 BYO 权限。
      - `discoverByoTools` 经 `projectMcpToolsFromRegistry` 过滤未知工具并拒绝服务端 `access` 与注册表写分类冲突的条目；
      - `dispatchLocalAiTool`、`previewByoTool`、`confirmByoChange`、`extractProposalFromToolResult`、`executeActionProposal`、`runRepairAction` 均拒绝未知动作/未知工具/未知提案类型。
   3. **`mynet_api`（云端动作契约预留）**：
-     - 25 种云端提案动作与 12 个云端只读工具已在 `action-registry.json` 中完成 `action_id`、`access`、`risk_level` 与 `legacy_mappings` 登记，供 AS15 接入云端工具适配时直接消费。
+     - 当前覆盖前端可见的云端提案映射和部分查询。未接入云端执行器，不代表全部云端工具已完成映射或验证。AS15 对照当时安装的框架版本核验。
 
 ---
 
 ## 3. 正反样本与 CI 写分类门禁
 
+三个仓库按原名放在同一父目录。修改 CTL 注册表后，在 mynet_ctl 下运行以下命令。第一条更新两个相邻仓库的生成文件，第二条仅检查，缺仓或投影内容不一致时失败。
+
+```sh
+python3 docs/knowledge-base/spec/fixtures/assistant-v2/project_actions.py --write
+python3 -B docs/knowledge-base/spec/fixtures/assistant-v2/verify_contracts.py
+```
+
+Go 通过 embed 加载静态投影，GUI 从本仓导入 JSON。三仓提交应成组验收。写分类降级反例满足结构 Schema，在跨仓语义检查中拒绝。
+
 - **样本目录**：[`fixtures/assistant-v2/`](fixtures/assistant-v2/)
   - `valid/`：覆盖四对象与注册表的 12 份有效样本
-  - `invalid/`：覆盖未知 `schema_version`、缺必填字段、写操作无确认策略、只读带确认、非法 `action_id`、多字段数组提问、缺 `nonce` 执行、缺 `parent_operation_id` 回滚、非法摘要、未知状态、以及写工具漏分类降级样本的 15 份反例
+  - `invalid/`：覆盖未知 `schema_version`、缺必填字段、写操作无确认策略、只读带确认、非法 `action_id`、多字段数组提问、缺 `nonce` 执行、缺 `parent_operation_id` 回滚、非法摘要、未知状态、以及写工具漏分类降级样本的 14 份反例
 - **CI 校验脚本**：[`fixtures/assistant-v2/verify_contracts.py`](fixtures/assistant-v2/verify_contracts.py)（纯 Python 3 标准库，无外部依赖）
   - 校验全部 5 份 Schema、全部正反样本、`action-registry.json` 语义不变量；
   - 跨仓扫描 `mynet_agent`（`mcp_api.go` / `mcp_tasks.go`）与 `mynet_gui`（`localToolBridge.ts` / `actionProposals.ts` / `repairActions.ts` / `actionRegistry.ts`），**任一写工具或写分支未分类、或被降级为只读，CI 必须失败**；
@@ -54,4 +63,4 @@
 
 ## 4. 与 AS04 的边界
 
-AS03 仅固化四对象契约、统一动作注册表、三端投影、未知拒绝、旧工具映射与 CI 写分类门禁，**完整保留现有确认与安全守卫**（`run_upgrade` 的 `confirm=true` 与远端参数拦截、`remote_upgrade`/`rollback_operation` 的 `operation_id`+`_owner`+`confirm=true`、`mynet_write_share_file` 路径与开关守卫、`run_local_repair` 白名单、`withSecurity` Host/Origin 防护、脱敏、`localToolBridge.ts` 的 `api_token` 拦截与 `previewByoTool`/`confirmByoChange`、`actionProposals.ts` 的 `confirmed===true`、`repairActions.ts` 的 `assertActionAllowed`）。服务端一次性可信确认令牌消费与强制拦截归 AS04。
+AS03 仅固化四对象契约、统一动作注册表、GUI 与 MCP 投影、未知拒绝、旧工具映射与 CI 写分类门禁，**完整保留现有确认与安全守卫**（`run_upgrade` 的 `confirm=true` 与远端参数拦截、`remote_upgrade`/`rollback_operation` 的 `operation_id`+`_owner`+`confirm=true`、`mynet_write_share_file` 路径与开关守卫、`run_local_repair` 白名单、`withSecurity` Host/Origin 防护、脱敏、`localToolBridge.ts` 的 `api_token` 拦截与 `previewByoTool`/`confirmByoChange`、`actionProposals.ts` 的 `confirmed===true`、`repairActions.ts` 的 `assertActionAllowed`）。服务端一次性可信确认令牌消费与强制拦截归 AS04。
