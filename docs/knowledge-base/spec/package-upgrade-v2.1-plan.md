@@ -1,5 +1,7 @@
 # MyNet v2.1 开发任务与验收
 
+> [第三轮验收记录](third-round-review.md) · PU07 与 AS03 修复后通过，待合入。
+
 > [第二轮验收分支记录](second-round-review.md) · PU02 修复后通过，后续使用验收版接口。
 
 > [首轮验收记录](first-round-review.md) · PU01 修复后通过契约层复测，下一项 PU02。

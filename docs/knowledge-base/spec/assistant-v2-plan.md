@@ -1,5 +1,7 @@
 # MyNet 助手 v2.0 开发与验收
 
+> [第三轮验收记录](third-round-review.md) · PU07 与 AS03 修复后通过，待合入。
+
 > [第二轮验收分支记录](second-round-review.md) · AS02 审计部分通过，真实租户待补验。
 
 > [首轮验收记录](first-round-review.md) · [AS01 五入口补验通过](as01-comparison.md)，下一项 AS02。

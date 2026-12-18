@@ -1,8 +1,10 @@
 # 分包升级与智能助手联合开发顺序
 
-> [第二轮验收分支记录](second-round-review.md) · PU02 修复后通过，AS02 部分通过。PU07 与 AS03 可以并行准备。
+> [第三轮验收记录](third-round-review.md) · PU07 与 AS03 修复后通过，待合入。
 
-2026-12-18 · 首轮 2/43 已验收 · [分包 26 项及验收](package-upgrade-v2.1-plan.md) · [助手 17 项及验收](assistant-v2-plan.md)
+> [第二轮验收分支记录](second-round-review.md) · PU02 修复后通过，AS02 部分通过。PU07 与 AS03 已完成本地验收。
+
+2026-12-18 · 截至第三轮本地验收 5/43 通过，AS02 部分通过 · [分包 26 项及验收](package-upgrade-v2.1-plan.md) · [助手 17 项及验收](assistant-v2-plan.md)
 
 **[第二轮并行 PU02 与 AS02](round-02-pu02-as02.md)** [首轮验收](first-round-review.md)及[五入口补验](as01-comparison.md)已完成。
 
