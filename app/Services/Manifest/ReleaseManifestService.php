@@ -1155,7 +1155,8 @@ class ReleaseManifestService
         $allowedCandChannels = $this->allowedChannelsForBundle($channel);
 
         $revokedKeys = $doc['revocations']['keys'];
-        $resolveGroup = function (array $pkgMap, string $groupName) use ($revokedKeys, $channel, $bundleTargetKey, $bundleRevokedArtifacts, $allowedCandChannels): array {
+        $bundleTarget = $doc['target'];
+        $resolveGroup = function (array $pkgMap, string $groupName) use ($revokedKeys, $channel, $bundleTarget, $bundleTargetKey, $bundleRevokedArtifacts, $allowedCandChannels): array {
             $resolved = [];
             foreach ($pkgMap as $pkgName => $spec) {
                 if (isset($bundleRevokedArtifacts[strtolower($spec['sha256'])])) {
@@ -1198,7 +1199,7 @@ class ReleaseManifestService
                     && $cand->target_os === 'any'
                     && $cand->target_arch === 'all';
 
-                if (! $isPlatformIndependent && ! $this->candidateTargetMatchesBundle($cand, $doc['target'])) {
+                if (! $isPlatformIndependent && ! $this->candidateTargetMatchesBundle($cand, $bundleTarget)) {
                     throw new RuntimeException(
                         "{$groupName}.{$pkgName} 候选目标（{$this->targetIdentityKeyFromCandidate($cand)}）与 bundle 目标（{$bundleTargetKey}）不匹配"
                     );
