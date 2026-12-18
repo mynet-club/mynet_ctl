@@ -1,6 +1,8 @@
 # MyNet 助手 v2.0 开发与验收
 
-> [第四轮验收记录](fourth-round-review.md) · PU08 后端、AS04 服务端修复后通过本地验收，待合入。AS05 可信宿主接入待完成。
+> [第五轮验收记录](fifth-round-review.md) · PU10 和 AS06 已本地验收。下一阶段由 Codex 直接开发、验收和发布升级链路，助手任务暂停。见[当前顺序](assistant-package-order.md#更新发布优先)。
+>
+> [第四轮验收记录](fourth-round-review.md) · PU08 和 AS04 已合并推送。
 
 > [第三轮验收记录](third-round-review.md) · PU07 与 AS03 已合并推送。
 
