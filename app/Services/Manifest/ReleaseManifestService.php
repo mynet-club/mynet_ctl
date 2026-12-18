@@ -1356,6 +1356,19 @@ class ReleaseManifestService
                 throw new RuntimeException("installers[{$idx}] 产物摘要已被列入 bundle 撤销列表: {$file}");
             }
 
+            if (str_starts_with($installer['url'], '/d/v2/')) {
+                $url = BundleInstallerStore::url($edition, $file);
+                $expected = (new ReleaseDomainService)->generateFilename(
+                    $edition, $target['os'], $target['arch'], 'v'.$releaseVersion, $installer['kind']
+                );
+                if ($file !== $expected || $installer['url'] !== $url || $installer['signature_ref'] !== $url.'.sig'
+                    || ! BundleInstallerStore::matches($edition, $file, (int) $installer['size'], $sha)) {
+                    throw new RuntimeException("bundle 安装器目标或已登记摘要不一致: {$file}");
+                }
+
+                continue;
+            }
+
             $release = Release::active()
                 ->where('product', $edition)
                 ->where('filename', $file)

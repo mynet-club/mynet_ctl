@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\BundleInstallerController;
 use App\Http\Controllers\Api\V1\DetectController;
 use App\Http\Controllers\Api\V1\PackageIndexController;
 use App\Http\Controllers\Api\V1\PluginController;
@@ -51,6 +52,8 @@ Route::prefix('v2')->group(function () {
     });
 
     // ── Package Indexes (PU07: v2.1 小包多版本候选索引) ──────────────────
+    Route::post('bundle-installers', [BundleInstallerController::class, 'store'])->middleware('auth.token:release:upload');
+
     Route::post('package-artifacts', [PackageIndexController::class, 'storeArtifact'])->middleware('auth.token:release:upload');
 
     Route::prefix('package-indexes')->group(function () {

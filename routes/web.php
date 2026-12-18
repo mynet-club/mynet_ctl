@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\PluginAdminController;
 use App\Http\Controllers\Admin\ReleaseAdminController;
 use App\Http\Controllers\Admin\ScriptAdminController;
 use App\Http\Controllers\Admin\TokenAdminController;
+use App\Http\Controllers\Api\V1\BundleInstallerController;
 use App\Http\Controllers\Api\V1\DetectController;
 use App\Http\Controllers\Api\V1\DocsController;
 use App\Http\Controllers\Api\V1\KbController;
@@ -48,6 +49,8 @@ Route::prefix('d')->group(function () {
         Route::get('/{package}/candidates.json', [PackageIndexController::class, 'candidates'])
             ->where('package', '[a-z0-9_\-]+');
 
+        Route::get('/{edition}/installers/{file}', [BundleInstallerController::class, 'show'])
+            ->where('file', '[A-Za-z0-9_.-]+');
         Route::get('/{edition}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleLatest'])
             ->where('edition', '[a-z0-9_\-]+');
         Route::get('/{edition}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleLatestSig'])
