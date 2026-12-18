@@ -1,6 +1,6 @@
 # MyNet v0.5.0-rc.15 发布操作手册（v2.1 多平台 Beta）
 
-- 状态：发布工程就绪（待人工审查、先部署 `mynet_ctl` 后触发正式发布）
+- 状态：已发布至线上 beta，2026-12-18 15:05 北京时间回读通过
 - 目标版本：`v0.5.0-rc.15`
 - 发布通道：`beta`
 - 签名密钥：`key_id=7785d077`（`/opt/secrets/mynet-release-signing/ed25519.{key,pub}`）
@@ -8,6 +8,28 @@
 - 阶段清单摘要（`release-stage.json` SHA256）：`7cde335d5f504e841f706b9022aa05547c73f897cc0faa477d94b2e3ba56aab3`
 
 ---
+
+## 实际上线与回读
+
+[GitHub Actions 50244738124](https://github.com/mynet-club/mynet_desktop/actions/runs/50244738124) 在 mynet-build-01 成功完成。发布范围为 CTL v2 beta，未打发布标签，未触发旧版整包发行流程。[在线组合目录](https://ctl.mynet.club/d/v2/bundles.json)
+
+| 仓库 | 发布时远端 main 提交 |
+|---|---|
+| mynet_agent | `509e51f169d085fbe4c36bd4c4d97770408cd13c` |
+| mynet_ctl | `e5fd9a046ba5fb1bf69201eb18793e543442682e` |
+| mynet_desktop | `1ca2112697059932f2912cdd5ca83ea5a67e3f2c` |
+| mynet_gnb | `9dd71bccaceb539b1ea863cdfc3fdc99bdcd8b0c` |
+| mynet_gui | `3702ea5223afedae628133484c933057b99f6f5b` |
+| mynet_openwrt | `3a4c67713116c2c02edc6d1562eb3bdfd62002d2` |
+| mynet_utc | `5bebfaeefbab387476098e9e80b77bd9ea58fe74` |
+
+- 六仓快进合并，GNB 沿用原提交。表内为发布时源码基线。复用已有构建的身份以签名小包记录为准。CTL 先备份再定点更新两个 PHP 类和 web 路由，重建路由缓存。RC.14 清单部署前后摘要一致。
+- OpenWrt 三个 SDK 的独立 TGZ 采用 /usr/lib/mynet 根目录。修复脚本按当前安装器字节重签，旧签名残留用例已从失败转为通过。上传重试复用同一份已签名目录。5 个离线包均验签并逐文件对照。隔离 CTL 连续发布回读两次通过。
+- 首次线上预检遇到构建网络旧解析 HTTP 410，未上传。工作流仅在遇到该错误时对本次进程使用公开 DNS 结果并保留 TLS 校验。编译机系统 DNS 未改。
+- 流水线上传回读 29 个新小包、12 个安装器。另从公开 latest 接口逐字节比对 8 份小包索引、9 份组合清单及 17 份签名。对相同目标发起的 17 个 stable 查询发布前后均为 404。Linux CLI 最新组合另从开发机回读验证。
+- 清单于 2026-12-25 14:40 北京时间到期，届时需提前续发更高序号的签名快照。macOS pkg 外层和 Windows exe 原生签名限制见第十二节。
+
+以下为开发交接和操作说明。
 
 ## 一、各仓库起始及最终 Commit ID
 
