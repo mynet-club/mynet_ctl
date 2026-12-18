@@ -28,16 +28,12 @@
 - `native_arch`（即 `target.abi`）：`opkg`/`apk` 实际校验的原生包架构
 - `libc`：`musl`
 
-| 优先级 | `native_arch` | `bundle.target.abi` | `goarch` | 真实 SDK (`sdk_target`) | OpenWrt `target/subtarget` | 支持系列 | 典型设备 |
+| 优先级 | `native_arch` | `bundle.target.abi` | `goarch` | 真实 SDK (`sdk_target`) | OpenWrt `target/subtarget` | 支持系列 | 覆盖范围 |
 |---|---|---|---|---|---|---|---|
-| **P0** | `x86_64` | *(空，兼容 RC.15)* | `amd64` | `x86-64` | `x86/64` | 23.05 / 24.10 / 25.12 | x86_64 软路由、VM |
-| **P0** | `aarch64_generic` | `aarch64_generic` | `arm64` | `armsr-armv8` | `armsr/armv8` | 23.05 / 24.10 / 25.12 | ARM64 通用固件 |
-| **P0** | `aarch64_cortex-a53` | `aarch64_cortex-a53` | `arm64` | `qualcommax-ipq60xx` | `qualcommax/ipq60xx` | 23.05 / 24.10 / 25.12 | IPQ60xx / IPQ807x / MT7981 / MT7986 / RK3328 |
-| **P1** | `aarch64_cortex-a72` | `aarch64_cortex-a72` | `arm64` | `bcm27xx-bcm2711` | `bcm27xx/bcm2711` | 23.05 / 24.10 / 25.12 | RPi 4 / NanoPi R4S |
-| **P1** | `aarch64_cortex-a76` | `aarch64_cortex-a76` | `arm64` | `bcm27xx-bcm2712` | `bcm27xx/bcm2712` | 24.10 / 25.12 | RPi 5 |
-| **P1** | `arm_cortex-a7_neon-vfpv4` | `arm_cortex-a7_neon-vfpv4` | `armv7` | `ipq40xx-generic` | `ipq40xx/generic` | 23.05 / 24.10 / 25.12 | IPQ40xx / ARMv7 hardfp |
-| **P1** | `mipsel_24kc` | `mipsel_24kc` | `mipsel` | `ramips-mt7621` | `ramips/mt7621` | 23.05 / 24.10 / 25.12 | MT7621 路由器 |
-| **P1** | `mips_24kc` | `mips_24kc` | `mips` | `ath79-generic` | `ath79/generic` | 23.05 / 24.10 / 25.12 | ath79 路由器 |
+| **P0** | `x86_64` | *(空)* | `amd64` | `x86-64` | `x86/64` | 23.05 / 24.10 / 25.12 | 所有 x86_64 软路由、VM |
+| **P0** | `aarch64_generic` | *(空)* | `arm64` | `armsr-armv8` | `armsr/armv8` | 23.05 / 24.10 / 25.12 | 所有 ARM64 路由器（Cortex-A53/A55/A72/A76 等通用兼容，不按芯片厂商拆分 SDK） |
+
+> 后续如需支持 32 位 ARM 路由器，按同样原则增加 1 套通用 `armv7` 目标即可，不按 SoC 厂商展开矩阵。
 
 ---
 
@@ -158,15 +154,15 @@ cp -a /usr/sbin/mynet /usr/sbin/mynetd /root/mynet-backup-rc13/ 2>/dev/null || t
 opkg list-installed | grep -E 'mynet|gnb' > /root/mynet-backup-rc13/opkg-before.txt || true
 ```
 
-### 9.2 升级步骤（原生 IPK 路线）
+### 9.2 升级步骤（通用 ARM64 原生 IPK 路线）
 
 ```sh
-# 1. 清理旧的错误架构 opkg 记录（原 mynet-agent 为 aarch64_generic，opkg 已报 no valid architecture）
+# 1. 清理旧的错误架构 opkg 记录（若原装 mynet-agent 架构记录异常）
 opkg remove --force-removal-of-dependent-packages mynet-agent 2>/dev/null || true
 
-# 2. 离线验证并安装新构建的 aarch64_cortex-a53 原生包（PKG_RELEASE >= 1000，无需 --force-downgrade）
-#    先安装 mynet-agent（内置 v2-packages 并将平铺安装迁移到 /usr/lib/mynet 分代目录）
-opkg install /tmp/mynet-cli_openwrt_arm64_sdk-24.10_aarch64_cortex-a53_v0.5.0-rc.16.ipk
+# 2. 使用通用 ARM64 原生包安装（PKG_RELEASE >= 1000，无需 --force-downgrade；
+#    对非 aarch64_generic 固件如 aarch64_cortex-a53，通过 --add-arch aarch64_generic:5 显式放行同指令集通用包）
+opkg --add-arch aarch64_generic:5 install /tmp/mynet-cli_openwrt_arm64_sdk-24.10_v0.5.0-rc.16.ipk
 opkg install /tmp/luci-app-mynet_2.2.0-r<REL>_all.ipk
 
 # 3. 如需继续跟踪 beta 通道，写入通道配置
