@@ -30,9 +30,10 @@ Route::prefix('d')->group(function () {
     Route::get('/apps.json', [ManifestController::class, 'appsIndex']);
     Route::get('/conventions.json', [ManifestController::class, 'conventions']);
 
-    // v2.1 小包多版本候选索引（PU07）—— 版本化路径并行提供，旧端不切流
+    // v2.1 小包多版本候选索引（PU07）与三档 edition bundle 索引（PU08）—— 版本化路径并行提供，旧端不切流
     Route::prefix('v2')->group(function () {
         Route::get('/packages.json', [PackageIndexController::class, 'catalog']);
+        Route::get('/bundles.json', [ReleaseManifestController::class, 'bundleCatalog']);
         Route::get('/{package}/manifest.json', [PackageIndexController::class, 'latest'])
             ->where('package', '[a-z0-9_\-]+');
         Route::get('/{package}/manifest.json.sig', [PackageIndexController::class, 'latestSig'])
@@ -43,6 +44,19 @@ Route::prefix('d')->group(function () {
             ->where(['package' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
         Route::get('/{package}/candidates.json', [PackageIndexController::class, 'candidates'])
             ->where('package', '[a-z0-9_\-]+');
+
+        Route::get('/{edition}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleLatest'])
+            ->where('edition', '[a-z0-9_\-]+');
+        Route::get('/{edition}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleLatestSig'])
+            ->where('edition', '[a-z0-9_\-]+');
+        Route::get('/{edition}/sequences/{sequence}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleBySequence'])
+            ->where(['edition' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+        Route::get('/{edition}/sequences/{sequence}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleBySequenceSig'])
+            ->where(['edition' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+        Route::get('/{edition}/releases/{version}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleByVersion'])
+            ->where(['edition' => '[a-z0-9_\-]+', 'version' => 'v?[0-9A-Za-z._\-]+']);
+        Route::get('/{edition}/releases/{version}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleByVersionSig'])
+            ->where(['edition' => '[a-z0-9_\-]+', 'version' => 'v?[0-9A-Za-z._\-]+']);
     });
 
     Route::get('/{product}/manifest.json', [ManifestController::class, 'manifest'])
@@ -53,6 +67,18 @@ Route::prefix('d')->group(function () {
         ->where('package', '[a-z0-9_\-]+');
     Route::get('/{product}/latest.json', [ManifestController::class, 'tauriLatest'])
         ->where('product', '[a-z0-9_\-]+');
+    Route::get('/{edition}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleLatest'])
+        ->where('edition', '[a-z0-9_\-]+');
+    Route::get('/{edition}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleLatestSig'])
+        ->where('edition', '[a-z0-9_\-]+');
+    Route::get('/{edition}/sequences/{sequence}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleBySequence'])
+        ->where(['edition' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+    Route::get('/{edition}/sequences/{sequence}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleBySequenceSig'])
+        ->where(['edition' => '[a-z0-9_\-]+', 'sequence' => '[0-9]+']);
+    Route::get('/{edition}/releases/{version}/bundle-manifest.json', [ReleaseManifestController::class, 'bundleByVersion'])
+        ->where(['edition' => '[a-z0-9_\-]+', 'version' => 'v?[0-9A-Za-z._\-]+']);
+    Route::get('/{edition}/releases/{version}/bundle-manifest.json.sig', [ReleaseManifestController::class, 'bundleByVersionSig'])
+        ->where(['edition' => '[a-z0-9_\-]+', 'version' => 'v?[0-9A-Za-z._\-]+']);
     Route::get('/{product}/release-manifest.json', [ReleaseManifestController::class, 'latest'])
         ->where('product', '[a-z0-9_\-]+');
     Route::get('/{product}/release-manifest.json.sig', [ReleaseManifestController::class, 'latestSig'])

@@ -44,6 +44,12 @@ Route::prefix('v2')->group(function () {
             ->post('/', [ReleaseManifestController::class, 'store']);
     });
 
+    // ── Bundle Manifests (PU08: v2.1 三档 edition 按目标 bundle 索引) ─────
+    Route::prefix('bundle-manifests')->group(function () {
+        Route::middleware('auth.token:release:upload')
+            ->post('/', [ReleaseManifestController::class, 'storeBundle']);
+    });
+
     // ── Package Indexes (PU07: v2.1 小包多版本候选索引) ──────────────────
     Route::prefix('package-indexes')->group(function () {
         Route::middleware('auth.token:release:upload')
