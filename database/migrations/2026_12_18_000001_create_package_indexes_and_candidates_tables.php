@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::create('package_index_locks', function (Blueprint $table) {
+            $table->string('package', 64)->primary();
+        });
+
         Schema::create('package_indexes', function (Blueprint $table) {
             $table->id();
             $table->string('package', 64);
@@ -69,5 +73,6 @@ return new class extends Migration
     {
         Schema::dropIfExists('package_candidates');
         Schema::dropIfExists('package_indexes');
+        Schema::dropIfExists('package_index_locks');
     }
 };

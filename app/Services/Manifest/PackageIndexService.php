@@ -89,45 +89,41 @@ class PackageIndexService
 
         $indexSha256 = hash('sha256', $rawBytes);
 
-        // 3. 同序号幂等 / 同序号异内容冲突 / 序号回退拒绝
-        $existingSameSeq = PackageIndex::where('package', $package)
-            ->where('channel', $channel)
-            ->where('sequence', $sequence)
-            ->first();
+        return DB::transaction(function () use ($doc, $package, $channel, $sequence, $indexSha256, $signature, $rawBytes, $data) {
+            // 同一产品的各通道共享构建绑定。在首次读取历史前取得行写锁，覆盖首次并发上传。
+            DB::table('package_index_locks')->upsert([['package' => $package]], ['package'], ['package']);
+            // 3. 同序号幂等 / 同序号异内容冲突 / 序号回退拒绝
+            $existingSameSeq = PackageIndex::where('package', $package)
+                ->where('channel', $channel)
+                ->where('sequence', $sequence)
+                ->first();
 
-        if ($existingSameSeq !== null) {
-            if (hash_equals(strtolower($existingSameSeq->index_sha256), strtolower($indexSha256))
-                && hash_equals(trim($existingSameSeq->signature), $signature)) {
-                return ['index' => $existingSameSeq, 'idempotent' => true];
+            if ($existingSameSeq !== null) {
+                if (hash_equals(strtolower($existingSameSeq->index_sha256), strtolower($indexSha256))
+                    && hash_equals(trim($existingSameSeq->signature), $signature)) {
+                    return ['index' => $existingSameSeq, 'idempotent' => true];
+                }
+
+                throw new ConflictHttpException(
+                    "package-index {$package}@{$channel}#{$sequence} 已存在且内容或签名不一致，拒绝覆盖"
+                );
             }
 
-            throw new ConflictHttpException(
-                "package-index {$package}@{$channel}#{$sequence} 已存在且内容或签名不一致，拒绝覆盖"
-            );
-        }
+            $maxSequence = (int) (PackageIndex::where('package', $package)
+                ->where('channel', $channel)
+                ->max('sequence') ?? 0);
 
-        $maxSequence = (int) (PackageIndex::where('package', $package)
-            ->where('channel', $channel)
-            ->max('sequence') ?? 0);
+            if ($sequence < $maxSequence) {
+                throw new ConflictHttpException(
+                    "package-index {$package}@{$channel} 序号回退（请求 {$sequence} < 已持久化最高序号 {$maxSequence}），拒绝登记"
+                );
+            }
 
-        if ($sequence < $maxSequence) {
-            throw new ConflictHttpException(
-                "package-index {$package}@{$channel} 序号回退（请求 {$sequence} < 已持久化最高序号 {$maxSequence}），拒绝登记"
-            );
-        }
+            // 4. 跨序号不可变绑定校验：同一产品已发布的 build_id 或 (version, target) 禁止静默换包
+            $this->assertImmutableBindingsAcrossHistory($package, $doc['candidates']);
 
-        // 4. 跨序号不可变绑定校验：同一产品已发布的 build_id 或 (version, target) 禁止静默换包
-        $this->assertImmutableBindingsAcrossHistory($package, $doc['candidates']);
-
-        $filePath = "package-indexes/{$package}/{$channel}/seq-{$sequence}/manifest.json";
-        $sigPath = "package-indexes/{$package}/{$channel}/seq-{$sequence}/manifest.json.sig";
-
-        $record = DB::transaction(function () use (
-            $doc, $package, $channel, $sequence, $indexSha256, $signature,
-            $filePath, $sigPath, $rawBytes, $data
-        ) {
-            Storage::disk('local')->put($filePath, $rawBytes);
-            Storage::disk('local')->put($sigPath, $signature."\n");
+            $filePath = "package-indexes/{$package}/{$channel}/seq-{$sequence}/manifest.json";
+            $sigPath = "package-indexes/{$package}/{$channel}/seq-{$sequence}/manifest.json.sig";
 
             $index = PackageIndex::create([
                 'package' => $package,
@@ -177,10 +173,13 @@ class PackageIndexService
                 ]);
             }
 
-            return $index;
-        });
+            $disk = Storage::disk('local');
+            if (! $disk->put($filePath, $rawBytes) || ! $disk->put($sigPath, $signature."\n")) {
+                throw new RuntimeException('索引或签名落盘失败，登记已回滚');
+            }
 
-        return ['index' => $record, 'idempotent' => false];
+            return ['index' => $index, 'idempotent' => false];
+        });
     }
 
     /**
@@ -193,19 +192,14 @@ class PackageIndexService
         }
         $ch = $this->normalizeChannel($channel);
 
-        $records = PackageIndex::active()
+        // 最高序号损坏时禁止重新发布旧快照，以免重新启用已撤销候选。
+        $record = PackageIndex::active()
             ->forPackage($package)
             ->forChannel($ch)
             ->orderByDesc('sequence')
-            ->get();
+            ->first();
 
-        foreach ($records as $record) {
-            if ($this->indexFileValid($record)) {
-                return $record;
-            }
-        }
-
-        return null;
+        return $record !== null && $this->indexFileValid($record) ? $record : null;
     }
 
     /**
@@ -481,6 +475,31 @@ class PackageIndexService
             throw new RuntimeException('package-index candidates 必须是数组');
         }
 
+        // Associative decoding loses the distinction between [] and {}.
+        $wire = json_decode($rawJson, false, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($wire->candidates) || ! is_array($wire->revocations->keys ?? null)
+            || ! is_array($wire->revocations->artifacts ?? null)) {
+            throw new RuntimeException('candidates 和撤销列表必须为数组');
+        }
+        foreach ($wire->candidates as $item) {
+            if (! is_object($item->requires ?? null) || ! is_object($item->provides ?? null)
+                || ! is_array($item->install->restart ?? null)) {
+                throw new RuntimeException('provides/requires 必须是对象，restart 必须是数组');
+            }
+            foreach ($item->provides as $definition) {
+                $this->validateFeatures($definition);
+            }
+            foreach ($item->requires as $requirement) {
+                if (! is_object($requirement)) {
+                    throw new RuntimeException('依赖必须是对象');
+                }
+                foreach ($requirement as $constraint) {
+                    $this->validateFeatures($constraint);
+                }
+            }
+        }
+        unset($wire);
+
         $seenBuildIds = [];
         $seenVersionTargets = [];
         foreach ($doc['candidates'] as $idx => $cand) {
@@ -684,6 +703,23 @@ class PackageIndexService
         }
     }
 
+    private function validateFeatures(mixed $spec): void
+    {
+        if (! is_object($spec) || ! property_exists($spec, 'features')) {
+            return;
+        }
+        if (! is_array($spec->features)) {
+            throw new RuntimeException('features 必须是数组');
+        }
+        $seen = [];
+        foreach ($spec->features as $feature) {
+            if (! is_string($feature) || ! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $feature) || isset($seen[$feature])) {
+                throw new RuntimeException('非法或重复的能力名');
+            }
+            $seen[$feature] = true;
+        }
+    }
+
     private function validateProvides(mixed $provides, int $idx): void
     {
         if (! is_array($provides)) {
@@ -702,16 +738,7 @@ class PackageIndexService
                 throw new RuntimeException("candidates[{$idx}].provides.{$iface} 缺少 version");
             }
             PackageContractV2::parseVersion($spec['version'], false);
-            if (isset($spec['features'])) {
-                if (! is_array($spec['features']) || ! array_is_list($spec['features'])) {
-                    throw new RuntimeException("candidates[{$idx}].provides.{$iface}.features 必须是数组");
-                }
-                foreach ($spec['features'] as $f) {
-                    if (! is_string($f) || ! preg_match('/^[a-z][a-z0-9_.-]{0,63}$/D', $f)) {
-                        throw new RuntimeException("candidates[{$idx}].provides.{$iface}.features 含非法能力名");
-                    }
-                }
-            }
+
         }
     }
 
@@ -771,10 +798,12 @@ class PackageIndexService
         if (! is_bool($install['reboot_required']) || ! is_array($install['restart']) || ! array_is_list($install['restart'])) {
             throw new RuntimeException("candidates[{$idx}].install 字段类型错误");
         }
+        $seen = [];
         foreach ($install['restart'] as $svc) {
-            if (! is_string($svc) || ! in_array($svc, PackageContractV2::ALLOWED_RESTART_SERVICES, true)) {
-                throw new RuntimeException("candidates[{$idx}].install.restart 包含未知服务");
+            if (! is_string($svc) || isset($seen[$svc]) || ! in_array($svc, PackageContractV2::ALLOWED_RESTART_SERVICES, true)) {
+                throw new RuntimeException("candidates[{$idx}].install.restart 包含未知或重复服务");
             }
+            $seen[$svc] = true;
         }
         if (! is_string($install['min_updater_version'])) {
             throw new RuntimeException("candidates[{$idx}].install.min_updater_version 必须是字符串");
@@ -1018,7 +1047,7 @@ class PackageIndexService
         }
         $dt = DateTimeImmutable::createFromFormat(DateTimeImmutable::ATOM, $value)
             ?: DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s.uP', $value);
-        if ($dt === false) {
+        if ($dt === false || DateTimeImmutable::getLastErrors() !== false) {
             throw new RuntimeException("{$field} 不是合法的 RFC3339 时间: {$value}");
         }
 
@@ -1027,6 +1056,10 @@ class PackageIndexService
 
     private function indexFileValid(PackageIndex $record): bool
     {
+        $signature = Storage::disk('local')->get($record->sig_path);
+        if (! is_string($signature) || ! hash_equals($record->signature, trim($signature))) {
+            return false;
+        }
         if (empty($record->file_path) || ! Storage::disk('local')->exists($record->file_path)) {
             Log::warning('PackageIndex skipped due to missing storage file', [
                 'package' => $record->package,
@@ -1061,6 +1094,6 @@ class PackageIndexService
             $extra = [];
         }
 
-        return array_merge(self::TRUSTED_PUBLIC_KEYS, $extra);
+        return self::TRUSTED_PUBLIC_KEYS + $extra;
     }
 }

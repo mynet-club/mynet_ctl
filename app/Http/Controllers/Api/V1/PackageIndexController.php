@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Models\PackageIndex;
 use App\Services\Manifest\PackageIndexService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -199,6 +200,11 @@ class PackageIndexController extends Controller
 
     private function extractChannel(Request $request): ?string
     {
+        foreach ($request->query() as $value) {
+            if (is_array($value)) {
+                abort(422, '索引查询仅接受标量参数');
+            }
+        }
         $channel = $request->query('channel');
 
         return is_string($channel) ? $channel : null;
@@ -215,7 +221,7 @@ class PackageIndexController extends Controller
         return false;
     }
 
-    private function rawIndexResponse(\App\Models\PackageIndex $record): Response
+    private function rawIndexResponse(PackageIndex $record): Response
     {
         return response($this->service->readIndexContent($record), 200, [
             'Content-Type' => 'application/json; charset=utf-8',
@@ -230,7 +236,7 @@ class PackageIndexController extends Controller
         ]);
     }
 
-    private function rawSignatureResponse(\App\Models\PackageIndex $record): Response
+    private function rawSignatureResponse(PackageIndex $record): Response
     {
         return response($this->service->readSignatureContent($record), 200, [
             'Content-Type' => 'text/plain; charset=utf-8',

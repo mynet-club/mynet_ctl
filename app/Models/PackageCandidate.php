@@ -92,8 +92,8 @@ class PackageCandidate extends Model
             'sha256' => $this->sha256,
             'signature_ref' => $this->signature_ref,
             'manifest_sha256' => $this->manifest_sha256,
-            'provides' => is_array($provides) ? $provides : [],
-            'requires' => is_array($requires) ? $requires : [],
+            'provides' => (object) $provides,
+            'requires' => (object) $requires,
             'install' => is_array($install) ? $install : [],
         ];
 

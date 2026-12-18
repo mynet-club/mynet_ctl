@@ -8,6 +8,7 @@ use App\Models\PackageIndex;
 use App\Services\Release\ReleaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -331,7 +332,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/mynet-gui/builds/gh-gui-049/pkg.tgz',
                 'signature_ref' => '/d/mynet-gui/builds/gh-gui-049/pkg.tgz.sig',
                 'provides' => ['webui' => ['version' => '1.0.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => [], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
         ]);
@@ -348,7 +349,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/mynet-gui/builds/gh-gui-049/pkg.tgz',
                 'signature_ref' => '/d/mynet-gui/builds/gh-gui-049/pkg.tgz.sig',
                 'provides' => ['webui' => ['version' => '1.0.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => [], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
             $this->makeCandidate([
@@ -359,7 +360,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/mynet-gui/builds/gh-gui-050/pkg.tgz',
                 'signature_ref' => '/d/mynet-gui/builds/gh-gui-050/pkg.tgz.sig',
                 'provides' => ['webui' => ['version' => '1.1.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => [], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
             $this->makeCandidate([
@@ -370,7 +371,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/mynet-gui/builds/gh-gui-051/pkg.tgz',
                 'signature_ref' => '/d/mynet-gui/builds/gh-gui-051/pkg.tgz.sig',
                 'provides' => ['webui' => ['version' => '1.2.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => [], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
                 'paused' => true,
             ]),
@@ -583,7 +584,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/gnb/builds/gh-gnb-169-linux-amd64/pkg.tgz',
                 'signature_ref' => '/d/gnb/builds/gh-gnb-169-linux-amd64/pkg.tgz.sig',
                 'provides' => ['gnb_proto' => ['version' => '1.6.9', 'features' => ['p2_proxy']]],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => ['gnb'], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
             $this->makeCandidate([
@@ -594,7 +595,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/gnb/builds/gh-gnb-168-linux-amd64/pkg.tgz',
                 'signature_ref' => '/d/gnb/builds/gh-gnb-168-linux-amd64/pkg.tgz.sig',
                 'provides' => ['gnb_proto' => ['version' => '1.6.8', 'features' => ['p2_proxy']]],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => ['gnb'], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
         ]);
@@ -647,7 +648,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/utc-client/builds/gh-utc-210-linux-amd64/pkg.tgz',
                 'signature_ref' => '/d/utc-client/builds/gh-utc-210-linux-amd64/pkg.tgz.sig',
                 'provides' => ['utc_proto' => ['version' => '2.1.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => ['utcd'], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
             $this->makeCandidate([
@@ -658,7 +659,7 @@ class PackageIndexV2ContractTest extends TestCase
                 'url' => '/d/utc-client/builds/gh-utc-200-linux-amd64/pkg.tgz',
                 'signature_ref' => '/d/utc-client/builds/gh-utc-200-linux-amd64/pkg.tgz.sig',
                 'provides' => ['utc_proto' => ['version' => '2.0.0']],
-                'requires' => [],
+                'requires' => (object) [],
                 'install' => ['restart' => ['utcd'], 'min_updater_version' => '1.0.0', 'reboot_required' => false],
             ]),
         ]);
@@ -683,10 +684,80 @@ class PackageIndexV2ContractTest extends TestCase
         // 3. 迁移回滚 + 重建演练（隔离 SQLite）
         $migration = require database_path('migrations/2026_12_18_000001_create_package_indexes_and_candidates_tables.php');
         $migration->down();
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('package_indexes'));
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('package_candidates'));
+        $this->assertFalse(Schema::hasTable('package_indexes'));
+        $this->assertFalse(Schema::hasTable('package_candidates'));
         $migration->up();
-        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('package_indexes'));
-        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('package_candidates'));
+        $this->assertTrue(Schema::hasTable('package_indexes'));
+        $this->assertTrue(Schema::hasTable('package_candidates'));
+    }
+
+    public function test_latest_does_not_resurrect_prior_candidates_on_corrupt_snapshot(): void
+    {
+        foreach ([1, 2] as $sequence) {
+            $this->uploadIndex($this->makeIndexJson('mynet-agent', 'stable', $sequence, [$this->makeCandidate()]))->assertCreated();
+        }
+        $record = PackageIndex::where('sequence', 2)->firstOrFail();
+        Storage::disk('local')->put($record->file_path, 'damaged');
+        $this->get('/d/v2/mynet-agent/manifest.json')->assertNotFound();
+        $this->get('/d/v2/mynet-agent/candidates.json')->assertNotFound();
+        $this->get('/d/v2/mynet-agent/sequences/1/manifest.json')->assertOk();
+    }
+
+    public function test_signature_corruption_is_rejected(): void
+    {
+        $this->uploadIndex($this->makeIndexJson('mynet-agent', 'stable', 1, [$this->makeCandidate()]))->assertCreated();
+        Storage::disk('local')->put(PackageIndex::firstOrFail()->sig_path, 'invalid');
+        $this->get('/d/v2/mynet-agent/manifest.json.sig')->assertNotFound();
+    }
+
+    public function test_failed_storage_does_not_publish_or_consume_the_sequence(): void
+    {
+        $raw = $this->makeIndexJson('mynet-agent', 'stable', 1, [$this->makeCandidate()]);
+        Storage::disk('local')->put('package-indexes', 'blocks creation of a directory');
+        $this->uploadIndex($raw)->assertUnprocessable();
+        $this->assertDatabaseCount('package_indexes', 0);
+        $this->assertDatabaseCount('package_candidates', 0);
+        Storage::disk('local')->delete('package-indexes');
+        $this->uploadIndex($raw)->assertCreated();
+    }
+
+    public function test_numeric_key_id_preserves_trust_mapping(): void
+    {
+        // Test-only deterministic fixture. PHP converts an all-decimal fingerprint to an integer array key.
+        for ($i = 0; $i < 2000; $i++) {
+            $kp = sodium_crypto_sign_seed_keypair(hash('sha256', "PU07-test-only-{$i}", true));
+            $pub = sodium_crypto_sign_publickey($kp);
+            $id = substr(hash('sha256', $pub), 0, 8);
+            if (preg_match('/^[1-9][0-9]{7}$/D', $id)) {
+                $this->secretKey = sodium_crypto_sign_secretkey($kp);
+                $this->keyId = $id;
+                config()->set('mynet.release_public_keys', [$id => base64_encode($pub)]);
+                $this->uploadIndex($this->makeIndexJson('mynet-agent', 'stable', 1, [$this->makeCandidate()]))->assertCreated();
+
+                return;
+            }
+        }
+        $this->fail('No decimal fixture found');
+    }
+
+    public function test_index_schema_preserves_object_and_list_semantics(): void
+    {
+        $candidate = $this->makeCandidate();
+        $duplicate = $candidate;
+        $duplicate['requires']['gnb']['gnb_proto']['features'] = ['p2_proxy', 'p2_proxy'];
+        foreach ([$duplicate, ['requires' => []] + $candidate, ['provides' => []] + $candidate] as $invalid) {
+            $this->uploadIndex($this->makeIndexJson('mynet-agent', 'stable', 1, [$invalid]))->assertUnprocessable();
+        }
+        $candidate['requires'] = (object) [];
+        $this->uploadIndex($this->makeIndexJson('mynet-agent', 'stable', 1, [$candidate]))->assertCreated();
+        $view = $this->getJson('/d/v2/mynet-agent/candidates.json')->assertOk()->getContent();
+        $this->assertIsObject(json_decode($view)->candidates[0]->requires);
+    }
+
+    public function test_malformed_target_or_channel_is_not_a_default_query(): void
+    {
+        foreach (['channel[]=dev', 'os[]=linux', 'arch[]=amd64'] as $query) {
+            $this->getJson('/d/v2/mynet-agent/candidates.json?'.$query)->assertUnprocessable();
+        }
     }
 }
