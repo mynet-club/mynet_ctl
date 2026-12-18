@@ -9,6 +9,7 @@
     <link rel="icon" href="/images/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/images/icon.png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="/portal-1218.css">
 </head>
 <body class="min-h-full bg-gray-50 text-gray-900 flex flex-col">
 
@@ -26,6 +27,7 @@
                         <a href="/downloads" class="nav-link {{ request()->is('downloads*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">下载</a>
                         <a href="/openwrt" class="nav-link {{ request()->is('openwrt*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">OpenWrt</a>
                         <a href="/tools" class="nav-link {{ request()->is('tools*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">工具</a>
+                        <a class="nav-link text-gray-600 hover:text-indigo-600" href="/#opengnb">OpenGNB</a>
                         <div class="relative group">
                             <a href="/setup" class="nav-link inline-flex items-center gap-1 {{ request()->is('setup*') || request()->is('quickconfig*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">
                                 配置部署
@@ -56,6 +58,7 @@
                 <a href="/openwrt" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">OpenWrt</a>
                 <a href="/tools" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">工具</a>
                 <a href="/setup" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">配置部署</a>
+                <a href="/#opengnb" class="block px-2 py-2 text-sm font-medium">OpenGNB</a>
                 <a href="/quickconfig" class="block px-6 py-2 text-sm text-gray-500 hover:text-indigo-600">└ 快配工具</a>
             </div>
         </div>

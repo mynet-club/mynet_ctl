@@ -1,164 +1,162 @@
 @extends('layouts.app')
-
-@section('title', 'MyNet CTL')
-@section('description', '安装 MyNet 客户端，查询 OpenWrt 设备兼容性，一键下载适合你的版本')
-
+@section('title', '下载 MyNet')
+@section('description', '按系统和架构下载 MyNet Desktop、Lite 或 CLI，查看签名和 SHA-256，了解 OpenGNB 组网引擎。')
 @section('content')
-
-{{-- Hero --}}
-<section class="bg-white border-b border-gray-100">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20">
-        <div class="max-w-2xl">
-            <h1 class="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">安装 MyNet</h1>
-            <p class="text-lg text-gray-600 mb-8">一行命令完成安装，支持 Linux、macOS、Windows 和 OpenWrt 路由器</p>
-
-            {{-- 平台 tab --}}
-            <div class="flex gap-2 mb-4" id="platform-tabs">
-                @foreach(['linux' => 'Linux', 'darwin' => 'macOS', 'windows' => 'Windows', 'openwrt' => 'OpenWrt'] as $key => $label)
-                <button
-                    data-platform="{{ $key }}"
-                    class="platform-tab px-4 py-2 rounded-md text-sm font-medium border transition-colors
-                           {{ $key === 'linux' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-300 hover:border-indigo-400' }}"
-                >{{ $label }}</button>
-                @endforeach
-            </div>
-
-            {{-- 安装命令 --}}
-            <div class="bg-gray-900 rounded-xl p-4 sm:p-5 flex items-center justify-between gap-4">
-                <code id="install-cmd" class="text-green-400 font-mono text-sm sm:text-base break-all">curl -fsSL {{ $ctlUrl }}/install | bash</code>
-                <button id="copy-btn" onclick="copyInstall()" class="shrink-0 text-gray-400 hover:text-white transition-colors p-1" title="复制命令">
-                    <svg id="copy-icon" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    <svg id="check-icon" class="w-5 h-5 hidden text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                </button>
-            </div>
-
-            {{-- 安心提示 --}}
-            <div class="mt-4 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 text-sm text-emerald-800 flex items-start gap-2">
-                <span class="mt-0.5 shrink-0">✅</span>
-                <div>
-                    <strong>安全透明：</strong>安装脚本全文开源可审计，仅下载官方二进制并放置到 <code class="font-mono bg-emerald-100 px-1 rounded">~/.mynet/</code> 目录，不修改系统文件。
-                    <a href="{{ $docsUrl }}/install" target="_blank" class="text-emerald-700 hover:text-emerald-900 underline ml-1">查看脚本源码 →</a>
-                </div>
-            </div>
-
-            <p class="mt-3 text-sm text-gray-500 flex items-center gap-4">
-                <a href="{{ $docsUrl }}/install" target="_blank" class="hover:text-indigo-600 transition-colors">查看安装教程 →</a>
-                <a href="/downloads" class="hover:text-indigo-600 transition-colors">手动下载</a>
-            </p>
+<div class="release">
+  <section class="shelf">
+    <div class="frame">
+      <div class="release-top">
+        <div><div class="kicker">MYNET　 /　 SOFTWARE</div>
+          <h1>下载 MyNet</h1>
+          <p>选择设备系统和使用方式，获取对应的安装包。</p>
         </div>
-    </div>
-</section>
-
-{{-- 最新版本 --}}
-<section class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-    <h2 class="text-xl font-semibold text-gray-900 mb-6">最新版本</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {{-- 产品清单来自 domain SSOT（$products = ReleaseDomainService::PRODUCTS，控制器传入）；
-             图标只是展示装饰，缺省用 📦，不构成产品清单的第二份真源。 --}}
-        @php $productIcons = ['tui' => '💻', 'gnb' => '🔗', 'utc' => '⚡']; @endphp
-        @foreach($products as $product => $info)
-        <div class="bg-white rounded-xl border border-gray-200 p-5 hover:border-indigo-300 transition-colors">
-            <div class="flex items-center gap-3 mb-3">
-                <span class="text-2xl">{{ $productIcons[$product] ?? '📦' }}</span>
-                <div>
-                    <div class="font-semibold text-gray-900">{{ $info['name'] }}</div>
-                    @if(isset($latestReleases[$product]))
-                    <div class="text-xs text-indigo-600 font-mono">{{ $latestReleases[$product]->version }}</div>
-                    @else
-                    <div class="text-xs text-gray-400">暂无版本</div>
-                    @endif
-                </div>
-            </div>
-            <p class="text-sm text-gray-500 mb-4">{{ $info['desc'] }}</p>
-            <a href="/downloads?product={{ $product }}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors">查看所有版本 →</a>
+        <a href="/downloads">历史版本与独立组件 ↗</a>
+      </div>
+      <div class="chooser">
+        <div class="choices">
+          <h2>操作系统</h2>
+          <div id="platforms" class="chips">
+            @foreach(['darwin'=>'macOS','windows'=>'Windows','linux'=>'Linux','openwrt'=>'OpenWrt'] as $os=>$label)
+              <button type="button" data-os="{{ $os }}" aria-pressed="false">{{ $label }}</button>
+            @endforeach
+          </div>
+          <h2>客户端版本</h2>
+          <div id="editions"></div>
+          <div id="target-picker" hidden><label for="target">架构与固件</label> <select id="target"></select></div>
+          <a id="router-help" href="/openwrt" hidden>查询路由器兼容性 →</a>
         </div>
-        @endforeach
+        <div class="result" aria-live="polite">
+          <div class="kicker"><span></span> BETA　/　测试通道</div>
+          <p id="message">正在读取发行清单…</p>
+          <div id="package" hidden>
+            <h2 id="product"></h2>
+            <p id="identity"></p>
+            <div id="artifacts"></div>
+            <p id="notice"></p>
+            <a id="manifest">发行清单 ↗</a>
+          </div>
+          <noscript><a href="/downloads">前往版本下载页</a></noscript>
+        </div>
+      </div>
     </div>
-</section>
-
-{{-- 快速入口 --}}
-<section class="max-w-6xl mx-auto px-4 sm:px-6 pb-12">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <a href="/openwrt" class="group bg-white rounded-xl border border-gray-200 p-6 hover:border-indigo-300 hover:shadow-sm transition-all">
-            <div class="flex items-start gap-4">
-                <span class="text-3xl">📡</span>
-                <div>
-                    <h3 class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors mb-1">OpenWrt 路由器</h3>
-                    <p class="text-sm text-gray-500">搜索你的路由器型号，自动推荐对应架构的安装包。支持 1930+ 款设备。</p>
-                </div>
-            </div>
-        </a>
-        <a href="/tools" class="group bg-white rounded-xl border border-gray-200 p-6 hover:border-indigo-300 hover:shadow-sm transition-all">
-            <div class="flex items-start gap-4">
-                <span class="text-3xl">🛠️</span>
-                <div>
-                    <h3 class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors mb-1">脚本与插件</h3>
-                    <p class="text-sm text-gray-500">安装脚本、服务脚本、升级工具，支持 curl | bash 直接运行。</p>
-                </div>
-            </div>
-        </a>
-        <a href="/setup" class="group bg-white rounded-xl border border-gray-200 p-6 hover:border-indigo-300 hover:shadow-sm transition-all">
-            <div class="flex items-start gap-4">
-                <span class="text-3xl">📦</span>
-                <div>
-                    <h3 class="font-semibold text-gray-900 group-hover:text-indigo-600 transition-colors mb-1">配置部署</h3>
-                    <p class="text-sm text-gray-500">登录后一键打包下载节点全部配置文件，快速部署到新设备。</p>
-                </div>
-            </div>
-        </a>
-    </div>
-</section>
-
+  </section>
+  <div class="frame">
+    <section class="utility" aria-label="安装帮助">
+      <a href="/openwrt"><b>OpenWrt 兼容查询 ↗</b><p>核对固件版本与处理器架构</p></a>
+      <a href="/setup"><b>配置部署 ↗</b><p>登录并获取节点配置文件</p></a>
+      <a href="/tools"><b>脚本与插件 ↗</b><p>查找可用的辅助工具</p></a>
+    </section>
+    <section class="upstream" id="opengnb">
+      <div>
+        <div class="kicker">OPEN SOURCE　/　开源基础</div>
+        <h2>认识 OpenGNB</h2>
+        <p>MyNet 的组网引擎源自 OpenGNB。它在设备之间建立三层虚拟网络，通过索引节点发现对端，尝试 NAT 打洞和点对点直连。直连受限时，也可以使用配置好的转发节点。</p>
+        <p>MyNet 在上游基础上维护自己的 GNB 构建，并提供图形界面、节点配置、服务管理和软件更新。使用 MyNet 时，请以对应发行清单中的 GNB 版本为准。</p>
+        <a href="https://www.mynet.club/opengnb">了解组网原理 →</a>
+      </div>
+      <div class="source">
+        <strong>gnbdev / opengnb</strong><p>上游项目 · GNU GPL v3</p>
+        <a href="https://github.com/gnbdev/opengnb">查看源代码 ↗</a>
+        <a href="https://github.com/gnbdev/opengnb/releases">上游发行版 ↗</a>
+        <a href="/downloads?product=gnb">MyNet 的 GNB 构建 →</a>
+      </div>
+    </section>
+  </div>
+</div>
 @endsection
-
 @push('scripts')
 <script>
-const ctlUrl = @json($ctlUrl);
-const installCmds = {
-    linux:   `curl -fsSL ${ctlUrl}/install | bash`,
-    darwin:  `curl -fsSL ${ctlUrl}/install | bash`,
-    windows: `irm ${ctlUrl}/install.ps1 | iex`,
-    openwrt: `wget -qO- ${ctlUrl}/d/detect/openwrt.sh | sh`,
-};
-
-// 自动检测平台
-function detectPlatform() {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes('win')) return 'windows';
-    if (ua.includes('mac')) return 'darwin';
-    return 'linux';
-}
-
-function setActivePlatform(platform) {
-    document.querySelectorAll('.platform-tab').forEach(btn => {
-        const isActive = btn.dataset.platform === platform;
-        btn.className = btn.className
-            .replace(/bg-indigo-600 text-white border-indigo-600|bg-white text-gray-600 border-gray-300 hover:border-indigo-400/g, '');
-        if (isActive) {
-            btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
-        } else {
-            btn.classList.add('bg-white', 'text-gray-600', 'border-gray-300', 'hover:border-indigo-400');
-        }
-    });
-    document.getElementById('install-cmd').textContent = installCmds[platform] || installCmds.linux;
-}
-
-document.querySelectorAll('.platform-tab').forEach(btn => {
-    btn.addEventListener('click', () => setActivePlatform(btn.dataset.platform));
-});
-
-setActivePlatform(detectPlatform());
-
-function copyInstall() {
-    const cmd = document.getElementById('install-cmd').textContent;
-    navigator.clipboard.writeText(cmd).then(() => {
-        document.getElementById('copy-icon').classList.add('hidden');
-        document.getElementById('check-icon').classList.remove('hidden');
-        setTimeout(() => {
-            document.getElementById('copy-icon').classList.remove('hidden');
-            document.getElementById('check-icon').classList.add('hidden');
-        }, 2000);
-    });
-}
+(() => {
+ const el = id => document.getElementById(id)
+ const query = new URLSearchParams(location.search)
+ const platforms = [...document.querySelectorAll('[data-os]')]
+ const labels = {
+   'mynet':['MyNet Desktop','独立桌面窗口，适合日常使用'],
+   'mynet-lite':['MyNet Lite','用浏览器管理设备和网络'],
+   'mynet-cli':['MyNet CLI','通过命令行管理服务器或路由器']
+ }
+ const device = navigator.platform || ''
+ let os = platforms.some(b=>b.dataset.os===query.get('os')) ? query.get('os') :
+    /^Win/.test(device) ? 'windows' : /^Mac/.test(device) ? 'darwin' : 'linux'
+ let edition = ({desktop:'mynet',lite:'mynet-lite',agent:'mynet-cli',openwrt:'mynet-cli'})[query.get('edition')]
+ let catalog, revision=0
+ const node = (tag,text) => {const n=document.createElement(tag);n.textContent=text;return n}
+ const url = path => {
+   const u=new URL(path,location.origin)
+   if(u.origin!==location.origin || !u.pathname.startsWith('/d/')) throw Error('URL')
+   return u.href
+ }
+ const json = async path => {
+   const response=await fetch(url(path),{cache:'no-store'})
+   if(!response.ok) throw Error('HTTP')
+   return response.json()
+ }
+ function message(text) {
+   el('package').hidden=true
+   el('message').hidden=false
+   el('message').textContent=text
+ }
+ function file(item) {
+   const card=node('div','')
+   const link=node('a','↓　下载 '+item.kind.toUpperCase()+'　·　'+(item.size/1048576).toFixed(1)+' MB')
+   link.href=url(item.url);link.download=item.file;link.className='download'
+   const details=node('details','')
+   const signature=node('a','下载 Ed25519 签名 ↗')
+   signature.href=url(item.signature_ref)
+   const copy=node('button','复制摘要')
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(item.sha256);copy.textContent='已复制'}catch{copy.textContent='请手动复制上方摘要'}}
+   details.append(node('summary','文件名与 SHA-256 校验'),node('code',item.file),node('code',item.sha256),copy,signature)
+   card.append(link,details)
+   return card
+ }
+ async function load(entry) {
+   const ticket=++revision
+   message('正在读取发行清单…')
+   try {
+     const m=await json(entry.manifest_url)
+     if(ticket!==revision)return
+     if(m.edition!==edition || m.target.os!==os || m.target.arch!==entry.target.arch ||
+       m.target.sdk_series!==entry.target.sdk_series || m.channel!=='beta' || !m.installers.length)throw Error('target')
+     if(!(Date.parse(m.expires_at)>Date.now()))return message('此版本的发行清单已过期，请查看历史版本或稍后重试。')
+     el('product').textContent=labels[edition][0]
+     el('identity').textContent='v'+m.release_version+'　·　'+el('target').selectedOptions[0].text
+     el('artifacts').replaceChildren(...m.installers.map(file))
+     el('manifest').href=url(entry.manifest_url)
+     el('notice').textContent=({
+       windows:'测试版安装器未使用 Authenticode 签名，Windows 可能提示未知发布者。',
+       darwin:'适用于 Apple 芯片。测试版 PKG 外层未使用 Apple Installer 证书签名。',
+       linux:'解压后查看 install.sh，确认安装路径再运行。仅适用于 glibc 系统。',
+       openwrt:'请先核对固件和架构。原生包与独立 TGZ 任选其一，避免混装。'
+     })[os]
+     el('message').hidden=true;el('package').hidden=false
+   }catch{if(ticket===revision)message('无法加载此版本，请稍后重试或查看历史版本。')}
+ }
+ function render() {
+   platforms.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.os===os)))
+   el('router-help').hidden=os!=='openwrt'
+   if(!catalog)return
+   const rows=id=>(catalog[id]?.channels?.beta||[]).filter(e=>e.target.os===os)
+   const available=Object.keys(labels).filter(id=>rows(id).length)
+   if(!available.includes(edition))edition=available[0]
+   el('editions').replaceChildren(...available.map(id=>{
+     const b=node('button','')
+     b.append(node('b',labels[id][0]),node('small',labels[id][1]))
+     b.setAttribute('aria-pressed',String(id===edition))
+     b.onclick=()=>{edition=id;render()}
+     return b
+   }))
+   el('target-picker').hidden=true
+   if(!edition){revision++;return message('此系统暂无 Beta 安装包，请查看历史版本。')}
+   const targets=rows(edition).sort((a,b)=>(b.target.sdk_series||'').localeCompare(a.target.sdk_series||''))
+   const picker=el('target')
+   picker.replaceChildren(...targets.map(({target:t},i)=>new Option([os==='openwrt'?'OpenWrt '+t.sdk_series:'', t.arch==='amd64'?'x86_64':t.arch].filter(Boolean).join(' · '),String(i))))
+   el('target-picker').hidden=targets.length<2
+   picker.onchange=()=>load(targets[picker.selectedIndex])
+   load(targets[0])
+ }
+ platforms.forEach(b=>b.onclick=()=>{os=b.dataset.os;render()})
+ render()
+ json('/d/v2/bundles.json').then(data=>{catalog=data.editions;render()}).catch(()=>message('无法读取发行目录，请查看历史版本或稍后重试。'))
+})()
 </script>
 @endpush

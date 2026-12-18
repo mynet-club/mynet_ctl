@@ -7,7 +7,7 @@
 
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
     <h1 class="text-3xl font-bold text-gray-900 mb-2">版本下载</h1>
-    <p class="text-gray-500 mb-8">选择产品和平台，下载对应架构的安装包</p>
+    <p class="text-gray-500 mb-8">按产品查找历史版本和独立组件。<a href="/" class="text-indigo-600">下载最新 Beta 安装包 →</a></p>
 
     {{-- 产品 tab --}}
     <div class="flex gap-2 mb-8 border-b border-gray-200" id="product-tabs">
