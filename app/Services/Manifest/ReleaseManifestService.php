@@ -383,6 +383,13 @@ class ReleaseManifestService
             // 复用既有 package_index_locks 锁表，按 edition 串行化并发登记，防并发覆盖
             DB::table('package_index_locks')->upsert([['package' => "bundle:{$edition}"]], ['package'], ['package']);
 
+            // 在首次一致性读之前按固定顺序锁定 PU07 产品，避免校验期间候选被撤销或替换。
+            $products = array_keys($doc['recommended'] + ($doc['optional_packages'] ?? []));
+            sort($products, SORT_STRING);
+            foreach ($products as $product) {
+                DB::table('package_index_locks')->upsert([['package' => $product]], ['package'], ['package']);
+            }
+
             // 3. 同序号幂等 / 同序号异内容冲突 / 序号回退拒绝
             $existingSameSeq = BundleManifest::where('edition', $edition)
                 ->where('channel', $channel)
@@ -1147,7 +1154,8 @@ class ReleaseManifestService
         $bundleRevokedArtifacts = array_flip($doc['revocations']['artifacts']);
         $allowedCandChannels = $this->allowedChannelsForBundle($channel);
 
-        $resolveGroup = function (array $pkgMap, string $groupName) use ($channel, $bundleTargetKey, $bundleRevokedArtifacts, $allowedCandChannels): array {
+        $revokedKeys = $doc['revocations']['keys'];
+        $resolveGroup = function (array $pkgMap, string $groupName) use ($revokedKeys, $channel, $bundleTargetKey, $bundleRevokedArtifacts, $allowedCandChannels): array {
             $resolved = [];
             foreach ($pkgMap as $pkgName => $spec) {
                 if (isset($bundleRevokedArtifacts[strtolower($spec['sha256'])])) {
@@ -1157,6 +1165,10 @@ class ReleaseManifestService
                 $pkgIndex = $this->packageIndexService->getLatestIndex($pkgName, $channel);
                 if ($pkgIndex === null) {
                     throw new RuntimeException("缺少已登记的产品候选索引: {$pkgName}@{$channel}");
+                }
+
+                if (in_array($pkgIndex->key_id, $revokedKeys, true)) {
+                    throw new RuntimeException("{$pkgName} 索引签名密钥已被当前 bundle 撤销");
                 }
 
                 $cand = PackageCandidate::where('package_index_id', $pkgIndex->id)
@@ -1268,12 +1280,12 @@ class ReleaseManifestService
     ): void {
         $requires = json_decode((string) $consumerCand->requires_json, true);
         if (! is_array($requires)) {
-            return;
+            throw new RuntimeException("{$consumerPkg} 候选依赖记录损坏");
         }
 
         foreach ($requires as $depPkg => $reqSpec) {
             if (! is_array($reqSpec)) {
-                continue;
+                throw new RuntimeException("{$consumerPkg} 对 {$depPkg} 的依赖记录损坏");
             }
             $isOptional = (bool) ($reqSpec['optional'] ?? false);
 

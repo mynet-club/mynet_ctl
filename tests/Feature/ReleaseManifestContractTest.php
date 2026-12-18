@@ -6,6 +6,7 @@ use App\Domain\Release\Services\PackageContractV2;
 use App\Http\Controllers\Api\V1\KbController;
 use App\Models\ApiToken;
 use App\Models\BundleManifest;
+use App\Models\PackageCandidate;
 use App\Models\Release;
 use App\Models\ReleaseManifest;
 use App\Services\Release\ReleaseService;
@@ -726,6 +727,26 @@ class ReleaseManifestContractTest extends TestCase
     // =========================================================================
     // PU08 反例：缺件、摘要错、目标错、依赖无解、域隔离、schema 严格性
     // =========================================================================
+
+    public function test_pu08_rejects_revoked_index_signer_and_damaged_dependency_record(): void
+    {
+        $target = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'glibc'];
+        $candidates = $this->seedRegisteredPackageSet('stable', $target, ['mynet-updater', 'mynet-agent', 'gnb']);
+        $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
+        $oldKey = $this->keyId;
+        $pair = sodium_crypto_sign_keypair();
+        $public = sodium_crypto_sign_publickey($pair);
+        $this->secretKey = sodium_crypto_sign_secretkey($pair);
+        $this->keyId = substr(hash('sha256', $public), 0, 8);
+        config()->set('mynet.release_public_keys', [$oldKey => $this->publicKeyB64, $this->keyId => base64_encode($public)]);
+        $raw = $this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $target, $candidates, $installer, 'tgz');
+        $doc = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
+        $doc->revocations->keys = [$oldKey];
+        $this->uploadBundle(json_encode($doc, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES))->assertStatus(422);
+        $this->assertSame(1, PackageCandidate::where('package', 'mynet-agent')->update(['requires_json' => 'null']));
+        $this->uploadBundle($raw)->assertStatus(422);
+        $this->assertDatabaseCount('bundle_manifests', 0);
+    }
 
     public function test_pu08_rejects_missing_components_wrong_digests_and_target_mismatches(): void
     {
