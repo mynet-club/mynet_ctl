@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\DetectController;
+use App\Http\Controllers\Api\V1\PackageIndexController;
 use App\Http\Controllers\Api\V1\PluginController;
 use App\Http\Controllers\Api\V1\ProxyController;
 use App\Http\Controllers\Api\V1\QuickConfigController;
@@ -41,6 +42,12 @@ Route::prefix('v2')->group(function () {
     Route::prefix('release-manifests')->group(function () {
         Route::middleware('auth.token:release:upload')
             ->post('/', [ReleaseManifestController::class, 'store']);
+    });
+
+    // ── Package Indexes (PU07: v2.1 小包多版本候选索引) ──────────────────
+    Route::prefix('package-indexes')->group(function () {
+        Route::middleware('auth.token:release:upload')
+            ->post('/', [PackageIndexController::class, 'store']);
     });
 
     // ── Plugins ──────────────────────────────────────────────────────────
