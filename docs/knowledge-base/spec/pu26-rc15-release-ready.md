@@ -5,7 +5,7 @@
 - 发布通道：`beta`
 - 签名密钥：`key_id=7785d077`（`/opt/secrets/mynet-release-signing/ed25519.{key,pub}`）
 - 暂存目录（192.168.100.20）：`/opt/mynet-club/artifacts/v2-beta/0.5.0-rc.15/`
-- 阶段清单摘要（`release-stage.json` SHA256）：`8ecc117a74e19d39d94195a327c7bb862aaff1bf5d91c5325dd1b0fe9f40beba`
+- 阶段清单摘要（`release-stage.json` SHA256）：`7cde335d5f504e841f706b9022aa05547c73f897cc0faa477d94b2e3ba56aab3`
 
 ---
 
@@ -100,11 +100,11 @@
 | `mynet-lite_linux_amd64_v0.5.0-rc.15.tgz` | `mynet-lite` | linux/amd64/glibc | 27,030,030 | `65feb8b169017f65df27fa6c253ea0ab6588a3712b790f616687cb36a36c5b87` | Ed25519 已签 | 本轮合成（含最新 `utc-client` `5bebfae`） |
 | `mynet-cli_linux_amd64_v0.5.0-rc.15.tgz` | `mynet-cli` | linux/amd64/glibc | 18,686,278 | `0c49611eeac53d8dd8e8240a32b4c1726326c9cf4917e9aef20698e959629d17` | Ed25519 已签 | 本轮合成 |
 | `mynet-cli_openwrt_amd64_sdk-23.05_v0.5.0-rc.15.ipk` | `mynet-cli` | openwrt/amd64/23.05 | 17,313,537 | `4de1e482ece9c65007757276b4e3560232960a4c70736c52b113b80a083f0d39` | Ed25519 已签 | 复用 r155 (`23.05.6/out`) |
-| `mynet-cli_openwrt_amd64_sdk-23.05_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/23.05 | 17,289,802 | `7afcdc0f936befb8db4cc14eb710aff23cbd77c5716a74b14396e60cac8c99d4` | Ed25519 已签 | 本轮合成（r155 小包） |
+| `mynet-cli_openwrt_amd64_sdk-23.05_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/23.05 | 17,289,806 | `892ed9afc628e86629d9428614f6bf6487b0055e189fa03d7d4b63ae1350d7af` | Ed25519 已签 | 本轮合成（r155 小包） |
 | `mynet-cli_openwrt_amd64_sdk-24.10_v0.5.0-rc.15.ipk` | `mynet-cli` | openwrt/amd64/24.10 | 17,313,235 | `516d837fe4486bfdd5518eedba657cc5744334026cde0945df0ef7572d76c6ed` | Ed25519 已签 | 复用 r155 (`24.10.8/out`) |
-| `mynet-cli_openwrt_amd64_sdk-24.10_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/24.10 | 17,289,394 | `d520d055a9524d5c2fd1751fe259e914cd794079bb2595ee5a41497ef3d9c21e` | Ed25519 已签 | 本轮合成（r155 小包） |
+| `mynet-cli_openwrt_amd64_sdk-24.10_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/24.10 | 17,289,393 | `7302207667bb929bca267f58013b2d126d4bba2ee354ad7dc3c30e13da42bdbd` | Ed25519 已签 | 本轮合成（r155 小包） |
 | `mynet-cli_openwrt_amd64_sdk-25.12_v0.5.0-rc.15.apk` | `mynet-cli` | openwrt/amd64/25.12 | 17,306,049 | `5cb30fd1047eb15ae650b75133f96ee81a18807e16a5ecb44e9593816a6d5688` | Ed25519 已签 | 复用 r155 (`25.12.6/out`) |
-| `mynet-cli_openwrt_amd64_sdk-25.12_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/25.12 | 17,304,966 | `aad161ceeb640a22f62ad6c1bde9ae0e6ba2ff589568d7610f5566bceae20be2` | Ed25519 已签 | 本轮合成（r155 小包） |
+| `mynet-cli_openwrt_amd64_sdk-25.12_v0.5.0-rc.15.tgz` | `mynet-cli` | openwrt/amd64/25.12 | 17,304,970 | `6f87829353fc9dedb69d7510f4aa8b303a52fe4680112aa24bf9637d459e2b53` | Ed25519 已签 | 本轮合成（r155 小包） |
 
 ### 6.2 签名小包候选（`packages/`，全部 Ed25519 已签 `key_id=7785d077`）
 
@@ -167,9 +167,9 @@
 | `mynet-lite_windows_amd64` | `mynet-lite` | `1` | `f0d32cfc8d04da2949d26ce89a812a489b025643720d4faf34bcb59be84eb7b8` |
 | `mynet-lite_linux_amd64_glibc` | `mynet-lite` | `1` | `5724054f86b91f614b23846fe17914320a794eb62cbaa897591f06d75ef7dbd1` |
 | `mynet-cli_linux_amd64_glibc` | `mynet-cli` | `2` | `69905ef2823cd9e3ab3057352fcce5f58b659132375ea2249ecab234f3314ffa` |
-| `mynet-cli_openwrt_amd64_sdk-23.05` | `mynet-cli` | `1` | `58d1035c1631dda80c6e0a8df5e6ab98f56f02734582996a8487e8a9c86540f0` |
-| `mynet-cli_openwrt_amd64_sdk-24.10` | `mynet-cli` | `1` | `67379a1ae89b4485ae66cb9f023d65dbc1c857f728aa38f67e9df131276b3493` |
-| `mynet-cli_openwrt_amd64_sdk-25.12` | `mynet-cli` | `1` | `c5fa1247060500bb4f4955fa205abaca4d93862f852b134d597a5a90a19f9dbd` |
+| `mynet-cli_openwrt_amd64_sdk-23.05` | `mynet-cli` | `1` | `83405007a1cd513c1951f99af180fa6ecca78abf9bcf26d67b8a56f500fbfbc8` |
+| `mynet-cli_openwrt_amd64_sdk-24.10` | `mynet-cli` | `1` | `6dc974108691233f56978af0f0bae72b49aec55ce024eaf83fdb8e903d1a8586` |
+| `mynet-cli_openwrt_amd64_sdk-25.12` | `mynet-cli` | `1` | `eccbfa6a300e0041376df78c6b306c118e3da226fae35e5f25a34625fafb00c5` |
 
 ---
 
@@ -180,7 +180,7 @@
    - **原因**：线上 CTL 需包含 `pkg.zip` 下载路由/存储支持与 OpenWrt `sdk-{sdk_series}` 安装器命名支持，否则发布 Windows 小包和 OpenWrt 多 SDK 安装器会返回 404/422。
 2. **推送 `mynet_agent` 与 `mynet_desktop`**（及其他无改动的已合入分支）：
    - 审查并推送 `mynet_agent`（`509e51f1`）和 `mynet_desktop`（`ba61b7f3`）。
-   - 注意：`mynet_desktop` 推送 `.github/v2-beta-release.json` 到 `codex/neon-release-platforms` 或 `main` 时会自动触发 `package-beta.yml`；务必确认步骤 1（线上 CTL 部署）完成后再推送 `mynet_desktop`。
+   - 注意：`mynet_desktop` 推送 `.github/v2-beta-release.json` 到 `codex/neon-release-platforms` 或 `codex/release-v21` 时会自动触发 `package-beta.yml`；务必确认步骤 1（线上 CTL 部署）完成后再推送 `mynet_desktop`。
 
 ---
 
