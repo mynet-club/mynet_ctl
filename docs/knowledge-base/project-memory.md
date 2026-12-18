@@ -597,3 +597,10 @@ R1 C持久guard本轮检查点：`mynet_static_guard.h` / `src/transport/auth/st
 - admin：super_admin 角色 role_permissions 为空 → 静态菜单全被 `hasPermission` 过滤；授予全部 126 permissions 后恢复。另用本地 AdminLayout 覆盖只列已装模块页面，避免未装页面点击弹回。
 - console：框架 SPA 只静态注册 dashboard；其余靠模块 routes。默认 AI 场景模式用 `v-else` 藏掉传统 sections → 本地 ConsoleLayout 覆盖为同时渲染；新增 ConsoleUI 模块（members/tenant-settings/nodes，复用 console 读模型）；路由需 `meta.permission`（fail-closed）。
 - 仍缺页面 = 未安装模块（租户/计费/订阅/支付/审计/域名等），非配置问题。
+
+## 2026-12-18 Android 客户端（`mynet_android`）稳定性与性能专项优化
+
+- **发版与构建**：严格遵守本机唯一源码权威，`sh scripts/release_android.sh <ver>` 单向 `rsync` 至编译机 `192.168.100.20` 构建 Release 签名包并通过 `apksigner` + `zipalign -c -P 16 4` + `llvm-readelf` 16KB ELF 校验，仅拉回产物至 `dist/release/<ver>/`。
+- **核心改动**：OpenGNB Android worker 改用 per-worker `CLOCK_MONOTONIC` 条件变量唤醒与并发停止（`gnb_core.c` / `gnb_worker.c`），`gnb_primary_worker.c` 改用 `poll()` 消除 `FD_SETSIZE` 1024 上限；`gnb_drv_android.c` 智能 DNS 改用 4 线程有界池 + 32 槽环形队列 + `tunnel_generation` 隔离；`GnbVpnService.kt` 增加 `userStopped` 防误拉起、自动重连退避上限、内存状态缓存与后台降频；`agent_bridge/daemon.go` 改为退避巡检与心跳去重；`MainActivity.kt` 状态采集异步化并补齐 `onDestroy()` 线程池释放。
+- **真机验收（`1.7.28-rc.1-opt` 30 轮 + `1.7.28-rc.5-opt` 终版全场景实测，小米 15 Android 17 / HyperOS 4.0）**：30 轮连续连接断开 30/30 通过、0 ANR/Crash、0 虚拟 DNS 残留；连接 P95 `357ms`、完整断开 P95 `515ms`（终版实测 `96ms`）；终版 `1.7.28-rc.5-opt` 修复 `gnb_node.c` 探测阻塞、`gnb_detect_worker` 后台 CPU（10s 累计降幅 67%，瞬时 `0.0%`）及 `GnbVpnService` 物理网络池切网/断网恢复（Wi-Fi↔LTE 双向重连 `325–352ms` + 全断网恢复通过）；沉淀可重复压测脚本 `mynet_android/scripts/stress_test_30.sh` 与报告 `mynet_android/docs/OPTIMIZATION_REPORT_20261218.md`。
+
