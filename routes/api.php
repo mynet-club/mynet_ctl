@@ -51,6 +51,8 @@ Route::prefix('v2')->group(function () {
     });
 
     // ── Package Indexes (PU07: v2.1 小包多版本候选索引) ──────────────────
+    Route::post('package-artifacts', [PackageIndexController::class, 'storeArtifact'])->middleware('auth.token:release:upload');
+
     Route::prefix('package-indexes')->group(function () {
         Route::middleware('auth.token:release:upload')
             ->post('/', [PackageIndexController::class, 'store']);

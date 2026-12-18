@@ -760,4 +760,21 @@ class PackageIndexV2ContractTest extends TestCase
             $this->getJson('/d/v2/mynet-agent/candidates.json?'.$query)->assertUnprocessable();
         }
     }
+
+    public function test_signed_artifacts_are_immutable_and_downloadable(): void
+    {
+        $upload = function (string $raw, string $sig) {
+            return $this->postJson('/api/v2/package-artifacts', ['package' => 'gnb', 'build_id' => 'test-123', 'sha256' => hash('sha256', $raw), 'signature' => $sig, 'file' => UploadedFile::fake()->createWithContent('pkg.tgz', $raw)]);
+        };
+        $sig = $this->signIndexBytes('first', PackageContractV2::DOMAIN_LEGACY_FILE_V1);
+        $upload('first', $sig)->assertUnauthorized();
+        $this->withHeader('Authorization', 'Bearer '.$this->apiTokenPlain);
+        $upload('bad', $sig)->assertStatus(422);
+        $upload('first', $sig)->assertCreated();
+        $upload('first', $sig)->assertOk();
+        $upload('second', $this->signIndexBytes('second', PackageContractV2::DOMAIN_LEGACY_FILE_V1))->assertStatus(409);
+        $url = '/d/gnb/builds/test-123/pkg.tgz';
+        $this->assertSame('first', $this->get($url)->assertOk()->streamedContent());
+        $this->assertSame($sig."\n", $this->get($url.'.sig')->assertOk()->streamedContent());
+    }
 }

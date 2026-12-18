@@ -27,6 +27,9 @@ Route::get('/quickconfig', [PageController::class, 'quickconfig']);
 
 // ── 分发文件（.json / .sh，非 REST API） ─────────────────
 Route::prefix('d')->group(function () {
+    Route::get('/{package}/builds/{build}/{file}', [PackageIndexController::class, 'artifact'])
+        ->where(['build' => '[A-Za-z0-9][A-Za-z0-9._-]{3,127}', 'file' => 'pkg\.tgz(\.sig)?']);
+
     Route::get('/apps.json', [ManifestController::class, 'appsIndex']);
     Route::get('/conventions.json', [ManifestController::class, 'conventions']);
 
@@ -121,6 +124,8 @@ Route::prefix('d')->group(function () {
     // ⚠️ filename 约束必须与 parseFilename/artifactKindForExt 的扩展名白名单**同步**：
     // 这里漏掉的原生安装器（exe/dmg/pkg）会被路由层 404 —— 与 H4 给 parseFilename 加的
     // 那三种不一致（2026-10-11 desktop 首次发布实测：件登记成功、下载面 404）。
+    Route::get('/{product}/{filename}.sig', [ManifestController::class, 'releaseSignature'])
+        ->where(['product' => 'mynet|mynet-cli|mynet-lite', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)']);
     Route::get('/{product}/{filename}', [ManifestController::class, 'downloadRelease'])
         ->where(['product' => '[a-z0-9_\-]+', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)']);
 });

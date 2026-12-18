@@ -8,9 +8,11 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
@@ -32,6 +34,55 @@ class PackageIndexController extends Controller
     public function __construct(
         private readonly PackageIndexService $service
     ) {}
+
+    public function storeArtifact(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'package' => 'required|string',
+            'build_id' => ['required', 'string', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]{3,127}$/D'],
+            'file' => 'required|file|max:262144',
+            'signature' => 'required|string|max:256',
+            'sha256' => 'required|string|regex:/^[a-f0-9]{64}$/D',
+        ]);
+        $package = $data['package'];
+        abort_unless($this->service->isLogicalPackage($package), 422);
+        $bytes = $data['file']->get();
+        abort_unless(is_string($bytes) && hash_equals($data['sha256'], hash('sha256', $bytes)), 422, 'Archive digest mismatch');
+        $signature = trim($data['signature']);
+        try {
+            $this->service->verifyArchive($bytes, $signature);
+        } catch (RuntimeException $e) {
+            abort(422, $e->getMessage());
+        }
+        $disk = Storage::disk('local');
+        $dir = "package-artifacts/{$package}/{$data['build_id']}";
+        $tmp = $dir.'.'.bin2hex(random_bytes(8));
+        // Publish both files in one same-volume rename. A populated directory cannot be replaced.
+        try {
+            if (! $disk->put("$tmp/pkg.tgz", $bytes) || ! $disk->put("$tmp/pkg.tgz.sig", $signature."\n")) {
+                abort(500, 'Artifact storage failed');
+            }
+            $created = @rename($disk->path($tmp), $disk->path($dir));
+            if (! $created) {
+                abort_unless($disk->exists("$dir/pkg.tgz"), 500);
+                abort_unless(hash_equals($data['sha256'], hash_file('sha256', $disk->path("$dir/pkg.tgz"))) && trim((string) $disk->get("$dir/pkg.tgz.sig")) === $signature, 409, 'Build ID already bound');
+            }
+        } finally {
+            $disk->deleteDirectory($tmp);
+        }
+
+        return response()->json(['success' => true, 'sha256' => $data['sha256'], 'idempotent' => ! $created], $created ? 201 : 200);
+    }
+
+    public function artifact(string $package, string $build, string $file): StreamedResponse
+    {
+        abort_unless($this->service->isLogicalPackage($package), 404);
+        $disk = Storage::disk('local');
+        $path = "package-artifacts/$package/$build/$file";
+        abort_unless($disk->exists($path), 404);
+
+        return $disk->download($path, $file, ['Content-Type' => 'application/octet-stream']);
+    }
 
     /**
      * POST /api/v2/package-indexes

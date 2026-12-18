@@ -1087,6 +1087,11 @@ class PackageIndexService
     /**
      * @return array<string, string>
      */
+    public function verifyArchive(string $bytes, string $signature): void
+    {
+        PackageContractV2::verifyRawSignature(PackageContractV2::DOMAIN_LEGACY_FILE_V1, $bytes, $signature, $this->trustedPublicKeys());
+    }
+
     private function trustedPublicKeys(): array
     {
         $extra = config('mynet.release_public_keys', []);

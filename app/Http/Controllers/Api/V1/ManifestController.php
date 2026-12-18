@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Release\Services\ReleaseDomainService;
+use App\Models\Release;
 use App\Services\Manifest\ManifestService;
 use App\Services\Manifest\PackageIndexService;
 use App\Services\Release\ReleaseService;
@@ -130,6 +131,14 @@ class ManifestController extends Controller
      *
      * 示例: /d/mynet/mynet_openwrt_mipsel_v1.4.0.tgz
      */
+    public function releaseSignature(string $product, string $filename): Response
+    {
+        $sig = Release::active()->where('product', $product)->where('filename', $filename)->value('signature');
+        abort_unless(is_string($sig) && trim($sig) !== '', 404);
+
+        return response(trim($sig)."\n", 200, ['Content-Type' => 'text/plain']);
+    }
+
     public function downloadRelease(Request $request, string $product, string $filename): BinaryFileResponse
     {
         if (! $this->domainService->parseFilename($filename)

@@ -993,4 +993,12 @@ class ReleaseManifestContractTest extends TestCase
         $migration->up();
         $this->assertTrue(Schema::hasTable('bundle_manifests'));
     }
+
+    public function test_installer_signature_is_scoped_to_edition(): void
+    {
+        $release = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
+        $release->update(['signature' => 'test-signature']);
+        $this->get("/d/mynet-cli/{$release->filename}.sig")->assertOk()->assertContent("test-signature\n");
+        $this->get("/d/mynet-lite/{$release->filename}.sig")->assertNotFound();
+    }
 }
