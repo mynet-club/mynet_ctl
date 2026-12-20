@@ -1,6 +1,6 @@
 # MCP、BYO 与官方助手下一阶段计划
 
-> **2026-12-20 完工更新**：AS02 及 AS05–AS17 剩余开发、自动化回归、隔离构建及本地提交已在分支 `codex/neon-assistant-completion` 收口，完整提交表、测试证据、产物哈希与 T01–T26 诚实标注见 [assistant-completion-report.md](assistant-completion-report.md)。
+> **2026-12-21 增量验收**　[独立复核与待验项](assistant-completion-report.md) · AS05、AS12、AS15 已修复部分接口差异，仍需桌面真机和云端联调。
 
 2026-12-20 · [完工验收报告](assistant-completion-report.md) · [原任务及验收表](assistant-v2-plan.md) · [动作清单](assistant-v2-actions.md) · [第五轮记录](fifth-round-review.md)
 

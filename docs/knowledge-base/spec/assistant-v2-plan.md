@@ -1,6 +1,6 @@
 # MyNet 助手 v2.0 开发与验收
 
-> **2026-12-20 完工更新**：AS02、AS05–AS17 全部代码开发、自动化与隔离集成验证已在分支 `codex/neon-assistant-completion` 完成，详见 [assistant-completion-report.md](assistant-completion-report.md)（真机弹窗点验 T25 与线上测试租户实网联调 T26 标注为待人工核验）。
+> **2026-12-21 增量验收**　[独立复核与待验项](assistant-completion-report.md) · AS05、AS12、AS15 已修复部分接口差异，仍需桌面真机和云端联调。
 
 > 2026-12-20 · [助手恢复计划与框架 v3.51.0 职责划分](assistant-next.md) · 本地 API 已升至 v3.51.0，串行推进 AS05、AS08、AS02 补验。
 

@@ -1,6 +1,6 @@
 # 分包升级与智能助手联合开发顺序
 
-> **2026-12-20 助手专项收口**：助手专项 AS01–AS17（含 AS02 补全）已完成本地开发、自动化测试与隔离构建验证（分支 `codex/neon-assistant-completion`），详见 [assistant-completion-report.md](assistant-completion-report.md)。
+> **2026-12-21 增量验收**　[独立复核与待验项](assistant-completion-report.md) · AS05、AS12、AS15 已修复部分接口差异，仍需桌面真机和云端联调。
 
 > 2026-12-20 · [助手恢复计划与框架 v3.51.0 职责划分](assistant-next.md) · 本地 API 已升至 v3.51.0，串行推进 AS05、AS08、AS02 补验。
 
