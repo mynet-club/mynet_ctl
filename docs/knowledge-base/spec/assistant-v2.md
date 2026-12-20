@@ -1,6 +1,6 @@
 # MyNet 智能助手统一交互与设备管理 v2.0
 
-> 2026-12-20 · [助手恢复计划与框架 v3.51.0 职责划分](assistant-next.md) · 本地 API 已升至 v3.51.0，先做 AS05、AS08，并行补验 AS02。
+> 2026-12-20 · [助手恢复计划与框架 v3.51.0 职责划分](assistant-next.md) · 本地 API 已升至 v3.51.0，串行推进 AS05、AS08、AS02 补验。
 
 2026-12-18 · 产品与架构定稿 · [动作与确认清单](assistant-v2-actions.md) · [开发与验收](assistant-v2-plan.md)
 
