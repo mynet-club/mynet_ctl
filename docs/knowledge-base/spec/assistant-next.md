@@ -1,6 +1,8 @@
 # MCP、BYO 与官方助手下一阶段计划
 
-2026-12-20 · [原任务及验收表](assistant-v2-plan.md) · [动作清单](assistant-v2-actions.md) · [第五轮记录](fifth-round-review.md)
+> **2026-12-20 完工更新**：AS02 及 AS05–AS17 剩余开发、自动化回归、隔离构建及本地提交已在分支 `codex/neon-assistant-completion` 收口，完整提交表、测试证据、产物哈希与 T01–T26 诚实标注见 [assistant-completion-report.md](assistant-completion-report.md)。
+
+2026-12-20 · [完工验收报告](assistant-completion-report.md) · [原任务及验收表](assistant-v2-plan.md) · [动作清单](assistant-v2-actions.md) · [第五轮记录](fifth-round-review.md)
 
 **先跑通本机 DNS 开关。** 用户输入“关闭 DNS 加速”或点开关，看到同一张确认卡，明确设备、变更和影响。取消不写，确认一次后回读实际状态。无需模型、Key 或云端额度。按 AS05 → AS08 → AS02 串行推进，复用已通过的测试。
 
