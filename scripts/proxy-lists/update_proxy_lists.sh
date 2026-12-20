@@ -60,6 +60,23 @@ main() {
     log_info "输出目录: $OUTPUT_DIR"
     log_info "临时目录: $TEMP_DIR"
 
+    # 与 Agent 的 parseProxyDomainList 一致，单标签后缀要显式写成 .tld 或 *.tld。
+    # 在替换任何文件前检查两张表，格式错误时保留线上版本。
+    for f in proxy-domains.txt direct-domains.txt; do
+        [ -f "$SCRIPT_DIR/$f" ] || continue
+        awk '
+            { sub(/#.*/, ""); sub(/^[[:space:]]+/, ""); sub(/[[:space:]]+$/, "") }
+            !length { next }
+            {
+                suffix = sub(/^[*]?[.]/, "")
+                if (!length || /[[:space:]:<>\/*&]/ || (!suffix && !/[.]/)) {
+                    printf "%s:%d: invalid domain entry: %s\n", FILENAME, FNR, $0
+                    exit 1
+                }
+            }
+        ' "$SCRIPT_DIR/$f" >&2 || exit 1
+    done
+
     # DNS 上游、域名与预设 IPv4 前缀清单（手工维护的模板，存在即发布）
     # D2：dns-domestic / dns-clean / proxy-domains / direct-domains / proxy-ips
     for f in dns-domestic.txt dns-clean.txt proxy-domains.txt direct-domains.txt proxy-ips.txt ad-domains.txt malware-domains.txt; do

@@ -5,6 +5,16 @@ test_dir=$(mktemp -d)
 trap 'rm -rf "$test_dir"' EXIT
 mkdir -p "$test_dir/scripts" "$test_dir/bin" "$test_dir/output"
 cp "$source_dir/update_proxy_lists.sh" "$test_dir/scripts/"
+# 任一表存在裸单词，发布应在写入其他表之前停止。
+printf 'old.example\n' > "$test_dir/output/proxy-domains.txt"
+printf '*.google\n*.goog\n' > "$test_dir/scripts/proxy-domains.txt"
+printf 'invalidword\n' > "$test_dir/scripts/direct-domains.txt"
+if bash "$test_dir/scripts/update_proxy_lists.sh" --output-dir "$test_dir/output" > "$test_dir/invalid.log" 2>&1; then
+    echo 'expected invalid domain rejection' >&2; exit 1
+fi
+grep -q 'direct-domains.txt:1: invalid domain entry' "$test_dir/invalid.log"
+test "$(cat "$test_dir/output/proxy-domains.txt")" = old.example
+test ! -e "$test_dir/output/direct-domains.txt"
 printf 'github.com\n' > "$test_dir/scripts/proxy-domains.txt"
 printf '# empty direct list is valid\n' > "$test_dir/scripts/direct-domains.txt"
 printf 'ads.example.com\n' > "$test_dir/scripts/ad-domains.txt"

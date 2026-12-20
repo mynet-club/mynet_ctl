@@ -8,10 +8,10 @@
 
 # ── 搜索 / 浏览器 ─────────────────────────────────────────
 google.com
-google
+*.google
 google.cn
 g.cn
-goog
+*.goog
 pki.goog
 1e100.net
 googleapis.com
