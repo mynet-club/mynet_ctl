@@ -1,5 +1,7 @@
 # MyNet 生态系统知识库
 
+> [发布职责与入口](spec/release-ownership.md) · 客户端 v2 发布、100.20 直传与通用流水线
+
 > [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮已验收，[第二轮 PU02 与 AS02 交接](spec/round-02-pu02-as02.md)。
 
 > 2026-12-18 · [助手 v2.0 定稿](spec/assistant-v2.md) · [动作与确认清单](spec/assistant-v2-actions.md) · [开发验收 AS01–AS17](spec/assistant-v2-plan.md)

@@ -49,19 +49,18 @@ MariaDB 10.11 保留作只读备份（≥7 天）。
 | **mynet_desktop** | 平台适配 | macOS .pkg/.dmg、Windows NSIS .exe、Linux 包、Tauri app | `make pack-pkg/pack-dmg/pack-nsis/pack-cli/pack-linux/pack-all`、`make release-*`（lint/test 为真检查） |
 | **mynet_gnb** | opengnb fork | gnb 二进制（**自有版本树**，2026-11-03 裁定不走补丁包交付） | `packages/`（导出补丁串 + RELEASE-SOURCES 提交溯源；`rebase.sh` 已不存在）；导入 ctl 用 §3 的 `import_gnb_*.sh` |
 | **mynet_utc** | UDP→TCP 隧道 | 二进制 | `./build.sh`（符号链接 → `scripts/dev/build.sh`） |
-| **mynet_release** | 发布治理仓 | tag 批准记录 + 发布流水线配置（`release.json` 消费方） | 不部署；tag 由发布流水线写批准（AGENTS §2.6） |
 | **mynet_android** / **mynet_ios** | 移动端 | 客户端应用 | 各自平台构建链（未接入 ctl 分发） |
 
 ### 1.3 已退役 / 不在本 workspace
 
 | 名字 | 状态 |
 |------|------|
+| `mynet_release` | **已归档**。通用工具迁至 dsplat，客户端 v2 发布由 mynet_desktop 维护。参见[发布职责与入口](spec/release-ownership.md)。 |
 | `mynet_client` | **已退役**：Node.js 客户端，职责拆到 agent / gui / desktop 三条线（依据 `repo-migration.md:81`） |
 | `mynet_lua` | **已退役**：OpenWrt LuCI 旧线，由 `mynet_openwrt` 取代（依据 `repo-migration.md:82`） |
 | `mynet_javis` | myjarvis.ai，**不在本 workspace**。本文件历史版本列过它，此处保留仅为说明其去向 |
 
-> 上面两条退役记录不是「删掉了」——照旧名去 `../mynet_client/` 找东西只会扑空，
-> 所以必须写明承接者。
+> 已退役仓库仅保留历史记录。请使用表中列出的承接仓库和工具。
 
 ---
 
@@ -123,7 +122,7 @@ MariaDB 10.11 保留作只读备份（≥7 天）。
 - [ ] `composer install --no-dev --optimize-autoloader`（Laravel）
 - [ ] `npm run build`（前端）
 - [ ] console SPA 已构建（发布包由 `release_build.sh` 自动构建；手工部署先 `cd resources/js/console && npm ci && npm run build`）
-- [ ] 发布走 `mynet_release` 时，`release.json` 已提交到目标 commit（build/test/package/deploy 从该 commit 读取）
+- [ ] 使用 dsplat 通用发布流水线时，`release.json` 已提交到目标 commit（build/test/package/deploy 从该 commit 读取）
 - [ ] 数据库变更评估（mynet_api **禁止 migration**，需 DBA 走 `database/sql/`）——**现网执行顺序与前置取证见 [`dba-operations-ticket-2026-10.md`](dba-operations-ticket-2026-10.md)**（工单外壳，不重复 SQL 正文）
 - [ ] 凭证（`.env`）已同步到生产
 - [ ] `back_priv` 文件权限 **0600**（`manage-prod.sh` 的远端守卫会拦；H7 裁定见 `spec/node-keying.md` §4.6）

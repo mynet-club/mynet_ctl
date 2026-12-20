@@ -213,8 +213,8 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 | 闸 2 | `.githooks/pre-push` | 分支推送放行并记 `<git-dir>/gate-status=skipped`；tag 推送只放行与 `<git-common-dir>/release-approvals/<tag>` 的 `sha`、`tag` 完全匹配的记录 | 每次推送 |
 
 - **开发推送不阻断**：分支推送不跑全量检查，`gate-status` 记为 `skipped`；全量检查由人工或发布流水线执行，检查结果不决定推送。
-- **tag 只能由发布流水线推送**：`mynet-club/mynet_release` 在 `make check`、打包和证据校验通过后写批准；开发机没有批准记录，tag 一律拒绝（bare 仓同理）。不按主机名/IP 区分机器。
-- **发布按仓库配置执行**：根目录 `release.json` 定义 build/test/sanitize/package/verify 与是否要求 P3；build 只编译，test 通过后 release 才打包、写批准、推 tag。工具在独立仓，本仓只维护配置。
+- **tag 只能由发布流水线推送**：dsplat 通用发布工具（`dsplat/dsplat_skills/skills/mynet-release`） 在 `make check`、打包和证据校验通过后写批准；开发机没有批准记录，tag 一律拒绝（bare 仓同理）。不按主机名/IP 区分机器。
+- **发布按仓库配置执行**：根目录 `release.json` 定义 build/test/sanitize/package/verify 与是否要求 P3；build 只编译，test 通过后 release 才打包、写批准、推 tag。通用工具由 dsplat 维护，各仓维护自己的配置。客户端 v2 发行见[发布职责与入口](spec/release-ownership.md)。
 - **deploy 是发布后的独立阶段**：`commands.deploy` 只在 `released` 后执行，消费 package 产物、不重新构建；web 部署必须保留版本目录与切换前快照，健康检查失败自动回滚。gui 已接入 `scripts/release_deploy.sh`，部署机需要目标站点的 SSH 权限。
 - **部署拓扑（2026-11-13）**：gateway 在 `mynet`，GUI 与其他业务在 `xiawo`；`my.mynet.club` 是 Cloudflare 后面的公网域名，部署走 `xiawo` 别名（`admin@xiawo`），不要直连公网域名的 22 端口。
 - **`make check` / `scripts/check.py` 仍是人工入口**：推送不再触发选测；人工全量验证与发布流水线使用同一套 `make` 入口。
