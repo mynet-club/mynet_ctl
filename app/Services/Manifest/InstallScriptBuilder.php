@@ -538,7 +538,7 @@ if [ "$SKIP_ONBOARD" = "1" ]; then
   printf '  或运行向导：sudo %s onboard\n' "$bin"
 elif "$bin" onboard --help >/dev/null 2>&1; then
   say "启动终端向导：登录 MyNet 账号，然后选择已有节点或创建新节点"
-  if [ -r /dev/tty ]; then
+  if ( : </dev/tty ) 2>/dev/null; then
     "$bin" onboard </dev/tty || die "终端向导未完成；可稍后重跑： sudo $bin onboard"
   else
     printf '\n下一步：sudo %s onboard\n' "$bin"

@@ -183,6 +183,7 @@ class InstallScriptEndpointTest extends TestCase
         $this->assertStringContainsString('mynet-cli_linux_amd64_v0.5.0-rc.16.tgz', $body);
         $this->assertStringContainsString('sh "$tmp/install.sh" /opt/mynet', $body);
         $this->assertStringContainsString('onboard </dev/tty', $body);
+        $this->assertStringContainsString('( : </dev/tty ) 2>/dev/null', $body);
         $this->assertStringContainsString('--skip-onboard', $body);
         $this->assertStringContainsString('MYNET_SKIP_ONBOARD', $body);
         $this->assertStringContainsString('"$bin" onboard --help >/dev/null 2>&1', $body);
