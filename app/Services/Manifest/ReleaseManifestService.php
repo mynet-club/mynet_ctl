@@ -1359,6 +1359,16 @@ class ReleaseManifestService
 
             if (str_starts_with($installer['url'], '/d/v2/')) {
                 $url = BundleInstallerStore::url($edition, $file);
+                // OpenWrt 一键安装走原生包，需要额外带上 luci-app-mynet 原生包（它不是
+                // mynet-cli_* 命名，但同属 /d/v2/{edition}/installers/{file} 存储）。
+                if ($this->isOpenWrtLuciNativeInstaller($doc, $file, (string) $installer['kind'])) {
+                    if ($installer['url'] !== $url || $installer['signature_ref'] !== $url.'.sig'
+                        || ! BundleInstallerStore::matches($edition, $file, (int) $installer['size'], $sha)) {
+                        throw new RuntimeException("bundle 安装器目标或已登记摘要不一致: {$file}");
+                    }
+
+                    continue;
+                }
                 $domain = new ReleaseDomainService;
                 $expected = $domain->generateFilename(
                     $edition, $target['os'], $target['arch'], 'v'.$releaseVersion, $installer['kind']
@@ -1432,6 +1442,29 @@ class ReleaseManifestService
                 throw new RuntimeException("bundle 引用的安装器在存储盘缺失: {$file}");
             }
         }
+    }
+
+    /**
+     * OpenWrt 原生包一键安装的额外 installer：luci-app-mynet 的 ipk/apk。
+     *
+     * 它不属于 mynet-cli 的命名规则（mynet-cli_...），但必须能随 bundle 清单一起
+     * 被解析/校验/下载，否则一键安装装完没有 LuCI 界面可打开。
+     */
+    private function isOpenWrtLuciNativeInstaller(array $doc, string $file, string $kind): bool
+    {
+        if (($doc['edition'] ?? '') !== 'mynet-cli' || ($doc['target']['os'] ?? '') !== 'openwrt') {
+            return false;
+        }
+        $series = (string) ($doc['target']['sdk_series'] ?? '');
+        if ($series === '') {
+            return false;
+        }
+        $expectedKind = $series === '25.12' ? 'apk' : 'ipk';
+        if ($kind !== $expectedKind) {
+            return false;
+        }
+
+        return preg_match('/^luci-app-mynet[-_][A-Za-z0-9._-]+\.'.preg_quote($expectedKind, '/').'$/', $file) === 1;
     }
 
     /**

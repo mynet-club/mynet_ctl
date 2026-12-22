@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TokenAdminController;
 use App\Http\Controllers\Api\V1\BundleInstallerController;
 use App\Http\Controllers\Api\V1\DetectController;
 use App\Http\Controllers\Api\V1\DocsController;
+use App\Http\Controllers\Api\V1\InstallScriptController;
 use App\Http\Controllers\Api\V1\KbController;
 use App\Http\Controllers\Api\V1\ManifestController;
 use App\Http\Controllers\Api\V1\PackageIndexController;
@@ -96,6 +97,8 @@ Route::prefix('d')->group(function () {
     Route::get('/{product}/plugins.json', [ManifestController::class, 'plugins'])
         ->where('product', '[a-z0-9_\-]+');
     Route::get('/detect/openwrt.sh', [DetectController::class, 'openwrtScript']);
+    Route::get('/install/openwrt.sh', [InstallScriptController::class, 'openwrt']);
+    Route::get('/install/linux.sh', [InstallScriptController::class, 'linux']);
     Route::get('/proxy/install.sh', [ProxyController::class, 'installScript']);
 
     // 知识库公开文档（skill-kit 等）——必须写在 product 通配之前
