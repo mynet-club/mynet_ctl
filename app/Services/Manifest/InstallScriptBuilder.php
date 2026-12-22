@@ -357,6 +357,10 @@ else
       warn "已追加 aarch64_generic 架构（低优先级，/etc/opkg/mynet-arch.conf）"
     fi
   fi
+  if [ -z "$(ls -A /var/opkg-lists 2>/dev/null || true)" ]; then
+    say "刷新 opkg 软件源索引"
+    opkg update || warn "opkg update 失败，继续尝试本地安装"
+  fi
   say "用 opkg 安装 MyNet 原生包（mynet-cli + luci-app-mynet）"
   opkg install $INSTALL_FILES || die "opkg 安装失败"
 fi

@@ -150,6 +150,8 @@ class InstallScriptEndpointTest extends TestCase
         $this->assertStringContainsString('mynet-cli_openwrt_arm64_sdk-24.10_v0.5.0-rc.16.ipk', $body);
         $this->assertStringContainsString('luci-app-mynet_2.2.0-r26121811_all.ipk', $body);
         $this->assertStringContainsString('opkg install', $body);
+        $this->assertStringContainsString('/var/opkg-lists', $body);
+        $this->assertStringContainsString('opkg update', $body);
         $this->assertStringContainsString('aarch64_generic', $body);
         $this->assertStringContainsString('/etc/opkg/mynet-arch.conf', $body);
         $this->assertValidPosixShell($body);
