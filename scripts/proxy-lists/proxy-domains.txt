@@ -1016,3 +1016,6 @@ sb-cd.com
 # ── 本机自定义加速域（父域含子域）────────────────────────
 # 2026-10-24：本机 proxy_intent custom_domains 相关条目上云，便于多端一致
 zhanghao.today
+
+# MyNet 客户端更新与清单下载
+ctl.mynet.club
