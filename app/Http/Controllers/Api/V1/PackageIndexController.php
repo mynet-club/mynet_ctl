@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use JsonException;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
@@ -77,14 +77,14 @@ class PackageIndexController extends Controller
         return response()->json(['success' => true, 'sha256' => $data['sha256'], 'idempotent' => ! $created], $created ? 201 : 200);
     }
 
-    public function artifact(string $package, string $build, string $file): StreamedResponse
+    public function artifact(string $package, string $build, string $file): BinaryFileResponse
     {
         abort_unless($this->service->isLogicalPackage($package), 404);
         $disk = Storage::disk('local');
         $path = "package-artifacts/$package/$build/$file";
         abort_unless($disk->exists($path), 404);
 
-        return $disk->download($path, $file, ['Content-Type' => 'application/octet-stream']);
+        return response()->download($disk->path($path), $file, ['Content-Type' => 'application/octet-stream']);
     }
 
     /**

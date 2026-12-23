@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class BundleInstallerController extends Controller
@@ -38,7 +38,7 @@ class BundleInstallerController extends Controller
         return response()->json(['success' => true, 'idempotent' => ! $created], $created ? 201 : 200);
     }
 
-    public function show(string $edition, string $file): StreamedResponse
+    public function show(string $edition, string $file): BinaryFileResponse
     {
         $signature = str_ends_with($file, '.sig');
         $name = $signature ? substr($file, 0, -4) : $file;
@@ -51,6 +51,6 @@ class BundleInstallerController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
 
-        return $disk->download($path, $file);
+        return response()->download($disk->path($path), $file);
     }
 }

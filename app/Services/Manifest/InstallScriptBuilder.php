@@ -385,6 +385,12 @@ fi
 [ -n "$lan_ip" ] || lan_ip='<路由器IP>'
 wizard="http://${lan_ip}/cgi-bin/luci/admin/services/mynet/wizard"
 
+# ── 4.5. 写入默认升级通道（不覆盖既有策略）──────────────────────────
+if [ ! -f /etc/mynet/conf/upgrade.json ]; then
+  mkdir -p /etc/mynet/conf
+  printf '{"enabled":true,"channel":"%s","mode":"silent","check_interval_hours":6,"require_signature":true}\n' "$CHANNEL" > /etc/mynet/conf/upgrade.json
+fi
+
 printf '\n\033[1;32m✓ MyNet OpenWrt 安装完成\033[0m\n'
 printf '  版本     : %s\n' "$BUNDLE_VERSION"
 printf '  平台     : openwrt/%s · sdk-%s\n' "$arch" "$series"
@@ -543,6 +549,10 @@ bin=/opt/mynet/bin/mynet
 [ -x "$bin" ] || die "安装后未找到 $bin"
 MYNET_GATEWAYS="${MYNET_GATEWAYS:-wss://gw.mynet.club/v1/node/connect}"
 "$bin" install --prefix /opt/mynet --home /opt/mynet --gateways "$MYNET_GATEWAYS" || die "服务装配失败"
+if [ ! -f /opt/mynet/conf/upgrade.json ]; then
+  mkdir -p /opt/mynet/conf
+  printf '{"enabled":true,"channel":"%s","mode":"silent","check_interval_hours":6,"require_signature":true}\n' "$CHANNEL" > /opt/mynet/conf/upgrade.json
+fi
 
 if [ "$SKIP_ONBOARD" = "1" ]; then
   say "已跳过终端向导（--skip-onboard）"
