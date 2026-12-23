@@ -4,6 +4,7 @@
 > **定位**：系统总览（启动三层 / `$MYNET_HOME` / 认证 / 同步 / 分发 / 数据库）。  
 > **L1–L7 分层权威**是 [`spec/unified-platform-architecture.md`](spec/unified-platform-architecture.md)——两者冲突时以后者为准。  
 > 路径细节权威是 [`spec/paths.md`](spec/paths.md)。  
+> 节点状态模型权威是 [`spec/node-dual-status-model.md`](spec/node-dual-status-model.md)（永久架构原则：**设备状态是节点属性，连接状态是节点之间的关系。**）。  
 > CTL 站点产品规划不在此，在 [`../ctl-product-architecture.md`](../ctl-product-architecture.md)。
 
 ## 整体架构
