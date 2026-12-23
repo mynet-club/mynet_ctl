@@ -73,9 +73,9 @@ class ReleaseManifestService
                 'linux' => ['tgz'],
                 'openwrt' => ['ipk', 'apk', 'tgz'],
             ],
-            'default_packages' => ['mynet-updater', 'mynet-agent', 'gnb'],
+            'default_packages' => ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'],
             'platform_extra_packages' => [],
-            'optional_packages' => ['utc-client', 'luci-app-mynet'],
+            'optional_packages' => ['luci-app-mynet'],
         ],
     ];
 
