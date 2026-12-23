@@ -162,6 +162,10 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 - **本机（`/Users/arthur/Devel/WorkSpaceAI/mynet-club`）是唯一源码修改与 Git 提交权威（SSOT）**：所有开发、合并、冲突处理、`git commit` 与 `git push` 必须在本机完成。
 - **编译机只做编译构建与打包**：流程固定为「本机修改 → 上传（`rsync`）至编译机 → 编译机执行构建/校验/打包 → 仅下载构建产物（APK / `.pkg` / `.exe` / `.tgz` 等）」，**严禁将编译机源码反向拉回本机覆盖**。
 
+### 1.11 节点双状态（长期架构约束）
+
+**设备状态是节点属性，连接状态是有方向的节点间关系。** 修改 GNB、Agent、云端节点接口、设备列表、统计或功能门禁前，先读 [节点双状态规范](spec/node-dual-status-model.md)。禁止把心跳和链路合并为一个 online。评审必须覆盖管理离线仍直连、本机采集失败、身份切换和地址复用。
+
 ---
 
 ## 2. 工作方法（踩坑得来的教训）

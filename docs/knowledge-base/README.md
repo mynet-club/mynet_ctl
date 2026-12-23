@@ -59,6 +59,7 @@
 | 文件 | 内容 | 状态 |
 |------|------|------|
 | [spec/unified-platform-architecture.md](spec/unified-platform-architecture.md) | **L1–L7 统一平台架构权威** + 实施计划 | 现行 |
+| [spec/node-dual-status-model.md](spec/node-dual-status-model.md) | **节点双状态长期规范** · 设备心跳、观察者链路、功能门禁与回归矩阵 | 现行 |
 | [architecture.md](architecture.md) | 系统架构总览：启动三层 / `$MYNET_HOME` / 认证 / 同步 / 分发 / 数据库 | 现行 |
 | [conventions.md](conventions.md) | **命名/平台/架构/版本/代码风格 SSOT** | 现行 |
 | [brand-guide.md](brand-guide.md) | 品牌视觉与术语：色彩、字体、术语统一、组件约定 | 现行 |
