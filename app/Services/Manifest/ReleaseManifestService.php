@@ -849,7 +849,7 @@ class ReleaseManifestService
             if (! in_array($pkgName, $requiredPackages, true)) {
                 throw new RuntimeException("edition {$edition} ({$os}) 的 recommended 不允许包含 {$pkgName}");
             }
-            $this->validatePackageRefSpec($recommended[$pkgName], "recommended.{$pkgName}", $channel);
+            $this->validatePackageRefSpec($recommended[$pkgName], "recommended.{$pkgName}", $channel, $pkgName);
         }
 
         foreach ($requiredPackages as $reqPkg) {
@@ -882,11 +882,11 @@ class ReleaseManifestService
             if (array_key_exists($pkgName, $recommended)) {
                 throw new RuntimeException("optional_packages 与 recommended 重复声明 {$pkgName}");
             }
-            $this->validatePackageRefSpec($spec, "optional_packages.{$pkgName}", $channel);
+            $this->validatePackageRefSpec($spec, "optional_packages.{$pkgName}", $channel, $pkgName);
         }
     }
 
-    private function validatePackageRefSpec(mixed $spec, string $path, string $channel): void
+    private function validatePackageRefSpec(mixed $spec, string $path, string $channel, string $packageName = ''): void
     {
         if (! is_array($spec) || array_is_list($spec)) {
             throw new RuntimeException("{$path} 必须是对象");
@@ -906,7 +906,7 @@ class ReleaseManifestService
         if (! is_string($spec['version']) || str_starts_with($spec['version'], 'v') || str_starts_with($spec['version'], 'V')) {
             throw new RuntimeException("{$path}.version 必须是不带前导 v 的 SemVer 2.0.0");
         }
-        $parsedVer = PackageContractV2::parseVersion($spec['version'], false);
+        $parsedVer = PackageContractV2::parsePackageVersion($packageName, $spec['version']);
         if ($channel === 'stable' && $parsedVer['prerelease'] !== []) {
             throw new RuntimeException("{$path} stable bundle 禁止引用预发布版本 {$spec['version']}");
         }
