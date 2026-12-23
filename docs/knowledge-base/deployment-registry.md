@@ -21,7 +21,7 @@
 | **mynet_api** | Laravel 12 | api.mynet.club（API）<br>console.mynet.club（租户管理） | **xiawo** 同上 | `/data/app/mynet.club/api` | 发布流水线 `deploy`（推荐）<br>人工 `./manage-prod.sh deploy` |
 | **mynet_gui** | Vue 3 / Quasar | my.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/my/public` | 发布流水线 `deploy`（推荐）<br>人工 `bash deployment.sh` |
 | **mynet_web** | 静态站点 | www.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/www` | ⚠️ **无部署脚本** |
-| **mynet_gateway** | Go（源码在 mynet_agent：`cmd/mynet_gateway` + `gateway/`，非独立仓） | gw.mynet.club | **`.180`** `172.26.3.227` | `/opt/mynet-stage/bin/` | systemd `mynet-gateway.service` |
+| **mynet_gateway** | Go（源码在 mynet_agent：`cmd/mynet_gateway` + `gateway/`，非独立仓） | gw.mynet.club | **`.180`** `172.26.3.227` | `/opt/mynet/bin/mynet_gateway` | systemd `mynet-gateway.service` |
 | **sub / xray / client** | 工具面 | sub/xray/client.mynet.club | **`.180`** 留 | 各自路径 | 不随业务迁移 |
 
 **xiawo**（Lightsail `xiawo`，公网 `18.141.199.14`，私网 `172.26.4.91`，Debian 13）：
@@ -31,7 +31,8 @@
 **`.180`**（Lightsail `Mynet`，公网 `52.221.22.241`，私网 `172.26.3.227`，Debian 12）：
 工具/加速 + gateway 入口。nginx stream SNI（Reality + 网站）。
 gateway 绑私网 `172.26.3.227:8097`（带 `-internal-token`），upstream `http://172.26.4.91`（D12 内网 http）。
-MariaDB 10.11 保留作只读备份（≥7 天）。
+2026-12-23 实机复核：生产单元为 `/etc/systemd/system/mynet-gateway.service`，网关程序与 mynetd 共用 `/opt/mynet/bin/`。旧 staging 单元已下架。检查运行路径用 `readlink /proc/$(systemctl show -p MainPID --value mynet-gateway)/exe`，健康检查用 `https://gw.mynet.club/healthz`。
+同日已校验隔离恢复并移除本机旧库 `mynet_back` 和 `mynet_ctl`。这两个业务库由 Xiawo 承载，本机 MariaDB 仍服务其他业务。
 
 > **子域命名（H4 裁定，2026-09-24）**：`console.mynet.club` = 后端的**租户管理**面；
 > `admin.mynet.club` 让给框架的 platform/operator SPA（**不是** 后端的管理面）；
