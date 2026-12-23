@@ -301,6 +301,14 @@ fetch_verify() {
       else
         if curl -fL --progress-bar --connect-timeout 15 --speed-time 30 --speed-limit 1024 -C - -o "$_dest" "$_url"; then
           _ok=1
+        else
+          _rc=$?
+          if [ "$_rc" -eq 33 ]; then
+            rm -f "$_dest"
+            if curl -fL --progress-bar --connect-timeout 15 --speed-time 30 --speed-limit 1024 -o "$_dest" "$_url"; then
+              _ok=1
+            fi
+          fi
         fi
       fi
     elif command -v wget >/dev/null 2>&1; then
