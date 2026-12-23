@@ -52,6 +52,30 @@ class PackageContractV2
     ];
 
     /**
+     * 按产品解析版本号：gnb 允许 4 段纯数字（如 1.6.9.1），其余产品维持严格 3 段 SemVer 2.0.0。
+     *
+     * @return array{major:int, minor:int, patch:int, fourth:int, has_fourth:bool, prerelease:list<string>, build:string, legacy:bool, normalized:string}
+     */
+    public static function parsePackageVersion(string $package, string $raw): array
+    {
+        if ($package === 'gnb' && preg_match('/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/', trim($raw), $m)) {
+            return [
+                'major' => (int) $m[1],
+                'minor' => (int) $m[2],
+                'patch' => (int) $m[3],
+                'fourth' => (int) $m[4],
+                'has_fourth' => true,
+                'prerelease' => [],
+                'build' => '',
+                'legacy' => false,
+                'normalized' => "{$m[1]}.{$m[2]}.{$m[3]}.{$m[4]}",
+            ];
+        }
+
+        return self::parseVersion($raw, false);
+    }
+
+    /**
      * 解析并归一化版本号（支持 SemVer 2.0.0 与三种显式历史异常格式）。
      *
      * @return array{major:int, minor:int, patch:int, fourth:int, has_fourth:bool, prerelease:list<string>, build:string, legacy:bool, normalized:string}
@@ -473,7 +497,7 @@ class PackageContractV2
         if (! in_array($doc['package'], self::LOGICAL_PACKAGES, true)) {
             throw new RuntimeException("未知逻辑产品标识: {$doc['package']}");
         }
-        self::parseVersion((string) $doc['version'], false);
+        self::parsePackageVersion((string) $doc['package'], (string) $doc['version']);
         if (! preg_match('/^[0-9a-f]{40}$/', (string) $doc['git_commit'])) {
             throw new RuntimeException('git_commit 必须是 40 位小写十六进制');
         }

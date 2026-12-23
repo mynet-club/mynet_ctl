@@ -595,7 +595,7 @@ class PackageIndexService
         if (! is_string($version) || str_starts_with($version, 'v') || str_starts_with($version, 'V')) {
             throw new RuntimeException("candidates[{$idx}].version 必须是不带前导 v 的 SemVer 2.0.0");
         }
-        $parsedVer = PackageContractV2::parseVersion($version, false);
+        $parsedVer = PackageContractV2::parsePackageVersion($package, $version);
 
         if (! is_string($cand['build_id']) || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{3,127}$/D', $cand['build_id'])) {
             throw new RuntimeException("candidates[{$idx}].build_id 格式非法");
