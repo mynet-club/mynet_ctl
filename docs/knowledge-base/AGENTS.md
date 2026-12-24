@@ -166,6 +166,10 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 
 **设备状态是节点属性，连接状态是有方向的节点间关系。** 修改 GNB、Agent、云端节点接口、设备列表、统计或功能门禁前，先读 [节点双状态规范](spec/node-dual-status-model.md)。禁止把心跳和链路合并为一个 online。评审必须覆盖管理离线仍直连、本机采集失败、身份切换和地址复用。
 
+### 1.12 OpenGNB 平台与扩展（长期架构约束）
+
+涉及 GNB、移动端、Proxy、DNS、UTC Client 或嵌入式 Agent 时，先读 [扩展架构与 P5–P9 验收](spec/opengnb-extension-architecture.md)。遵守平台独立、扩展独立、承载可替换三条原则。公共 UTC 范围仅限客户端。受管产品必须保留授权、租约及防回退约束。评审须交代新增依赖和关闭特性后的行为。
+
 ---
 
 ## 2. 工作方法（踩坑得来的教训）

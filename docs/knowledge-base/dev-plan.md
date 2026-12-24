@@ -1,5 +1,7 @@
 > 2026-10-15执行入口：[v1交付收口Playbook](spec/v1-delivery-closure-playbook.md)。DC工作包是H/O/L既有任务的交付拆分，不新增或覆盖本表任务ID；自动化通过与实机验收分别登记。
 
+> [OpenGNB 与移动端专项 P5–P9 规划及验收](spec/opengnb-extension-architecture.md)。平台独立、扩展独立、承载可替换。公共 UTC 范围仅限客户端，MyNet 受管策略继续生效。
+
 # MyNet 开发计划
 
 > [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮已验收，[第二轮 PU02 与 AS02 交接](spec/round-02-pu02-as02.md)。
