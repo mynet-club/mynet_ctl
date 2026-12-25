@@ -12,7 +12,7 @@
 - 功能展示
 - 下载引导
 - 文档中心
-- 用户注册/登录入口（跳转 my.mynet.club）
+- 用户入口引导（本地客户端下载/打开；原 `my.mynet.club` 已于 2026-12-25 下线）
 
 ## 页面
 ```
@@ -35,6 +35,6 @@ Nginx SSL + Gzip + SPA fallback
 ## 关键配置
 ```
 VITE_API_BASE_URL → api.mynet.club
-VITE_GUI_URL → my.mynet.club
+VITE_GUI_URL → （原 my.mynet.club 已于 2026-12-25 下线，改引导用户本地客户端）
 VITE_CTL_URL → ctl.mynet.club
 ```

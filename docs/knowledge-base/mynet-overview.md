@@ -76,7 +76,7 @@
 |---|---|
 | `api.mynet.club` | `mynet_api`（业务 API） |
 | `ctl.mynet.club` | `mynet_ctl`（分发 + 知识库） |
-| `my.mynet.club` | `mynet_gui`（**用户交互前端**） |
+| ~~`my.mynet.club`~~ | ~~`mynet_gui`~~（**2026-12-25 已下线**，改为用户本地 `127.0.0.1:8096/gui/` 操作） |
 | `www.mynet.club` | `mynet_web`（官网 / 项目主页） |
 | `idx.mynet.club` | GNB index 节点（`address.conf` 里的索引服务） |
 | `console.mynet.club` | **租户管理**（= 后端的管理面） |

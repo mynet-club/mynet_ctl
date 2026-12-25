@@ -11,6 +11,7 @@
 
 - workspace：`/Users/arthur/Devel/WorkSpaceAI/mynet-club`。业务后端为 `mynet_api/`，旧目录 `mynet_back/` 已改名。
 - `mynet_utc` 自 2026-11-02 起按用户明示重启，作为独立技术轨道恢复；此前 2026-10-08 的“暂时搁置”结束。重启不改变 MyNet v1 排除项，除非另行裁定。
+- **`my.mynet.club` 已下线（2026-12-25 用户裁定）**：云端独立 Web 入口 `my.mynet.club` 停止维护与部署；以后所有 C 端用户操作一律在**用户本地**（本机客户端 / 本地 WebUI `127.0.0.1:8096/gui/`，云端空间经本机 relay 访问）完成。
 - 现网库名仍为 `mynet_back`，引擎 MariaDB 10.11.18；源码更名不构成数据库更名授权。历史归档、备份和数据库引用保留原名。
 - 知识库在 `mynet_ctl/docs/knowledge-base/`；v1 执行基线在 `mynet_agent/docs/MYNET_V1_PLAYBOOK.md`。冲突时按最新明确裁定与代码取证判定，不能按旧勾选推定完成。
 - `mynet_gnb/` 为正常根工作树，主线 main。按用户裁定维护自有源码，按需合并上游；不再走补丁包，原 .wt/gnb-actions 已退役。
@@ -604,3 +605,14 @@ R1 C持久guard本轮检查点：`mynet_static_guard.h` / `src/transport/auth/st
 - **核心改动**：OpenGNB Android worker 改用 per-worker `CLOCK_MONOTONIC` 条件变量唤醒与并发停止（`gnb_core.c` / `gnb_worker.c`），`gnb_primary_worker.c` 改用 `poll()` 消除 `FD_SETSIZE` 1024 上限；`gnb_drv_android.c` 智能 DNS 改用 4 线程有界池 + 32 槽环形队列 + `tunnel_generation` 隔离；`GnbVpnService.kt` 增加 `userStopped` 防误拉起、自动重连退避上限、内存状态缓存与后台降频；`agent_bridge/daemon.go` 改为退避巡检与心跳去重；`MainActivity.kt` 状态采集异步化并补齐 `onDestroy()` 线程池释放。
 - **真机验收（`1.7.28-rc.1-opt` 30 轮 + `1.7.28-rc.5-opt` 终版全场景实测，小米 15 Android 17 / HyperOS 4.0）**：30 轮连续连接断开 30/30 通过、0 ANR/Crash、0 虚拟 DNS 残留；连接 P95 `357ms`、完整断开 P95 `515ms`（终版实测 `96ms`）；终版 `1.7.28-rc.5-opt` 修复 `gnb_node.c` 探测阻塞、`gnb_detect_worker` 后台 CPU（10s 累计降幅 67%，瞬时 `0.0%`）及 `GnbVpnService` 物理网络池切网/断网恢复（Wi-Fi↔LTE 双向重连 `325–352ms` + 全断网恢复通过）；沉淀可重复压测脚本 `mynet_android/scripts/stress_test_30.sh` 与报告 `mynet_android/docs/OPTIMIZATION_REPORT_20261218.md`。
 
+## 2026-12-25 待办（TODO，暂不动）
+
+- **[ ] GNB 无断网二进制热升级（Unix 系：Linux / OpenWrt / macOS）**：复用 `mynet_gnb/src/cli/gnb.c` 与 `gnb_core.c` 既有 `gnb_hot_restart_prepare` 与 `.old` `map_file` 快照机制，在 `mynet_gnb` 补齐 `O_CLOEXEC` 清理 + UDP/TUN fd 继承 + 结构体版本/魔数校验（不匹配自动冷启动）+ 同 PID `execve` 新二进制；`mynet_agent` 侧将升级 `gnb` 时的 `stop → start` 改为发信号（如 `SIGUSR2`）并验收恢复（超时回退冷重启）。Windows 维持现有重启方式。
+- **[ ] OpenWrt `25.12 / x86_64` 审计发现项（发全量正式包前）**：`mynet_openwrt/versions.mk` 当前锁定 `d90a40a` 编译 OpenWrt 报 `undefined: proxysync`，建议升至 `519f50d`（P6.10，不含 Xfer）；核对 GNB 二进制自报 `1.6.9.1` 与 `versions.mk` `1.6.9.2` 不一致；核对 `utc-client` 在 `mynet update --check` 中自报 `0.0.0`。
+- **[ ] 另一台 ARM macOS `rc.20` 升级失败排查（待鹏鹏处理）**：先在线升 `updater 1.1.4` 失败，再装全量 `.pkg` 失败；待采集该机 `/var/log/install.log`、`receipt.json` 与 `generations/$(cat active).json` 确认（本机复现为 `native_merge_v2.go:126` 的 `downgrade blocked`）。
+
+## 2026-12-25 `my.mynet.club` 下线裁定
+
+- 用户明确裁定：**`my.mynet.club` 下线，以后所有操作都在用户本地操作**。
+- C 端交互统一收口到用户本地客户端 / 本地 WebUI（`127.0.0.1:8096/gui/`，本机设备面 `/gui/local/*` + 云端空间经本机 relay `/gui/cloud/*`）。
+- 知识库主记忆、规则、部署清单、项目速查卡、统一架构/UX 规范及 `mynet_api/docs/kb/` 均已同步标注下线；历史归档、审计报告、代码与测试夹具未改。

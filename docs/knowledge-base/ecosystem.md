@@ -73,7 +73,7 @@
 | **mynet_ctl** | Laravel 12 / PHP 8.2 / SQLite | ctl.mynet.club | 软件分发 + **知识库中枢** |
 | **mynet_desktop** | systemd / launchd / NSIS | 三平台安装器 | 非 OpenWrt 平台适配：安装·服务·打包 |
 | **mynet_openwrt** | Lua / LuCI / ubus / ipk | OpenWrt 路由器 | OpenWrt 平台适配（壳，业务迁往 mynetd） |
-| **mynet_gui** | Quasar v2 / Vue 3 / TS | my.mynet.club | **用户交互前端**（社区域） |
+| **mynet_gui** | Quasar v2 / Vue 3 / TS | 用户本地 `127.0.0.1:8096/gui/`（原 `my.mynet.club` 已于 2026-12-25 下线） | **用户交互前端**（社区域） |
 | **mynet_web** | Vue 3 / TS / Vite | www.mynet.club | 官网 / 项目主页（**不是** WebUI） |
 | **mynet_gnb** | C / GNU Make | 由 CTL 分发 | GNB P2P VPN 核心（上游 fork + 补丁包） |
 | **mynet_utc** | C / GNU Make | 由 CTL 分发 | UDP→TCP 隧道转换器 |
@@ -129,7 +129,7 @@ mynetd（心跳组装 · WS）
 | gw.mynet.club | mynet_gateway（节点面 WS + `/v1/relay`） | prod |
 | admin.mynet.club | 框架 platform/operator SPA（**不是** 后端管理面） | prod |
 | ctl.mynet.club / ctl.mynet.local | mynet_ctl | prod / dev |
-| my.mynet.club / my.mynet.local | mynet_gui | prod / dev |
+| ~~my.mynet.club~~ / my.mynet.local | mynet_gui（**2026-12-25 公网已下线**，改用户本地操作） | 已退役 / dev |
 | www.mynet.club / www.mynet.local | mynet_web | prod / dev |
 
 > 本机 API / WebUI 端口 **8096**（8192 已被占用，勿漂移）。gateway 8097。

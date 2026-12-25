@@ -3,7 +3,7 @@
 | 属性 | 值 |
 |------|-----|
 | **技术栈** | Quasar v2 / Vue 3 / TypeScript 5.9 / Pinia / ECharts |
-| **域名** | my.mynet.club |
+| **域名** | ~~my.mynet.club~~（**2026-12-25 已下线**，统一在用户本地 `127.0.0.1:8096/gui/` 操作） |
 | **本地** | my.mynet.local (dev :5173) |
 | **角色** | Web 管理前端（SPA + Desktop + Mobile） |
 

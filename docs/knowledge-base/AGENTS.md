@@ -224,7 +224,7 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 - **tag 只能由发布流水线推送**：dsplat 通用发布工具（`dsplat/dsplat_skills/skills/mynet-release`） 在 `make check`、打包和证据校验通过后写批准；开发机没有批准记录，tag 一律拒绝（bare 仓同理）。不按主机名/IP 区分机器。
 - **发布按仓库配置执行**：根目录 `release.json` 定义 build/test/sanitize/package/verify 与是否要求 P3；build 只编译，test 通过后 release 才打包、写批准、推 tag。通用工具由 dsplat 维护，各仓维护自己的配置。客户端 v2 发行见[发布职责与入口](spec/release-ownership.md)。
 - **deploy 是发布后的独立阶段**：`commands.deploy` 只在 `released` 后执行，消费 package 产物、不重新构建；web 部署必须保留版本目录与切换前快照，健康检查失败自动回滚。gui 已接入 `scripts/release_deploy.sh`，部署机需要目标站点的 SSH 权限。
-- **部署拓扑（2026-11-13）**：gateway 在 `mynet`，GUI 与其他业务在 `xiawo`；`my.mynet.club` 是 Cloudflare 后面的公网域名，部署走 `xiawo` 别名（`admin@xiawo`），不要直连公网域名的 22 端口。
+- **部署拓扑（2026-12-25 更新）**：gateway 在 `mynet`，业务后端在 `xiawo`；`my.mynet.club` **已下线**（2026-12-25 裁定），以后所有 C 端用户操作一律在用户本地客户端 / 本地 WebUI（`127.0.0.1:8096/gui/`）完成，不再部署独立公网 GUI 站点。
 - **`make check` / `scripts/check.py` 仍是人工入口**：推送不再触发选测；人工全量验证与发布流水线使用同一套 `make` 入口。
 - **例外：`mynet_agent`、`mynet_gnb`** 仍由各自的多平台矩阵 CI 构建并分发到 ctl，tag 由该矩阵使用；在流水线支持同版本多 leg 之前，不要把本节的 tag 批准钩子套到这两个仓（会直接阻断它们的发布）。agent 的一次 `make dist` 覆盖 11 条平台腿且依赖 gui/desktop 产物；gnb 以 `packages/RELEASE-SOURCES` 的 `release_source_commit` 为构建源并保留补丁溯源，二者都不能用单 worktree 的单产物模型替代。
 - **`mynet_web`** 已上分层门禁，构建已真实落地（`vue-tsc --noEmit && vite build`），但**没有 `release.json`**（构建占位的债见 CPI-45）；发布接入仍待做。
@@ -380,7 +380,7 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 | repo | 角色 | 决策 |
 |---|---|---|
 | `mynet_agent` | Go — mynetd（纯通信）+ mynet（执行器）+ mynet_gateway + mynet-updater | **新建 + 整理式搬运** |
-| `mynet_gui` | Vue3+Quasar — **用户交互前端**（社区域，服务后端，`my.mynet.club`） | **挂载，不动结构** ⚠️ T2-6 的载体 |
+| `mynet_gui` | Vue3+Quasar — **用户交互前端**（仅随客户端内嵌于用户本地 `127.0.0.1:8096/gui/`；原 `my.mynet.club` 已于 2026-12-25 下线） | **挂载，不动结构** ⚠️ T2-6 的载体 |
 | `mynet_web` | **官网 / 项目主页**（`www.mynet.club`） | 挂载；**不是** WebUI |
 | `mynet_desktop` | 非 OpenWrt 平台适配 | **新建** |
 | `mynet_api` | Laravel — 业务权威 | **新建 + 整理式搬运**，**按需 module（31→3~4）** |

@@ -148,7 +148,7 @@ font-family: 'JetBrains Mono', 'Fira Code', Consolas,
 
 | 域名 | 中文名 | English | 项目 |
 |------|--------|---------|------|
-| my.mynet.club | 用户控制台 | User Console | mynet_gui |
+| ~~my.mynet.club~~ | 用户控制台（**2026-12-25 已下线**，改用户本地 `127.0.0.1:8096/gui/`） | User Console (retired) | mynet_gui |
 | ctl.mynet.club | 软件分发中心 | Distribution Center | mynet_ctl |
 | console.mynet.club | 租户管理 | Tenant Console | mynet_api |
 | www.mynet.club | 官网 | Website | mynet_web |

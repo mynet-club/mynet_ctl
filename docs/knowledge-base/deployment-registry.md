@@ -19,7 +19,7 @@
 |------|------|---------|--------|---------|---------|
 | **mynet_ctl** | Laravel 12 | ctl.mynet.club | **xiawo** `18.141.199.14` / `172.26.4.91` | `/data/app/mynet.club/ctl` | `cd mynet_ctl && bash scripts/deploy/deploy.sh` |
 | **mynet_api** | Laravel 12 | api.mynet.club（API）<br>console.mynet.club（租户管理） | **xiawo** 同上 | `/data/app/mynet.club/api` | 发布流水线 `deploy`（推荐）<br>人工 `./manage-prod.sh deploy` |
-| **mynet_gui** | Vue 3 / Quasar | my.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/my/public` | 发布流水线 `deploy`（推荐）<br>人工 `bash deployment.sh` |
+| **mynet_gui** | Vue 3 / Quasar | ~~my.mynet.club~~（**2026-12-25 已下线**） | —（改为用户本地内嵌） | ~~`/data/app/mynet.club/my/public`~~ | 已停止公网部署；所有操作在用户本地 `127.0.0.1:8096/gui/` 完成 |
 | **mynet_web** | 静态站点 | www.mynet.club | **xiawo** 同上 | `/data/app/mynet.club/www` | ⚠️ **无部署脚本** |
 | **mynet_gateway** | Go（源码在 mynet_agent：`cmd/mynet_gateway` + `gateway/`，非独立仓） | gw.mynet.club | **`.180`** `172.26.3.227` | `/opt/mynet/bin/mynet_gateway` | systemd `mynet-gateway.service` |
 | **sub / xray / client** | 工具面 | sub/xray/client.mynet.club | **`.180`** 留 | 各自路径 | 不随业务迁移 |
@@ -74,7 +74,7 @@ gateway 绑私网 `172.26.3.227:8097`（带 `-internal-token`），upstream `htt
 | ctl.mynet.club | mynet_ctl | prod |
 | api.mynet.club | mynet_api（API） | prod |
 | console.mynet.club | mynet_api（租户管理） | prod |
-| my.mynet.club | mynet_gui | prod |
+| ~~my.mynet.club~~ | mynet_gui（**2026-12-25 已下线**） | 已退役（改用户本地） |
 | www.mynet.club | mynet_web | prod |
 | gw.mynet.club | mynet_gateway（节点面入口） | prod |
 | admin.mynet.club | 框架 platform/operator SPA（**非** 后端） | prod |
@@ -243,7 +243,7 @@ cd mynet_api && ./manage-prod.sh deploy
 | `SESSION_SAME_SITE` | 保持 `lax` | console 的 POST 走 api 组，而 **api 组没有 `VerifyCsrfToken`** ⇒ 挡 cross-site 的只有这一条（`config/session.php:202`）。改成 `none` 等于只剩浏览器默认值在守 |
 | `SESSION_SECURE_COOKIE` | `true` | 全 HTTPS 站点 |
 | `CACHE_STORE` / `QUEUE_CONNECTION` | `redis` / `redis` | 见 §8.7 第 1 条：**Redis 是现役硬依赖，本仓取证不到它在生产是否常驻** |
-| `CORS_ALLOWED_ORIGINS` | 含 `https://my.mynet.club`（用户面 GUI） | console **不需要**加进来（同源）；这一条只管跨站的 GUI |
+| `CORS_ALLOWED_ORIGINS` | 原含 `https://my.mynet.club`（**2026-12-25 已下线**） | console **不需要**加进来（同源）；GUI 已改为用户本地访问 |
 | `APP_URL` | `https://api.mynet.club` | 只影响生成的绝对 URL，不参与 stateful 判定（判定看 `SANCTUM_STATEFUL_DOMAINS`） |
 
 ### 8.5 数据库动作：两件，都要 DBA 手工执行
