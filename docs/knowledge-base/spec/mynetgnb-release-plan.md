@@ -8,11 +8,20 @@
 
 | 本地工作树 | 用途 | 固定输入 |
 |---|---|---|
-| `mynet_gnb_stable` · `candidate/1.7.0-stable` | 首次 Stable 1.7.0.1 内部候选 | 从 Beta 已提交的 `6e119c2` 切出，版本提交 `90ae65c3c9fca5707b03a56aa9117c464d073ee9`。上游仍为 `db5c54b`，协议 1.7.0。不含 Beta 工作树未提交的移动端改动 |
+| `mynet_gnb_stable` · `candidate/1.7.0-stable` | 受管 Stable 1.7.0.1 内部候选 | 构建入口 `af2770a`，产品源码 `a2a4abd06ffd749605dadf396312fc35970de7ce`。作者快照 `db5c54b`，协议 1.7.0 |
+| `mynet_gnb_integration` · `integration/1.7.0-consolidation` | 受管 Beta 内部候选 | 构建入口 `fdd52f6`，产品源码 `feb157b5397575d8cfb28f37cf12f5b64ab21c9e` |
 | `mynet_gnb_beta` · `candidate/1.7.0-beta` | 继续跟进 Dev 与新功能 | 保留现有内部锁 `ab97301` 及在途修改，后续单独验证、更新 |
 | `mynet_gnb` · `main` | 历史生产对照 | 切换前不改生产锁。禁止用旧源码生成 1.7.0 包 |
 
 **作者正式发布后**，固定 Release 的正式证据、标签解析值与源码摘要。以 `db5c54b` 为对照检查原版增量和受管钩子冲突，基于正式源码重新集成。撤销特例，使用新的正式来源锁及维护修订（建议 1.7.0.2），重新验证受管 Probe、Proxy、UTC、混组和升级恢复。首发例外不能自动开启分发，正式版同步也不自动改生产指向。若正式版先于候选通过验收到达，优先转向正式基线，未发出的候选不再推进。
+
+### 2026-12-27 Stable 复验与混组迁移
+
+核对[作者发布页](https://github.com/opengnb/opengnb/releases)及远端标签，最新正式版为 1.6.9（`4948ca6`）。本轮仅在同一 Dev 快照上移植移动端探测、UTC 暂停、出口健康与转发修复。来源校验已拒绝旧候选 `90ae65c`。Desktop `08479c1` 跟随新 Stable，旧生产锁不变。以下首次候选记录仅作历史对照。
+
+- macOS ARM64、Linux x64 和 Windows x64 编译通过。macOS 扩展矩阵、Android JNI 八种组合、iOS 桥接及出口测试通过。Windows 未在实机运行。
+- Linux 独立网络命名空间运行 `tests/test_proxy_live.py BIN_DIR --cycle`，验证三出口、全关、恢复、主出口退出和重启。移动端特性测试程序在隔离丢包后恢复收发。真实 NAT、移动端实机和覆盖升级另验。
+- 混组使用 `tests/test_proxy_live.py CLIENT_DIR --peer-bins EXIT_DIR`。1.7.0.1 客户端对三个 1.6.9.2（`f5cbfff`）出口逐个热切换，每组 100/100 到达指定出口。反向用 `--fixed-exit 2`、`3`、`4` 分别冷启动，每组 100/100。旧客户端运行中从 2 切到 3 时仍有 100/100 到达 2，全旧版对照也复现。需要热切换时先升级客户端，未升级时不要仅凭配置写入判定实际出口。此结果仅覆盖隔离 TUN 和静态端点。
 
 ### 1.7.0.1 首次候选验收记录
 
