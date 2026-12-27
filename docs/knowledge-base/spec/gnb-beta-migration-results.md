@@ -129,3 +129,27 @@ unshare -n python3 scripts/test-gnb-nat.py "$BETA_BIN" "$BETA_BIN"
 
 - 客户端依次运行 1.6.9、切换整套 Beta、强制终止后由 systemd 自动重启 Beta、回滚到原套件。对端始终为 Beta。四阶段经实际内核 SNAT 和 TUN 各正反 5 次，共 40/40。停服后客户端 TUN 消失，临时单元已回收。纯 Beta 对照组 10/10。将 Beta 误作旧版时被拒绝。
 - 本次以原子替换测试套件目录链接验证服务和数据面恢复。没有调用正式升级器、安装生产服务或切换发布渠道。完整签名包及存量受管身份的升级验收仍需另测。前次 Orb 残留目录已在虚拟机内核对并删除。
+
+## Linux 签名包与出口接口复验（2026-12-28）
+
+Agent c756862 增加可选的 TestSignedGNBLinuxLab。Orb Ubuntu ARM64 中以独立网络命名空间运行。产品输入仍为 f09d185，另加测试文件，使用 41fd676 中的 NAT 脚本。三个 GNB 源码目录分别从 9dd71bc、feb157b、90ae65c 的本地归档构建。最后一个仅用于验证历史版本保护，未恢复候选定位。
+
+复验目录需包含以下内容。测试进程自行生成一次性测试签名，不能用于发行。
+
+- bin 内为 Linux ARM64 的 mynet、mynetd（本地测试版本 0.5.0-rc.15）和 mynet-updater 1.1.5。使用 CGO_ENABLED=0，未构建发行版文件传输扩展。
+- legacy、mynet_gnb_integration、four 各含对应版本的 gnb、gnb_ctl、gnb_es、gnb_crypto。
+- scripts/test-gnb-nat.py 和用 go test -c 编译的 mynet/upgrade 测试程序 upgrade.test。
+
+在独立 Linux 虚拟机的复验目录执行，要求具备 unshare、TUN、nft 和 iproute2。未设置测试变量时此用例跳过。
+
+```sh
+MYNET_GNB_PACKAGE_LAB="$PWD" unshare -n ./upgrade.test -test.v -test.timeout=6m -test.run '^TestSignedGNBLinuxLab$'
+```
+
+1. 真实 V2 事务执行器安装 Agent、Updater 和 1.6.9 四件套。改动 Beta 压缩包一个字节后，验签拒绝，活动代次未变。
+2. 测试签名有效但混入旧版 gnb_ctl 的套件触发 R2 检查，事务自动回滚，恢复旧版流量。
+3. 正常安装 1.7.0-beta。重复同一请求保持事务 ID，未重复激活。手动回滚恢复初始代次。
+4. 单独安装历史 1.7.0.1 后拒绝降级到 Beta，活动代次及四个程序保持不变。
+5. 每次检查从 current/bin 比对实际四件套文件。五次激活或恢复各经双向 SNAT 和 TUN 探测 10 次，共 50/50。用隔离探测回调代替系统服务控制，未调用生产签名或在用服务。真实 systemd 的验证见上一节，二者尚未覆盖存量设备身份和线上升级通道。
+
+第三批冻结提交再测仍为 HTTP 200、runtime reads=0。仅叠加 Agent 的 mynetd/localapi/proxy_api.go 和 LuCI 的 root/usr/share/rpcd/ucode/mynet.uc 无法编译，缺少 shared/domain/config_schema.go 的 RuntimeExits 和 mynetd/localapi/acceleration_api.go 的 requireConsumerAcceleration。加入两者后接口检查通过。重复节点的策略测试还依赖 shared/domain/proxy_policy.go。隔离副本加入上述文件、两个相关测试文件及 LuCI 的 proxy.js 后，TestRuntimeExitsPreservesGatewayPlan、TestExitRuntimeOptInAndExplicitClear 和 check-gnb-exit-contract.sh 均通过。该脚本用模拟 CLI 输出验证 HTTP 与 LuCI 的数据约定。工作区变更仍未计入冻结锁，实际 CLI 和本地界面需待交付后复验。
