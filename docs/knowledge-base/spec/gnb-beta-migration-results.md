@@ -65,3 +65,9 @@ python3 scripts/gnb_beta_inputs.py verify "$batch/source"
 - Windows 服务、macOS 测试 launchd、OpenWrt 原生包安装及路由恢复需在独立环境完成。跨平台升级与回滚需核实旧版数据、设备身份、包摘要、隧道恢复和不可自动降级的 1.7.0.1。现有程序和事务测试仅覆盖其中一部分。
 - 并行任务提交 Agent proxy_api.go、OpenWrt mynet.uc 等入口后，按提交重新冻结输入，验证本地 WebUI 和 LuCI 的实际出口列表及选中层。当前提交只对服务端具备相应字段的情况提供展示。未将并行任务的改动纳入本次提交。
 - 维持 Beta。上游正式源码、授权边界、跨端验收和正式构建仍按版本计划单独核实。
+
+## 追加复验（2026-12-28）
+
+- Agent b36b3b3 仅增加 Darwin 测试文件，产品输入锁仍指向 f09d185。以 MYNET_TEST_USER_LAUNCHD=1 运行 TestLaunchdUserService，临时用户域的 sleep 服务经过两轮启动、确认运行、停止和卸载，退出后服务不存在。TestLaunchdUnloadAndRetry 同时通过。未启动系统域守护程序，原有系统域测试仍缺专用 plist。
+- 通过 sh scripts/check-gnb-exit-contract.sh <隔离快照目录> 复核第三批。脚本将模拟的 CLI 输出送入真实 Agent HTTP handler，再把 JSON 响应交给 LuCI 的恢复标签函数，同时核对 RPC 查询参数。没有访问运行中的路由器。覆盖未请求实时数据、恢复中、旧字段缺失、不可达、未知节点及活动层保持。
+- 冻结的 8 仓输入复核 3519 个文件一致。上述接口验收在冻结版本返回 HTTP 200 但实时读取次数为 0，因此没有通过。包含并行工作区改动的隔离副本通过，TestExitRuntimeOptInAndExplicitClear 也通过。两类输入严格分开，待相关提交交付后更新锁并复验。该检查不替代设备级测试。
