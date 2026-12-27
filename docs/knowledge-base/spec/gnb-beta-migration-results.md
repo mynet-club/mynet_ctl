@@ -153,3 +153,13 @@ MYNET_GNB_PACKAGE_LAB="$PWD" unshare -n ./upgrade.test -test.v -test.timeout=6m 
 5. 每次检查从 current/bin 比对实际四件套文件。五次激活或恢复各经双向 SNAT 和 TUN 探测 10 次，共 50/50。用隔离探测回调代替系统服务控制，未调用生产签名或在用服务。真实 systemd 的验证见上一节，二者尚未覆盖存量设备身份和线上升级通道。
 
 第三批冻结提交再测仍为 HTTP 200、runtime reads=0。仅叠加 Agent 的 mynetd/localapi/proxy_api.go 和 LuCI 的 root/usr/share/rpcd/ucode/mynet.uc 无法编译，缺少 shared/domain/config_schema.go 的 RuntimeExits 和 mynetd/localapi/acceleration_api.go 的 requireConsumerAcceleration。加入两者后接口检查通过。重复节点的策略测试还依赖 shared/domain/proxy_policy.go。隔离副本加入上述文件、两个相关测试文件及 LuCI 的 proxy.js 后，TestRuntimeExitsPreservesGatewayPlan、TestExitRuntimeOptInAndExplicitClear 和 check-gnb-exit-contract.sh 均通过。该脚本用模拟 CLI 输出验证 HTTP 与 LuCI 的数据约定。工作区变更仍未计入冻结锁，实际 CLI 和本地界面需待交付后复验。
+
+## 解锁后的双机复验（2026-12-28）
+
+此次两台手机均已解锁。iPhone 此前的证书与锁屏阻塞已解除。UI 测试程序在启用系统自动化时超时，改用 SwiftUI 宿主和普通 XCTest，无需打开 UI 自动化。入口仍为 scripts/test-gnb-ios-offline.sh。执行时占用 Roam 测试程序标识，复验后从同批 iOS 归档的 tests/roam-ui 重新 build-for-testing 并安装 RoamUITests-Runner，未启动切网用例。MyNet 仍为 Build 25。
+
+iPhone 13 的八项测试全部通过。覆盖蜂窝租约变化与停滞恢复判断、出口链路状态、原生选择器故障切换、启动默认出口、数据包桥接、UTC 启动门控、UTC 策略及 UDP 回环收发。桥接用真实 PacketFlowBridge 和内存模拟的 NEPacketTunnelFlow，送达 4097 个交替 IPv4、IPv6 包，重绑期间写入未阻塞。UTC 启动门控使用隔离的模拟承载，策略和 UDP 回环使用真实设备静态库。
+
+Android ARM64 在临时目录重跑原生选择器、peer、traffic、endpoint、Smart DNS、两组 Go 桥接共六项用例、Kotlin MobilePath，以及 UTC 策略、运行时和转发，全部通过。临时目录已清理，原应用 1.7.38-local.13 进程号未变。
+
+以上证据只覆盖真机上的隔离测试程序。未启动系统 VPN，未执行 Wi-Fi 与蜂窝网络的物理切换，未替换在用 MyNet。实际扩展与 VpnService 的承载切换仍待隔离网络验收。
