@@ -1,6 +1,6 @@
 # MyNet 生态系统知识库
 
-> [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · Beta 跟踪作者 Dev，Stable 长期跟踪作者 Release（1.7.0.1 首次过渡例外）。Mynet 1.7.0 双线均须带 Probe，独立开源 MynetGNB 排除 Probe。
+> [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · 当前仅维护 1.7.0-beta，合入作者正式版并验收后转为 1.7.0，再开 1.7.1-beta。受管版须带 Probe，独立开源 MynetGNB 排除 Probe。
 
 > [发布职责与入口](spec/release-ownership.md) · 客户端 v2 发布、100.20 直传与通用流水线
 

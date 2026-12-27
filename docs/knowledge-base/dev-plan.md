@@ -1,6 +1,6 @@
 > 2026-10-15执行入口：[v1交付收口Playbook](spec/v1-delivery-closure-playbook.md)。DC工作包是H/O/L既有任务的交付拆分，不新增或覆盖本表任务ID；自动化通过与实机验收分别登记。
 
-> [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · Beta 跟踪作者 Dev，Stable 长期跟踪作者 Release（1.7.0.1 首次过渡例外）。Mynet 1.7.0 双线均须带 Probe，独立开源 MynetGNB 排除 Probe。
+> [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · 当前仅维护 1.7.0-beta，合入作者正式版并验收后转为 1.7.0，再开 1.7.1-beta。受管版须带 Probe，独立开源 MynetGNB 排除 Probe。
 
 > [OpenGNB 与移动端专项 P5–P9 规划及验收](spec/opengnb-extension-architecture.md)。平台独立、扩展独立、承载可替换。公共 UTC 范围仅限客户端，MyNet 受管策略继续生效。
 
@@ -8,7 +8,7 @@
 
 > [Probe V2 待办](spec/gnb-probe-v2-todo.md) · 多出口与静默策略、运营商和省份优先级、历史数据辅助调度。独立规划，未实施。
 
-> [租户网关辅助探测 W1–W4（规格 §7）](spec/gnb-gateway-assisted-probe.md) · W1 已本地联调，W2 冷离线 30 分钟对照通过，W3 已接入两种索引停推，安全索引支持按需调度与精准队列，W4 已接入单索引观测、UDP 明确拒绝识别、按类型调度与热 FWD 选路，已完成隔离 TUN 功能联测，双严格对称 NAT 保持中继，待真实 NAT 与统计性能验收。按 W1 注册、自有域名强制与客户反代持证回源至 `gw-<slug>.mynet.club`（§2.1） → W2 离线停推与 NAT 观测 → W3 可插拔探测控制 → W4 中继与直连切换推进。GNB 的 Beta 基线跟踪作者 Dev，Stable 基线跟踪作者正式 Release（受管 1.7.0.1 首次过渡例外），两线独立验收、无需同步上线。Mynet 1.7.0 双线均须编入 Probe，独立开源 MynetGNB 排除 Probe。性能对照见 §7.4。Owner 解绑恢复从本地客户端或本地 WebUI 发起。
+> [租户网关辅助探测 W1–W4（规格 §7）](spec/gnb-gateway-assisted-probe.md) · W1 已本地联调，W2 冷离线 30 分钟对照通过，W3 已接入两种索引停推，安全索引支持按需调度与精准队列，W4 已接入单索引观测、UDP 明确拒绝识别、按类型调度与热 FWD 选路，已完成隔离 TUN 功能联测，双严格对称 NAT 保持中继，待真实 NAT 与统计性能验收。按 W1 注册、自有域名强制与客户反代持证回源至 `gw-<slug>.mynet.club`（§2.1） → W2 离线停推与 NAT 观测 → W3 可插拔探测控制 → W4 中继与直连切换推进。GNB 当前仅维护 1.7.0-beta，合入作者正式 Release 并验收后转为 Stable。受管产品须编入 Probe，独立开源 MynetGNB 排除 Probe。性能对照见 §7.4。Owner 解绑恢复从本地客户端或本地 WebUI 发起。
 >
 > 普通和安全索引已通过 Probe v1 接收停推策略。W2 分别测试冷启动离线、已有地址后离线（覆盖最后一次推送后 145 秒及之后）和在线但不可达。记录过渡期与稳态包数，零包门禁未通过时不得标记完成。独立 UDP 套接字的观测结果仅作参考，无法确认 GNB 映射时按未知处理。
 
