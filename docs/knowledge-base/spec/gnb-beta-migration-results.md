@@ -93,3 +93,17 @@ python3 scripts/test-gnb-openwrt-vm.py "$OPENWRT_QCOW2" "$ARTIFACT_DIR"
 ```
 
 Agent b36b3b3 和 OpenWrt 5038552 的实时出口入口仍有工作区改动，未更新冻结锁。第三批的已提交接口验收仍待交付。
+
+## 本地制品核对
+
+[制品目录](../../../scripts/gnb-beta-artifacts.json)将当轮审核的目标、架构和摘要与完整冻结输入绑定。在 ctl 根目录执行下列命令，第四个位置参数传入本地制品文件，清单保存在源码目录外。设备和模拟器分别传入对应的 PacketTunnel.debug.dylib。Android 使用完整 Debug APK，macOS 和 Linux 使用 gnb，OpenWrt amd64 使用 gnb，OpenWrt arm64 使用本轮 IPK。
+
+```sh
+python3 -B scripts/gnb_beta_artifacts.py record "$INPUT_ROOT" ios-device "$DYLIB" "$BATCH/device.json"
+python3 -B scripts/gnb_beta_artifacts.py verify "$INPUT_ROOT" ios-device "$DYLIB" "$BATCH/device.json"
+python3 -B scripts/check_gnb_beta_artifacts.py "$INPUT_ROOT" ios-device "$DYLIB"
+```
+
+清单列出源码锁、工具提交、移动适配文件摘要、预期扩展与目标制品摘要。record 仅接受目录内已审查的摘要，拒绝覆盖已有记录。外部源码路径或禁用扩展的环境会留下开发标记，verify 拒绝该记录。升级输入或重新构建后必须重新审查目标和摘要。此检查只识别本地已知制品，不能从二进制证明编译选项、构建历史或当前运行进程的身份。安装器仍需通过 Desktop 原有四件套检查。
+
+本次从本地留存的 iOS 设备与模拟器动态库、macOS ARM64 gnb、OpenWrt ARM64 IPK 重新生成并核验。Android、Linux amd64、OpenWrt amd64 仅收录前次编译记录，未取回原制品复验。反例覆盖替换制品、错误 Agent 提交、移除 Probe、外部源码目录及禁用受管扩展。
