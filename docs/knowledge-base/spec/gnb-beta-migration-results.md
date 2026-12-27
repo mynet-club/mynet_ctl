@@ -107,3 +107,25 @@ python3 -B scripts/check_gnb_beta_artifacts.py "$INPUT_ROOT" ios-device "$DYLIB"
 清单列出源码锁、工具提交、移动适配文件摘要、预期扩展与目标制品摘要。record 仅接受目录内已审查的摘要，拒绝覆盖已有记录。外部源码路径或禁用扩展的环境会留下开发标记，verify 拒绝该记录。升级输入或重新构建后必须重新审查目标和摘要。此检查只识别本地已知制品，不能从二进制证明编译选项、构建历史或当前运行进程的身份。安装器仍需通过 Desktop 原有四件套检查。
 
 本次从本地留存的 iOS 设备与模拟器动态库、macOS ARM64 gnb、OpenWrt ARM64 IPK 重新生成并核验。Android、Linux amd64、OpenWrt amd64 仅收录前次编译记录，未取回原制品复验。反例覆盖替换制品、错误 Agent 提交、移除 Probe、外部源码目录及禁用受管扩展。
+
+## Android UTC 和 Linux 服务复验（2026-12-28）
+
+### Android ARM64 真机
+
+ctl 34afc0b 在独立编译目录内构建，测试在手机的临时目录执行。从 ctl 仓运行 `bash scripts/test-gnb-android-utc.sh "$INPUT_ROOT"`，可选第二个参数为编译机已有的 openssl-3.5.10.tar.gz 绝对路径，由构建脚本校验摘要。无需安装 APK。原 MyNet 进程在测试前后保持不变。
+
+- 使用 Android 构建宏执行 UTC 策略与运行时测试。IPv4 和 IPv6、续期与状态重置、原生地址保留、发送失败、过期、撤销及延迟到达的桥接路径通过。转发样例使用回环套接字，沿用测试 Makefile 的 GNB_NO_PROBE，不能证明全量 Probe 或 VpnService 的业务路径。
+- 服务、代次与断写测试仅调整临时目录。覆盖配置丢失、状态 v1 到 v2、重启后的代次保护、单副本损坏和恢复，初次写入与更新共 288 例通过。
+- 真实 ARM64 libutcd.so 连续 100 次启停，检查重复启动被拒、重复停止、线程数、文件描述符和信号处理器。测试回调拒绝建立网络连接。未验证系统 VPN 授权、保护套接字后的实际传输或切换无线网络。
+
+### Orb Linux ARM64
+
+使用 Agent 41fd676 的测试脚本，Agent CLI 仍从 f09d185 构建。1.6.9 来源 9dd71bc，Beta 来源 feb157b。两套四件套各自构建，配置与测试身份在同一临时目录中保留。使用 systemd 255 的独立临时单元，执行真实的 `mynet utc driver-run --binary … -c … --systemd`，启动前校验版本，启动后核对进程文件及网络命名空间。只在独立虚拟机运行。
+
+```sh
+unshare -n python3 scripts/test-gnb-nat.py "$LEGACY_BIN" "$BETA_BIN" --agent "$MYNET_CLI"
+unshare -n python3 scripts/test-gnb-nat.py "$BETA_BIN" "$BETA_BIN"
+```
+
+- 客户端依次运行 1.6.9、切换整套 Beta、强制终止后由 systemd 自动重启 Beta、回滚到原套件。对端始终为 Beta。四阶段经实际内核 SNAT 和 TUN 各正反 5 次，共 40/40。停服后客户端 TUN 消失，临时单元已回收。纯 Beta 对照组 10/10。将 Beta 误作旧版时被拒绝。
+- 本次以原子替换测试套件目录链接验证服务和数据面恢复。没有调用正式升级器、安装生产服务或切换发布渠道。完整签名包及存量受管身份的升级验收仍需另测。前次 Orb 残留目录已在虚拟机内核对并删除。
