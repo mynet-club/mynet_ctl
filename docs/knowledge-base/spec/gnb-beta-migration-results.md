@@ -1,6 +1,6 @@
 # 1.7.0-beta 新架构迁移验证记录
 
-2026-12-28 本地验证。唯一活跃 GNB 线为 beta/1.7.0。未推送、打标签、签发正式包、安装到在用设备或变更生产渠道。参见[迁移前审计](gnb-platform-audit-1.7.0-beta.md)及[版本计划](mynetgnb-release-plan.md)。
+2026-12-28 本地验证。唯一活跃 GNB 线为 beta/1.7.0。未推送、打标签、签发正式包、替换在用设备上的 MyNet 应用或变更生产渠道。参见[迁移前审计](gnb-platform-audit-1.7.0-beta.md)及[版本计划](mynetgnb-release-plan.md)。
 
 ## 过去 24 小时的移动改动
 
@@ -61,8 +61,8 @@ python3 scripts/gnb_beta_inputs.py verify "$batch/source"
 
 ## 剩余准入条件
 
-- 移动端使用专用设备和隔离网络，核对首次受管、双向应用流量、承载计数、授权撤销、换网与停止重连。iOS 增测 App Group、后台移交和 Jetsam 峰值。Android 增测 socket 保护和 VpnService 重绑。禁止以在用设备替代。
-- Windows 服务、macOS 测试 launchd、OpenWrt 原生包安装及路由恢复需在独立环境完成。跨平台升级与回滚需核实旧版数据、设备身份、包摘要、隧道恢复和不可自动降级的 1.7.0.1。现有程序和事务测试仅覆盖其中一部分。
+- 移动端使用专用设备和隔离网络，核对首次受管、双向应用流量、承载计数、授权撤销、换网与停止重连。iOS 增测 App Group、后台移交和 Jetsam 峰值。Android 增测 socket 保护和 VpnService 重绑。在用设备只执行获准的离线测试，保持当前网络和 VPN 配置。
+- 本轮按要求跳过 Windows。macOS 系统域服务和 OpenWrt 实际隧道路由恢复仍需在独立环境完成。跨平台升级与回滚需核实旧版数据、设备身份、包摘要、隧道恢复和不可自动降级的 1.7.0.1。现有程序和事务测试仅覆盖其中一部分。
 - 并行任务提交 Agent proxy_api.go、OpenWrt mynet.uc 等入口后，按提交重新冻结输入，验证本地 WebUI 和 LuCI 的实际出口列表及选中层。当前提交只对服务端具备相应字段的情况提供展示。未将并行任务的改动纳入本次提交。
 - 维持 Beta。上游正式源码、授权边界、跨端验收和正式构建仍按版本计划单独核实。
 
@@ -71,3 +71,25 @@ python3 scripts/gnb_beta_inputs.py verify "$batch/source"
 - Agent b36b3b3 仅增加 Darwin 测试文件，产品输入锁仍指向 f09d185。以 MYNET_TEST_USER_LAUNCHD=1 运行 TestLaunchdUserService，临时用户域的 sleep 服务经过两轮启动、确认运行、停止和卸载，退出后服务不存在。TestLaunchdUnloadAndRetry 同时通过。未启动系统域守护程序，原有系统域测试仍缺专用 plist。
 - 通过 sh scripts/check-gnb-exit-contract.sh <隔离快照目录> 复核第三批。脚本将模拟的 CLI 输出送入真实 Agent HTTP handler，再把 JSON 响应交给 LuCI 的恢复标签函数，同时核对 RPC 查询参数。没有访问运行中的路由器。覆盖未请求实时数据、恢复中、旧字段缺失、不可达、未知节点及活动层保持。
 - 冻结的 8 仓输入复核 3519 个文件一致。上述接口验收在冻结版本返回 HTTP 200 但实时读取次数为 0，因此没有通过。包含并行工作区改动的隔离副本通过，TestExitRuntimeOptInAndExplicitClear 也通过。两类输入严格分开，待相关提交交付后更新锁并复验。该检查不替代设备级测试。
+
+## 设备及虚拟机复验（2026-12-28）
+
+再次导出锁定的 8 仓，测试前后校验 3519 个文件一致。GNB 使用 feb157b。以下测试均未切换手机网络或连接生产节点。
+
+| 环境 | 操作和观测 | 范围 |
+|---|---|---|
+| Android ARM64，API 37 | 在 adb 临时目录执行独立程序。peer、traffic、endpoint、Smart DNS、两组 Go 桥接的 6 项测试通过。ART 运行 MobilePathTest 通过，覆盖蜂窝地址变化、层级、接收证据、到期和重启。NDK 编译实际 Proxy 选择器，复用 iOS 出口样例，补测缺少 PONG 时的原生中继和两个入口逐个关闭。选择、过期、切换、恢复及全部关闭均符合预期 | 手机原应用 1.7.38-local.13 的进程号保持不变。未启动 VpnService，未进行物理换网 |
+| iPhone 13，iOS 27.0.1 | 独立 XCTest 使用真实 ExitLinkState、GnbConfigParser 和设备静态库。测试构建通过。首次启动被系统拒绝，提示开发者证书未受信任。加入原生选择器后重试，设备锁屏超时 | 未取得真机用例结果。复用 Roam 开发测试程序标识，未替换 MyNet Build 25，未执行切网自动化 |
+| Orb Linux ARM64 | 在独立网络命名空间里，内核 SNAT 正反各 5/5。三出口分配 2054、652、294，共 3000/3000。逐级故障、全关零送达、恢复和进程重启通过。UTC v3 Relay 帧从 0 到 53，Control 数据帧为 0，撤销阻断 TUN 和代理 TCP，重新授权后恢复 | 独立虚拟链路，未改宿主网络 |
+| QEMU OpenWrt 24.10.1 ARM64 | SDK 24.10.8 构建本地 mynet-gnb 1.7.0~beta-r261227172。无网卡、临时磁盘上 opkg 安装，核对四个程序和 GNB 版本，卸载后四个文件均不存在，路由表前后一致。驱动混版、版本排序、旧版识别、所有权、原生安装、套件状态、事务及旧版保护共 8 项通过。原盘 SHA256 不变 | 事务使用模拟服务，覆盖 7 个阶段及手动回滚子用例。安装卸载未启动真实隧道。未做在用路由器升级 |
+
+本轮本地 IPK SHA256 为 `3249428bdce8ddc236f80a5d970d81caca5509dd103021401db14d9ce2cf80cc`。未发布。
+
+复验入口为 ctl 6ded1db。以下命令默认只编译 iPhone 用例。第三个参数传入已授权并解锁的设备 UDID 才尝试执行，使用已有的 Roam 测试程序标识。OpenWrt 制品目录应只含一个对应 IPK，另放同批 Linux ARM64 的 mynet/driver 和 mynet/upgrade 测试程序，分别命名为 driver.test 和 upgrade.test。
+
+```sh
+bash scripts/test-gnb-ios-offline.sh "$INPUT_ROOT" "$IOS_ARM64_LIBGNB"
+python3 scripts/test-gnb-openwrt-vm.py "$OPENWRT_QCOW2" "$ARTIFACT_DIR"
+```
+
+Agent b36b3b3 和 OpenWrt 5038552 的实时出口入口仍有工作区改动，未更新冻结锁。第三批的已提交接口验收仍待交付。
