@@ -20,10 +20,10 @@
 ## 2. 统一动作注册表 SSOT 与GUI 与 MCP 投影
 
 - **注册表 Schema**：[`schemas/action-registry-v1.schema.json`](schemas/action-registry-v1.schema.json)
-- **注册表 SSOT**：[`schemas/action-registry.json`](schemas/action-registry.json)（`schema_version: "1.0.0"`，共 90 个规范动作）
+- **注册表 SSOT**：[`schemas/action-registry.json`](schemas/action-registry.json)（`schema_version: "1.0.0"`，registry_version 1.1.0，共 95 个规范动作）
 - **覆盖范围**：
-  - `mynet_agent` `/mcp` 全部 48 个工具（26 只读 + 22 写/混合；其中 `mynet_manage_exit_domains` 拆分为 `local.accel.domains.list` 与 `local.accel.domains.manage`，`manage_network_monitor` 拆分为 `network.monitor.get` 与 `network.monitor.configure`，另预留 `local.accel.domains.batch` 承接 AS11 批量域名）
-  - `mynet_gui` 静态工具名与动态网络标签合计 50 个，修复动作 7 个，提案类型 35 个。实际可见集合取决于设备能力和入口权限。
+  - `mynet_agent` `/mcp` 全部 51 个工具（29 只读 + 22 写/混合；其中 `mynet_manage_exit_domains` 拆分为 `local.accel.domains.list` 与 `local.accel.domains.manage`，`manage_network_monitor` 拆分为 `network.monitor.get` 与 `network.monitor.configure`，另预留 `local.accel.domains.batch` 承接 AS11 批量域名）
+  - `mynet_gui` 静态工具名与动态网络标签合计 53 个，修复动作 7 个，提案类型 37 个。实际可见集合取决于设备能力和入口权限。
 - **GUI 与 MCP 投影规则**：
   1. **`mynet_agent` `/mcp`**（`mynetd/localapi/mcp_action_registry.go` + `mcp_api.go`）：
      - `tools/list` 保留旧工具名兼容外部 MCP 客户端，同时投影 `action_id`、`action_version`、`access`、`risk_level`、`scope`、`target_binding`、`confirmation_policy` 及混合工具的 `read_action_id`/`write_action_id`；
@@ -34,8 +34,11 @@
      - 前端从注册表投影解析工具、修复动作和提案。BYO 保留独立的执行范围及预览适配器，MCP 注册工具不会自动扩大 BYO 权限。
      - `discoverByoTools` 经 `projectMcpToolsFromRegistry` 过滤未知工具并拒绝服务端 `access` 与注册表写分类冲突的条目；
      - `dispatchLocalAiTool`、`previewByoTool`、`confirmByoChange`、`extractProposalFromToolResult`、`executeActionProposal`、`runRepairAction` 均拒绝未知动作/未知工具/未知提案类型。
-  3. **`mynet_api`（云端动作契约预留）**：
-     - 当前覆盖前端可见的云端提案映射和部分查询。未接入云端执行器，不代表全部云端工具已完成映射或验证。AS15 对照当时安装的框架版本核验。
+  3. **`mynet_api` 用户工具与正式业务接口**
+     - 13 个工具中，12 个查询和 1 个提案构造器都按登录用户执行。27 类云端提案由 GUI 明确确认后调用正式 REST 接口。云端工具不得直接写入业务状态。
+     - `create_pairing_code` 和 `disconnect_pair` 属于高风险提案。客户端用实际参数展示设备 ID，确认目标变化时拒绝提交。配对码仅在本机弹窗显示。解除设备对保留好友，配置已生成与两端已应用分别表述。
+     - `mynet_user_acceleration_devices` 与本机 `get_acceleration_devices` 复用设备授权发现。出口恢复和 DNS 健康分别通过本机 `get_exit_health` 与 `get_smart_gateway_state` 核实。旧版缺少工具时不推断结果。
+     - 交付前同时核对服务注册、已登录白名单、进度与 GUI 标签、提案类型、执行分支和风险分类。见 [AI 能力维护规范](../AGENTS.md#113-新增变更或下线业务时同步核对-ai-能力)。
 
 ---
 

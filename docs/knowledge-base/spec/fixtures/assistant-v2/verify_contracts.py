@@ -470,6 +470,13 @@ def main() -> int:
     ci_errs = check_write_classification(
         canonical, agent_tools, agent_mutating, gui_tools, proposal_kinds, repair_ids
     )
+    for client, file, constant in [
+        ("Agent", agent_dir / "mynetd/localapi/mcp_action_registry.go", "mcpActionRegistryVersion"),
+        ("GUI", gui_dir / "src/services/ai/actionRegistry.ts", "ACTION_REGISTRY_VERSION"),
+    ]:
+        match = re.search(constant + r"""\s*=\s*['"]([^'"]+)['"]""", file.read_text())
+        if not match or match[1] != canonical["registry_version"]:
+            ci_errs.append(f"{client} registry version differs from CTL")
     ci_errs.extend(check_cloud_tools(WORKSPACE_ROOT / "mynet_api", gui_dir, canonical))
     if ci_errs:
         for e in ci_errs:
