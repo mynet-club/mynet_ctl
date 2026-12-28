@@ -1,8 +1,8 @@
 # 受管 MyNet GNB 1.7.0-beta 发布交接
 
-> 暂停扩批。OpenWrt 首轮已回滚，第二轮 r261228034 仅 192.168.0.2 完成基本验收，见[现场启动链与回退缺口](openwrt-gray-192-168-0-2-2026-12-28.md)。GNB 冻结 98ec5d7 / c3a7cc7，OpenWrt bf09dba，Agent 的出口修复在 internal/openwrt-002-gnb 分支 2b97d59。自动回退中断后手动恢复到新版，需重新验证完整回退。UTC 共用代码已变更，macOS/Linux 必须重新验收。
+> 优先推进 MyNet 商业版 OpenWrt 内部验收，暂停扩批。见[设备与隔离回归记录](openwrt-gray-192-168-0-2-2026-12-28.md)。GNB 98ec5d7 / c3a7cc7 保留完整 Probe，来源仅限内部。OpenWrt 7fba6a3 的 r261228035 复用 Agent 2b97d59 与原签名组件，不能再叠装独立 mynet-gnb。受管 GNB 单包回退已隔离通过。Agent 分支 internal/owrt-managed-v2 的 28eecac 未签入该包。192.168.0.2 仍为 r261228034。首次迁入失败后的整机恢复、真实 procd 切换和外部分发授权未闭合。UTC 共用代码已变更，macOS/Linux 仍需重新验收。
 
-请只推进受管 MyNet 的 GNB 1.7.0-beta 单包验收和分批发布，首批限 macOS 和 Linux glibc 的 arm64、amd64。目标是用现有测试确定发布范围，暂停非阻塞优化。先准备和核验。仅在用户明确授权发布目标、范围和窗口后执行对外动作。当前记录没有上线授权。
+下文 macOS 和 Linux glibc 的 arm64、amd64 计划留待 OpenWrt 验收后复核。目标是用现有测试确定发布范围，暂停非阻塞优化。先准备和核验。仅在用户明确授权发布目标、范围和窗口后执行对外动作。当前记录没有上线授权。
 
 ## 最新单包输入（优先于下方历史记录）
 
