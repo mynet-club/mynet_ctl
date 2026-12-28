@@ -1,3 +1,5 @@
+> **2026-12-28 OpenWrt 商业版发行约定**　每个系统系列和架构仅向用户提供一个 `luci-app-mynet*.ipk` 或 `luci-app-mynet*.apk`。23.05、24.10 用 IPK，25.12 用 APK。Agent、Updater、完整 Probe 的受管 GNB 和 UTC 作为内置 V2 组件独立版本管理。下载页不列元包、分包或独立 TGZ。开发暂时收尾，单设备已升级，公网 beta 尚未发布。见[验收与交接](spec/gnb-beta-release-handoff.md)。
+
 > 2026-10-18 PC proxy/DNS：白名单小集生命周期已落码，自动化通过，未部署/未做真机数据面验收。见 [PC 生命周期合同](spec/pc-proxy-lifecycle.md) 及本文同日记录。
 
 # 项目记忆（2026-10-10 刷新，上一次 10-08）
