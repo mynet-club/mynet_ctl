@@ -8,6 +8,21 @@
 
 使用本文件同目录 gnb-beta-handoff-inputs.json 的完整提交清单。GNB checkout 为 mynet_gnb_integration 的 beta/1.7.0 上 caf52ee，产品源码 feb157b。Agent 32cdfa6、Android 51fb577、iOS 3f3675b 配套使用。Desktop 0501a6a、GUI c024678、OpenWrt 5038552、UTC 3da55cb。与原验证锁相比新增了宿主和共享代码。该清单是候选输入，不能沿用旧制品的验收。先在隔离副本把候选 JSON 作为 mynet_ctl/scripts/gnb-beta-inputs.json，通过 gnb_beta_inputs.py check、export、verify 核对 8 仓 3525 个文件，再对照各端实际构建记录。新增提交须另冻输入、签名及验证，禁止混入未提交文件。仅走受管 beta，完整保留 Probe。不得调整 Stable、生产锁、上游历史或公开源码仓。仅 GNB 使用 1.7.0-beta。Agent、Updater、GUI、UTC、各客户端和组合基线均沿用各自获批版本，本次不发这些包。排除 Windows、OpenWrt、Android、iOS。移动换网仍有长时间中断，继续暂停自动升级。
 
+## 当前判定（2026-12-28）
+
+**四目标暂缓，以下构建、签名和发布步骤未执行。** 见[现有宿主复验和逐阶段数据](gnb-beta-migration-results.md#现有-agent-单包复验2026-12-28)。冻结清单仍用 Agent 32cdfa6。本地 80fa445 清理版本别名，未纳入冻结输入或实装。不要为此次单包升级附带更换宿主。
+
+| 目标 | 独立升级与回退判定 |
+|---|---|
+| Mac arm64 在用代 | 已装同号 6e119c2，拒绝不同构建，上一代只有 Agent 差异。排除此类设备，不得强制覆盖或直接回退上一代。旧安装包起点可单换、可回退 |
+| Mac amd64 | rc.20 安装包副本可单换、可回退，仅 Rosetta |
+| Linux arm64 | rc.16.18 实装副本可单换、可回退，隔离 TUN 通过 |
+| Linux amd64 | rc.15 实装副本可单换、可回退，隔离 TUN 通过 |
+
+上述成功均用 d86214c 的旧签名包。已验签 GNB beta 索引序号 23 无目标，旧 Linux 客户端还可能选到已排除的归档。先确认隔离范围、真实计划和可用回退代，不能让旧客户端选错包。缺 feb157b 正式签名制品及对应可信计划。两台 Linux 的 GNB 单元原已失败，Mac 缺对应 launchd 单元，副本事务未验证系统服务重启。须在获准独立实例从健康在用服务起步，核对只换 GNB、配置与其他组件摘要、服务重启、路由和回退后业务。
+
+Darwin 桥接实验使用 Linux TUN，主备断开约 6.3–6.7 秒后才接管。缺独立 macOS 环境下原生 utun、实际业务和 Intel 实机验证。宿主自行换网重载不计入测试。禁止在共享出口或在用 VPN 注入故障。
+
 ## 先核对放行条件
 
 - 当前 packages/RELEASE-SOURCES 的 beta 行为 publish=internal，上游 Dev db5c54b。只允许内部验收。对外分发前须有上游再分发授权、GPL 合规结论、经评审允许目标范围的来源表和渠道锁，以及用户明确批准的环境、范围和窗口。不得自行改标、公开私有历史、推送或打标签。
@@ -36,7 +51,7 @@ sh scripts/build-v2-platform-matrix.sh "$@" --out "${OUT:?}" --key "${RELEASE_KE
 python3 scripts/package-release-v2.py build --spec "${SPEC:?}" --out "${STAGE:?}" --key "$RELEASE_KEY_FILE"
 ```
 
-复核暂存索引差异、四工具架构、Probe、版本、来源、签名、SHA-256 和 macOS 分发签名要求。确认其他平台原记录完整。用实际待发包在获准的独立测试机从当前在用版升级，核对配置保留、系统服务重启、双向业务流量、三出口故障切换与恢复、混包拒绝及回退。macOS 本轮仅测用户域 launchd 和隔离升级，amd64 使用 Rosetta。Linux 两架构已测隔离 TUN。上述测试均不能替代正式制品验收。不操作其他设备。
+复核暂存索引差异、四工具架构、Probe、版本、来源、签名、SHA-256 和 macOS 分发签名要求。确认其他平台原记录完整。用实际待发包在获准的独立测试机从当前在用版升级，核对配置保留、系统服务重启、双向业务流量、三出口故障切换与恢复、混包拒绝及回退。macOS 已测用户域 launchd、隔离升级及桥接转发，amd64 使用 Rosetta。Linux 两架构已测隔离 TUN。上述测试均不能替代正式制品验收。不操作其他设备。
 
 ## 放量和回退
 
