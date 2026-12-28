@@ -296,3 +296,20 @@ Agent 80fa445 与 CTL 93d8871 清理了旧版本别名及规则。新代码按�
 Mac arm64 初包禁止采用。四个 Mach-O 的 ad hoc 签名均未通过 codesign 校验，rc.20 起点报 preflight gnb: signal: killed，未完成切换。在用代副本因同版本异构建拒绝导入，上一代仍无法恢复旧 GNB。包的 Ed25519 验签不覆盖 macOS 执行许可。
 
 本批三处宿主前后快照逐字节一致，含代次、受管文件、已记录进程、默认路由和 DNS。未控制在用服务。仍缺原生 macOS 实网、系统服务重启与回退、可信索引计划、Apple 分发签名及外部分发许可。出口 API 故障仍单独阻断依赖该接口的组合。
+
+## TCP 握手重试候选（2026-12-28）
+
+[四目标专用冻结清单](gnb-beta-single-inputs.json)取代本轮构建对旧八仓清单的引用。只从 77d618a 移植同优先级 TCP 首次握手重试，源码 0023ba6，checkout d6bac5c。相比 feb157b，产品差异仅 gnb_proxy.c、gnb_proxy.h 和 gnb_pf_route.c。Probe 和集成目录逐字节一致。Desktop 2100368 仅在显式启用 MYNET_GNB_TEST_ADHOC=1 的 Linux 内部 beta 构建中，在 strip 后、生成摘要和包签名前执行 rcodesign 本地签名。Agent 32cdfa6 仅提供原打包工具，UTC 仅取 VERSION，不换宿主。未改移动端、OpenWrt 或生产指向。
+
+192.168.100.20 独立目录重编，以下四包仅供测试，21 个文件回传摘要一致。Mac 两架构共八个程序 codesign --verify --strict 通过，gnb 可执行，报告 Dev 1.7.0、协议 1.7.0、probe-v1 和 probe-v2。已修复原 arm64 执行签名故障，未做 Apple 分发签名或公证。
+
+| 临时签名构建 ID | pkg.tgz SHA-256 |
+|---|---|
+| local-1-darwin-arm64-eb81441a14daa3c0 | c25e47c06638d479471a6f0fe474e871c717f9f92be473794946546c69e00e10 |
+| local-1-darwin-amd64-7d2df507fea372a9 | a21070276833eb09ee8f30a31bff6ff44e22dddb60577037ac7a5d4a4e9f902b |
+| local-1-linux-arm64-19a2f018c5fa4f3c | b59158a263c29c1e0a88c4cdd7e69ed5d31d94cf2e55e3e81fbc7fe1faeb2fd0 |
+| local-1-linux-amd64-a8f526059131a4e7 | 142e796c8b779d86a754697bdb1b1fcc6e9822b44e342f14d341d03ef396ca01 |
+
+- check-proxy 通过。两套 Linux 的隔离 TUN 在出口心跳正常、目标不响应时抓取同流同序号的三次纯 SYN。arm64 的出口依次为 2、4、4，时间为 0、1.039、2.061 秒。amd64 为 2、4、4，时间为 0、1.051、2.074 秒。确认只换一次同级出口，未验证目标最终建立连接。三出口加权均 3000/3000，定向七阶段各 100/100，全断为预期 0/100。
+- 原 CLI 隔离副本均能启动候选。Linux 双向各 10/10，Mac 仅回环直连。四套原 Updater 均拒绝非受信测试签名，原代未变。另以 32cdfa6 的升级执行器、临时信任和模拟服务从测试基线切换四工具并回退，四目标通过。不能沿用 feb157b 的受信升级结果，也不能用该测试证明实装升级。已装同版本仍有构建冲突。
+- 新源码另跑 Darwin 桥接测试，沿用上节隔离适配与判据。arm64 主断和备断首包 6.280、6.282 秒，Rosetta 7.046、6.436 秒。全断均无回复，逆序恢复后新流回到主出口，每个可用阶段末尾两路至少连续 12 包。未覆盖原生 macOS 实网上联。Mac 与两台 Orb 宿主前后快照完全一致。

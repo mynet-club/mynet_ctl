@@ -2,7 +2,13 @@
 
 请只推进受管 MyNet 的 GNB 1.7.0-beta 单包验收和分批发布，首批限 macOS 和 Linux glibc 的 arm64、amd64。目标是用现有测试确定发布范围，暂停非阻塞优化。先准备和核验。仅在用户明确授权发布目标、范围和窗口后执行对外动作。当前记录没有上线授权。
 
-## 来源与范围
+## 最新单包输入（优先于下方历史记录）
+
+只使用[单包冻结清单](gnb-beta-single-inputs.json)和[最新验收](gnb-beta-migration-results.md#tcp-握手重试候选2026-12-28)。产品 0023ba6、checkout d6bac5c、Desktop 2100368。下方八仓清单和 feb157b 构建为历史对照，禁止拿来构建本轮候选。独立目录逐仓检出清单 SHA，UTC 仅需 VERSION，运行 gnb_channels.py 核对 beta 来源。四目标专用清单不适用旧八仓导出脚本。内部交叉测试须显式启用 MYNET_GNB_TEST_ADHOC=1。Mac 代码签名验证通过，仅限测试。
+
+暂缓发布。临时测试包不得进入索引。另需本轮授权的受信包签名、原 Updater 正向升级和回退、可信计划、原生 Mac 实网和系统服务验证。保留同版本排除、来源授权、出口 API 和 Apple 分发限制。
+
+## 历史来源与范围
 
 本机工作区 `/Users/arthur/Devel/WorkSpaceAI/mynet-club`，入口 `mynet_agent`。先读工作区和各仓 AGENTS.md、知识库的 spec/release-ownership.md、spec/mynetgnb-release-plan.md、spec/gnb-beta-migration-results.md 及 mynet_desktop/scripts/package-release-v2.md。
 

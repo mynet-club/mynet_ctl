@@ -1,0 +1,23 @@
+{
+  "version": "1.7.0-beta",
+  "gnb_source": "0023ba69437e70196d595dbf510e39ffdfa2a117",
+  "repos": {
+    "mynet_agent": "32cdfa63dd44ace3e73e1621db75753a2bb39c6c",
+    "mynet_utc": "3da55cbbe3f20315e550f0f0dad49b5da41b4593",
+    "mynet_gnb_integration": "d6bac5ccf1f2eae1262eca01f5ff765ddbfe13af",
+    "mynet_desktop": "2100368442d8a6e4822de8fab2e1a0a330a26562"
+  },
+  "scope": "managed-gnb-only",
+  "channel": "beta",
+  "publish": "internal",
+  "targets": [
+    "darwin_arm64",
+    "darwin_amd64",
+    "linux_arm64",
+    "linux_amd64"
+  ],
+  "environment": {
+    "MYNET_GNB_TEST_ADHOC": "1"
+  },
+  "utc_input": "VERSION"
+}
