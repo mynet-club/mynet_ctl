@@ -222,3 +222,22 @@ Agent 32cdfa6 新增共享的短时中继选择保留逻辑。Android 51fb577 �
 切换回 Wi-Fi 的早期回复可能还在使用原承载。iPhone 蜂窝期间 Wi-Fi 接口无 IPv4、蜂窝接口有 IPv4，回切后恢复 Wi-Fi 地址。此次不能证明长时间中断已修复。两端恢复测试前的 Wi-Fi 和 VPN 断开状态，Android 恢复原 APK 并逐字节核对，iPhone 装回本机保留的签名 Build 25，移除临时测试运行器。
 
 不建议把移动端自动更新纳入首批。新快照的出口契约仍为 HTTP 200、runtime reads=0，Agent 和 OpenWrt 相关在途改动没有并入。建议按[发布交接](gnb-beta-release-handoff.md)推进可隔离的平台验收。未发布，未改生产锁。
+
+## 2026-12-28 macOS、Linux 首批 GNB 单包验收
+
+依据 [候选清单](gnb-beta-handoff-inputs.json) 导出并校验 8 仓 3525 个文件。受管 GNB checkout caf52ee，源码 feb157b，包版本 1.7.0-beta，程序报告 Dev 1.7.0、协议 1.7.0。Agent 32cdfa6。所有结果限隔离测试构建，未更改在用网络和生产索引。
+
+| 目标 | 编译与升级 | 数据面 |
+|---|---|---|
+| macOS arm64 | 原生，5 次激活检查通过 | 未切换系统 VPN |
+| macOS amd64 | clang 交叉编译，Rosetta 下 5 次检查通过 | 未在 Intel 实机联网 |
+| Linux glibc arm64 | Orb 原生，5 次双向 NAT 检查通过 | 三出口加权 3000/3000，切换与恢复通过 |
+| Linux glibc amd64 | 交叉编译，Orb amd64 中 5 次双向 NAT 检查通过 | 三出口加权 3000/3000，切换与恢复通过 |
+
+四组均检查 gnb、gnb_ctl、gnb_es、gnb_crypto 格式和架构。用临时测试签名运行 Agent mynet/upgrade 的 TestSignedGNBLinuxLab，测试元数据通过临时 Go overlay 对齐 Agent 提交。Darwin 临时适配同一测试，改目标和 libc，以 CheckGNBSuite 替换 Linux 网络命名空间检查。覆盖 1.6.9 起点、篡改拒绝、混入旧 gnb_ctl 后回退、Beta 升级及重试、手动回退和历史四段版本拒降。macOS arm64 升级包测试 107 项通过，用户域 launchd 通过，未配置独立系统服务，跳过 TestLaunchdIsolatedService。
+
+两台 Linux VM 均在 unshare -n 中运行 tests/test_proxy_live.py 的 cycle 测试。主、备、第三出口依次接管，全断为预期的 0/100，其余七个定向阶段均 100/100，含进程退出和恢复。此结果不覆盖管理界面的实时状态读取。
+
+Desktop 0501a6a 的 test_gnb_build_record.py 和 test-package-release-v2.py 通过。仅选择 gnb 的矩阵预览列出四个目标。编译机加 /opt/osxcross/bin 到 PATH 后四个编译器的目标均匹配。尚未用正式分发制品验证签名、系统服务重启、保留配置和实网回退。
+
+Agent 32cdfa6 与 OpenWrt 5038552 的已提交快照运行 check-gnb-exit-contract.sh 时，TestBetaExitContract 收到 HTTP 200，runtime reads=0。相关文件仍在并行开发，未纳入。暂停依赖此接口的组合。GNB 来源表仍为 internal，外部分发及正式包验收条件见[发布交接](gnb-beta-release-handoff.md)。
