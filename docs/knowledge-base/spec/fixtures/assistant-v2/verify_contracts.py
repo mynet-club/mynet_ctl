@@ -358,6 +358,34 @@ def check_write_classification(
     return errors
 
 
+def check_cloud_tools(api_dir: Path, gui_dir: Path, canonical: dict) -> list[str]:
+    """Check the user-facing provider, admission list, UI and proposal executors together."""
+    provider = (api_dir / "app/Providers/AiToolServiceProvider.php").read_text()
+    config = (api_dir / "config/user-ai.php").read_text()
+    tool = (api_dir / "app/Services/Ai/Tools/MyNetProposeActionTool.php").read_text()
+    gui = gui_dir / "src/services/ai"
+    labels = (gui / "assistantSessionController.ts").read_text()
+    executor = (gui / "actionProposals.ts").read_text()
+    tools = set(re.findall(r"'(mynet_user_\w+)'\s*=>\s*\[", provider))
+    errors = []
+    for name, actual in [
+        ("admission", set(re.findall(r"'(mynet_user_\w+)'\s*=>\s*'authenticated'", config))),
+        ("progress", set(re.findall(r"'(mynet_user_\w+)'\s*=>\s*\[", config))),
+        ("GUI labels", set(re.findall(r"^\s*(mynet_user_\w+):", labels, re.M))),
+    ]:
+        if not tools or actual != tools:
+            errors.append(f"Cloud tool mismatch in {name}: {sorted(tools ^ actual)}")
+    kinds = set(re.findall(r"'([a-z_]+)'", tool.split("const ALLOWED_KINDS = [", 1)[1].split("];", 1)[0]))
+    mapped = [k for a in canonical["actions"] if a["scope"] == "cloud" and a["access"] == "write"
+              for k in a["legacy_mappings"].get("proposal_kinds", [])]
+    if not kinds or set(mapped) != kinds or len(mapped) != len(kinds):
+        errors.append(f"Cloud proposal mapping mismatch: {sorted(kinds ^ set(mapped))}")
+    for kind in kinds:
+        if f"case '{kind}':" not in executor or f"| '{kind}'" not in executor:
+            errors.append(f"GUI missing proposal executor: {kind}")
+    return errors
+
+
 def main() -> int:
     registry: dict[str, dict[str, Any]] = {}
     schemas: dict[str, dict[str, Any]] = {}
@@ -442,6 +470,7 @@ def main() -> int:
     ci_errs = check_write_classification(
         canonical, agent_tools, agent_mutating, gui_tools, proposal_kinds, repair_ids
     )
+    ci_errs.extend(check_cloud_tools(WORKSPACE_ROOT / "mynet_api", gui_dir, canonical))
     if ci_errs:
         for e in ci_errs:
             print(f"  ✗ {e}", file=sys.stderr)

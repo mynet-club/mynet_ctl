@@ -172,6 +172,16 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
 
 ---
 
+### 1.13 新增、变更或下线业务时同步核对 AI 能力
+
+每次业务变更都检查以下五项，在变更说明中记录支持范围、未开放项及原因。仅在对应平台已有业务能力和正式权限入口时开放工具。下线时同步移除旧入口、提示词和失效知识。
+
+1. 更新 CTL [公开帮助](public/help.md) 和 [知识库快照](spec/tips-kb-contract.md)，区分已上线、灰度及未提供的能力。私有案例、凭据与用户数据不得进入公开内容。
+2. 云端核对 mynet_api 的工具注册、用户白名单、参数、执行身份、租户和资源归属。查询复用业务授权，变更只生成提案，用户在本机确认后由正式接口重新鉴权。不能由模型决定用户身份或风险等级。
+3. 本机核对 Agent MCP 定义、中文短名、读写分类、输出脱敏和确认流程。分别呈现管理心跳、观察方向、配置发布与应用结果。无法取证时返回未知。
+4. 维护 [操作注册表](spec/schemas/action-registry.json) 并用同目录上级的 fixtures/assistant-v2/project_actions.py --write 生成 Agent 和 GUI 投影。同步工具发现、客户端确认卡、执行器、云端与本机提示词。旧客户端缺能力时明确降级，禁止用其他高风险动作代替。
+5. 在 CTL 运行 python3 -B docs/knowledge-base/spec/fixtures/assistant-v2/verify_contracts.py。按变更范围运行 API 工具与知识库测试、Agent MCP 测试、GUI AI 单测和类型检查。至少覆盖正常调用、无权限或跨租户、未确认、旧版本与敏感信息保护。验收使用本机客户端或本地 WebUI。
+
 ## 2. 工作方法（踩坑得来的教训）
 
 ### 2.1 下判断前先实测

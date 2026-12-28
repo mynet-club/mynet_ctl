@@ -3,9 +3,7 @@
 > **SSOT 位置**：`mynet_ctl/docs/knowledge-base/spec/`
 > **机器可读形态**：[schemas/tips-kb.schema.json](schemas/tips-kb.schema.json)
 > **适用**：`mynet_ctl`（分发）· `mynet_agent`（本机缓存透出）· `mynet_gui`（基线与消费）· `mynet_api`（云端透出）；小助手与 tips 两条消费线
-> **状态**：契约定稿（2026-10-26）；实现批未开工，任务登记进 `dev-plan.md` §3 时以本合同为准
-
----
+> **状态** 统一知识库 v20261229.2，客户端使用本机入口。
 
 ## 0. 范围
 
@@ -24,27 +22,7 @@
 
 ## 1. 角色与数据流
 
-```
-知识库 md（SSOT） ──蒸馏（抽取+人工审校）──▶ tips-kb.json（构建产物，提交入 ctl 仓）
-                                              │
-                    ┌─────────────────────────┴─────────────────────────┐
-                    ▼                                                   ▼
-            ① 基线：打进 GUI 产物                                 ② 在线：ctl /d/kb/
-            （离线兜底）                                          （发布脚本同步）
-                    │                                                   │
-                    └───────────────┬───────────────────────────────────┘
-                                    ▼
-                     客户端缓存（id-keyed 合并）
-                     本机面：agent localapi 拉取+缓存（浏览器只打 127.0.0.1）
-                     云端面：mynet_api 同形透出（浏览器只打业务后端）
-                                    │
-                    ┌───────────────┴───────────────┐
-                    ▼                               ▼
-              小助手上下文注入                  tips「需要帮助」深链
-              （检索 / 显式 ids）              （TipConfig.kbChunkIds）
-```
-
----
+唯一公开编辑源为 [help.md](../public/help.md)。CTL 构建一份全量快照。Agent 启动及每小时刷新本机缓存，API 调度器每小时同步到独立版本目录。API 的公共检索、文档、JSONL 和系统 AI 检索共用同一个注册表。私人排障案例、工具定义、模型指令及权限策略不进入公开知识库。
 
 ## 2. JSON 契约（规范性）
 
@@ -75,8 +53,7 @@
 
 - **manifest 的 `chunks` id 集是权威全量**。客户端合并后，本地缓存中不在此 id 集的 chunk 一律删除。
   删除与改名因此天然生效：源文档删节 → 蒸馏产物少 id → 客户端收敛，无需 tombstone。
-- **回滚 = 服务端换回旧 JSON**。合并按 id 收敛、幂等，对 `version` 大小不做单调性门禁——
-  客户端接受任何通过校验的 manifest，最终有效集跟随服务端。这同时覆盖 ctl 误发回滚。
+- 回滚时从归档恢复对应正文并升一个新内容版本。API 拒绝低于随包版本或已同步版本的快照，同版不同内容也会拒绝覆盖已有缓存。Agent 按权威全量合并。
 
 ### 2.4 内容安全
 
@@ -90,11 +67,9 @@
 
 ## 3. 分发与缓存合同
 
-### 3.1 基线（打进 GUI 产物）
+### 3.1 离线基线
 
-- 每个 GUI 发行版内含一份 `tips-kb.json` 作为**离线基线**，随构建产物分发。
-  既有同型先例：`mynet_gui/package.json:14-15` 的 `build:copy-help` 把 `docs/help/` 拷进 `dist/spa/docs/`。
-- 基线版本 = 该 GUI 构建时的最新蒸馏产物；无网络、无缓存时有效集 = 基线。
+Desktop 安装包通过 release-lock.json 核对随包 share/tips-kb.json。API 随包基线由同一份 CTL 快照生成到 docs/kb，目录仅存生成件。GUI 使用上次验证成功的公共 JSONL 缓存。
 
 ### 3.2 在线（ctl `/d/kb/`）
 
@@ -113,21 +88,11 @@
   先例——发布后公开下载逐字节一致、内容 SHA 可比对），发布脚本同步到 `/d/kb/` 下载位。
   **md 源是 SSOT，JSON 是构建产物**：手改 JSON 不作为源，随源重建后整体替换。
 
-### 3.3 浏览器侧获取路径（口径：用户面不直连 ctl）
+### 3.3 客户端读取路径
 
-| 形态 | 浏览器打谁 | 谁去拉 ctl |
-|---|---|---|
-| 本机面（embed GUI / WebUI，`mynetd` 127.0.0.1:**8096**） | agent localapi 新增只读端点（拟 `GET /api/v1/kb/tips-kb.json`，能力面登记进 [local-api.md](local-api.md) §3） | mynet_agent（拉取+校验+缓存） |
-| 云端面（`my.mynet.club` SPA） | mynet_api **`GET /api/v1/kb/tips-kb.json`**（2026-10-31 定案，O1 关闭） | mynet_api（建议定时拉取 + storage 缓存，不请求时依赖 ctl；拉取失败回旧缓存，同本机面回退语义） |
+本机 Agent 提供 GET /api/v1/kb/tips-kb.json。小助手沿用业务 API 的 /api/v1/public/kb/manifest、chunks.jsonl、docs、search。JSONL 另有独立 SHA-256，跨请求内容变化时保留旧缓存。两种视图的摘要不能直接比较，核对版本、条目与正文。
 
-载荷形状两面同形（本合同）。云端面口径三条：
-- **工件名/路径后缀四面统一** `tips-kb.json`（ctl `/d/kb/tips-kb.json` → agent localapi → mynet_api 同后缀），
-  日志/清单/工具只认一个工件名；
-- **响应不包信封**（不套 `{success,data}`），与 ctl 公开下载逐字节同形；校验与条件拉取沿用
-  `/d/docs/` 口径（`ETag` = 全文 sha256、`If-None-Match` → 304、`X-KB-Checksum` / `X-KB-Version`），
-  本面**不另出** `.sha256` sidecar（那是裸分发面的产物，HTTP 校验子已够）；
-- **公开读**：载荷与 ctl 公开下载同字节（§7 O2 已把内部分工口径挡在库外），加认证只挡自家
-  SPA、挡不住 curl ctl —— 无额外泄露可言，不做事后门。
+API 仅通过固定 HTTPS 端点同步，校验响应摘要与正文摘要后写入 storage/app/ctl-kb，最后原子切换 active。请求处理不依赖 CTL 在线。调度器需要与 Web 服务共享对应存储。
 
 ### 3.4 合并算法（规范性，按 chunk id 增量合并）
 
@@ -143,104 +108,17 @@
 
 - 拉取失败、超时、校验不过：**保留此前成功缓存**（先例：域名清单「失败不替换基线」，见
   `mynet_agent/shared/config/proxy_domain_baseline.go` 一族与 `mynet/proxy_domain_baseline.go`），**永不清空等重拉**。
-- 基线永远随 GUI 产物在场，保证「装完即有知识库」。
+- Desktop 离线基线随安装包携带，首次启动时由 Agent 导入。
 
 ---
 
-## 4. 蒸馏清单
+## 4. 内容维护和验收
 
-### 4.1 蒸馏原则
-
-1. **只进公开安全级**：源文件带 `security_class: public`（§2.4）；
-2. **用户面知识**：排障、使用、概念；实现内部细节（驱动密钥布局、内部架构推演）不进；
-3. **单一主题**：一 chunk 回答一类问题；命令可执行、判据可核对；结论带源节号（`source` 字段）；
-4. **体量**：body ≤ 1500 汉字初值；超限按小节拆，不截断语义；
-5. **时效**：带日期的对齐记录、一次性行动记录不蒸馏（不是知识是台账）。
-
-### 4.2 v1 源清单
-
-| 源（workspace 相对路径） | 行数 | security_class 现状 | id 前缀 | 计划 chunk | 状态 |
-|---|---|---|---|---|---|
-| `mynet_ctl/docs/knowledge-base/troubleshoot-connectivity.md` | 444 | 已补 `security_class: public`（2026-10-31） | `tc-` | 见 §4.3 | 本轮蒸馏 |
-| `mynet_ctl/docs/knowledge-base/node-connectivity-checklist.md` | 340 | 已补 `security_class: public`（2026-10-31） | `nc-` | 见 §4.3 | 本轮蒸馏 |
-| `mynet_ctl/docs/knowledge-base/tcp-tunnel-experience.md` | 150 | 已补 `security_class: public`（2026-12-16） | `tt-` | 见 §4.3 | 已蒸馏（2026-12-16） |
-| `mynet_gui/docs/help/**`（实存 6 份 md） | — | 随 GUI 帮助发布，公开 | `help-` | 见 §4.3 | 本轮蒸馏 |
-
-⚠️ `mynet_gui/docs/help/index.json` 的导航树（7 大类）大于盘上实存文件（仅
-`overview/{what-is-mynet,basic-concepts}`、`getting-started/{registration,login}`、
-`user-guide/ip-pools/create-ip-pool`、`faq/general-faq` 共 6 份）——**蒸馏以实存文件为准**，
-后续 help 文档补写后追加进本清单，不按 index.json 的承诺条目蒸馏。
-
-### 4.3 chunk id 分配表（v1 计划，共 30 条）
-
-**troubleshoot-connectivity.md → `tc-`（11 条）**
-
-| id | 源节 | 主题 |
-|---|---|---|
-| `tc-overview` | §0.1 + §0.4 | 适用症状 + 五步总览 |
-| `tc-collect-site` | §0.2 + §0.3 | 先决条件 + 一条命令拿现场 |
-| `tc-step-a-config` | §1 | 步骤 A：软件与配置完整 |
-| `tc-step-b-keys` | §2 | 步骤 B：密钥正确交换 |
-| `tc-step-c-adjacency` | §3 | 步骤 C：邻接 / 网络宣告 |
-| `tc-step-d-routing` | §4 | 步骤 D：系统路由可达（含 §4.4 回程） |
-| `tc-step-e-firewall` | §5.1–5.2 | 三层放行 + 命令 |
-| `tc-peering-zip` | §5.3–5.6 | 对等配置（zip/crypto/passcode）+ 大包二分 + 回程对称 |
-| `tc-count-diagnosis` | §6 | 计数诊断法（进阶） |
-| `tc-platform-quickref` | §7 + §10 | 平台速查 + 一句话速查 |
-| `tc-decision-tree` | §8 | 决策树 |
-
-**node-connectivity-checklist.md → `nc-`（8 条）**
-
-| id | 源节 | 主题 |
-|---|---|---|
-| `nc-check-model` | §2 + §3 | 连通检查模型（四步+一）+ 快速排查清单 |
-| `nc-q1-large-packet` | §6 Q1 | ping 通但 SSH/HTTP 不通（zip 不一致） |
-| `nc-q2-stop-failed` | §6 Q2 | 停止后显示「启动失败」 |
-| `nc-q3-old-pubkey` | §6 Q3 | 对端仍用旧公钥 |
-| `nc-q4-restore-backup` | §6 Q4 | 恢复备份 / 手动导入后不通 |
-| `nc-q5-peering-items` | §6 Q5 | 对等配置包含哪些项 |
-| `nc-q6-commands` | §6 Q6 | 排障命令速查 |
-| `nc-product-rules` | §4 | 与产品规则的对应 |
-
-**mynet_gui/docs/help → `help-`（6 条）**
-
-| id | 源文件 |
-|---|---|
-| `help-what-is-mynet` | `overview/what-is-mynet.md` |
-| `help-basic-concepts` | `overview/basic-concepts.md` |
-| `help-registration` | `getting-started/registration.md` |
-| `help-login` | `getting-started/login.md` |
-| `help-create-ip-pool` | `user-guide/ip-pools/create-ip-pool.md` |
-| `help-general-faq` | `faq/general-faq.md` |
-
-**tcp-tunnel-experience.md → `tt-`（5 条）**
-
-| id | 源节 | 主题 |
-|---|---|---|
-| `tt-overview` | §0 | TCP 隧道性能排查总纲（先取证再对症） |
-| `tt-gro-checksum` | §1 | 案例一：GRO→GSO 大包进 TUN 导致 TCP 校验和损坏 |
-| `tt-pmtu-mss-clamp` | §2 | 案例二：PMTU 黑洞与网关缺 MSS Clamp |
-| `tt-bbr-nodelay` | §3 | 案例三：BBR + TCP_NODELAY 应对跨网高丢包 |
-| `tt-quick-checklist` | §4 | TCP 隧道故障症状速查清单（GRO / PMTU / BBR） |
-
-**不蒸馏（明示排除，防后人误捞）**：
-
-| 源节 | 理由 |
-|---|---|
-| `node-connectivity-checklist.md` §1 GNB Ed25519 三端对照 | 驱动实现细节，dev 面 |
-| `node-connectivity-checklist.md` §5 进程生命周期铁律 | 多实例杀进程规则，dev/ops 面；**待安全审查后定**（§7） |
-| `node-connectivity-checklist.md` §7 / §8 平台对齐记录 | 带日期的一次性对齐台账，不是知识 |
-| `troubleshoot-connectivity.md` §9 机测与人工分工 | 内部分工口径；**待定**（§7） |
-
-### 4.4 生成管线
-
-1. 蒸馏 = 从源 md 按 §4.3 切节、改写为单一主题正文（保留命令与判据，脱敏）；
-2. 产物 `tips-kb.json` 过 [schemas/tips-kb.schema.json](schemas/tips-kb.schema.json) 校验 + §2.4 安全复审后，
-   提交入 ctl 仓 `scripts/tips-kb/tips-kb.json`；**手改该 JSON 不算源变更**，源在 md；
-3. 发布：同步到 `/d/kb/` 下载位（§3.2）；GUI 构建时拷入产物作基线（§3.1）；
-4. 源 md 变更 → 重跑蒸馏 → 整体替换产物 → 发布；id 稳定性规则见 §2.2。
-
----
+1. 在公开 help.md 中按二级标题维护条目，格式为 id | 空格分隔的标签 | 标题。保留 30 个历史 ID，新增 9 个兼容 mynet-* 文档与 14 个平台及操作条目。完整顺序见 tests/Unit/TipsKbArtifactTest.php。新增或撤回时同步更新断言。
+2. 升级 scripts/tips-kb/build_tips_kb.py 的 VERSION，运行 python3 scripts/tips-kb/build_tips_kb.py。生成器归档上一份原始文件。不要用格式化工具改写快照，否则 Agent 再编码后的摘要可能不同。
+3. 制作新离线基线时，在 API 仓运行 php scripts/gen-system-kb-tips.php，核对 docs/kb/VERSION 与生成件。Desktop 的 release-lock.json 同步更新 tips_kb.version 和 sha256。日常在线内容更新不需要重新打包。
+4. 首次切换先提供 CTL 快照，再启用新版 API 与调度器。php artisan mynet:kb-sync 可立即同步。核对 API manifest、旧文档链接和本机 Agent 的有效内容。GUI 在本地客户端检查更新后，分别检索手机换网、好友解除和出口恢复。
+5. 本批公开条目已核对本机入口、诊断脱敏、旧链接、平台差异及授权边界。未开放的套餐、贡献收益和网关策略不承诺可用。
 
 ## 5. tips / 小助手联动
 
@@ -259,7 +137,7 @@
 - tips 文案 AI 生成或实时生成；
 - 英文版蒸馏（`lang` 字段已留位，v1 只有 `zh-CN`）；
 - chunk 向量化 / 语义检索 / RAG 基础设施；
-- delta 增量协议（v1 全量 + sha256 条件拉取已够；体量见 §4.1）。
+- delta 增量协议（全量与摘要校验）。
 
 ---
 
@@ -267,7 +145,5 @@
 
 | # | 问题 | 倾向 |
 |---|---|---|
-| O1 | 云端面透出端点命名（mynet_api 侧） | **已定案（2026-10-31）**：`GET /api/v1/kb/tips-kb.json`，口径回填 §3.3（工件名四面统一 / 不包信封 / 公开读 / 定时拉取+缓存） |
 | O2 | `node-connectivity-checklist.md` §5 进程生命周期铁律、`troubleshoot-connectivity.md` §9 是否入公开库 | 安全审查后定；默认不入 |
 | O3 | body 体量上限终值（1500 汉字为初值） | 首批蒸馏后按实际分布校准 |
-| O4 | help 导航树其余文档的补写与纳入节奏 | 随 help 文档补写追加 §4.2/§4.3，不预蒸馏空条目 |

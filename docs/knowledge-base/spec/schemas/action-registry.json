@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "registry_version": "1.0.0",
-  "generated_at": "2026-12-18",
+  "registry_version": "1.1.0",
+  "generated_at": "2026-12-29",
   "actions": [
     {
       "schema_version": "1.0.0",
@@ -4389,6 +4389,194 @@
       "legacy_mappings": {
         "proposal_kinds": [
           "delete_personal_relay"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "action_id": "local.accel.exit_health",
+      "action_version": "1.0.0",
+      "title_zh": "查看本机出口健康",
+      "description_zh": "读取本机出口活跃层、可达与恢复中状态。仅代表本机观察结果，不代表目标服务一定可用。",
+      "scope": "local",
+      "access": "read",
+      "risk_level": "L1",
+      "target_binding": "local_device",
+      "required_capability": "local.read",
+      "required_permission": "mynet.local.read",
+      "confirmation_policy": "none",
+      "param_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "condition_order": [],
+      "adapters": {
+        "preflight": "localapi:/api/v1/plugin/proxy?runtime=1",
+        "execute": "mcp:get_exit_health",
+        "verify": "localapi:/api/v1/plugin/proxy?runtime=1",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "mcp_tools": [
+          "get_exit_health"
+        ],
+        "gui_tools": [
+          "get_exit_health"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "action_id": "cloud.accel.devices",
+      "action_version": "1.0.0",
+      "title_zh": "查看可用加速设备",
+      "description_zh": "通过本机授权查询当前设备可选的加速设备、授权来源与限制。可选不代表已使用。",
+      "scope": "cloud",
+      "access": "read",
+      "risk_level": "L1",
+      "target_binding": "tenant_resource",
+      "required_capability": "cloud.read",
+      "required_permission": "mynet.cloud.read",
+      "confirmation_policy": "none",
+      "param_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "condition_order": [],
+      "adapters": {
+        "preflight": "localapi:/api/v1/acceleration/devices",
+        "execute": "mcp:get_acceleration_devices",
+        "verify": "localapi:/api/v1/acceleration/devices",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "mcp_tools": [
+          "get_acceleration_devices"
+        ],
+        "gui_tools": [
+          "get_acceleration_devices"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "action_id": "cloud.route.disconnect_pair",
+      "action_version": "1.0.0",
+      "title_zh": "解除指定设备对组网",
+      "description_zh": "撤销本人和好友指定设备间双向路由及待处理申请，保留好友和其他设备对。",
+      "scope": "cloud",
+      "access": "write",
+      "risk_level": "L3",
+      "target_binding": "tenant_resource",
+      "required_capability": "cloud.write",
+      "required_permission": "mynet.cloud.write",
+      "confirmation_policy": "explicit_danger",
+      "param_schema": {
+        "type": "object",
+        "properties": {
+          "source_node_id": {
+            "type": "string",
+            "description": "本人设备 ID"
+          },
+          "target_node_id": {
+            "type": "string",
+            "description": "好友设备 ID"
+          }
+        },
+        "required": [
+          "source_node_id",
+          "target_node_id"
+        ]
+      },
+      "condition_order": [
+        "source_node_id",
+        "target_node_id"
+      ],
+      "adapters": {
+        "preflight": "cloud.connections.summary",
+        "execute": "cloudapi:POST /api/v1/route/disconnect-pair",
+        "verify": "cloud.connections.summary",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "proposal_kinds": [
+          "disconnect_pair"
+        ]
+      }
+    },
+    {
+      "schema_version": "1.0.0",
+      "action_id": "cloud.node.create_pairing_code",
+      "action_version": "1.0.0",
+      "title_zh": "生成好友配对码",
+      "description_zh": "为本人设备获取短期配对码，仅在本机界面展示。",
+      "scope": "cloud",
+      "access": "write",
+      "risk_level": "L3",
+      "target_binding": "tenant_resource",
+      "required_capability": "cloud.write",
+      "required_permission": "mynet.cloud.write",
+      "confirmation_policy": "explicit_danger",
+      "param_schema": {
+        "type": "object",
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "description": "本人设备 ID"
+          }
+        },
+        "required": [
+          "node_id"
+        ]
+      },
+      "condition_order": [
+        "node_id"
+      ],
+      "adapters": {
+        "preflight": "cloud.node.detail",
+        "execute": "cloudapi:POST /api/v1/pairing/codes",
+        "verify": "none",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "proposal_kinds": [
+          "create_pairing_code"
+        ]
+      },
+      "sensitive_output_fields": [
+        "code"
+      ]
+    },
+    {
+      "schema_version": "1.0.0",
+      "action_id": "local.gateway.state",
+      "action_version": "1.0.0",
+      "title_zh": "查看智能网关状态",
+      "description_zh": "只读查看本机智能网关分组、策略、试运行和 DNS 健康摘要。仅支持具备网关能力的设备。",
+      "scope": "local",
+      "access": "read",
+      "risk_level": "L1",
+      "target_binding": "local_device",
+      "required_capability": "local.read",
+      "required_permission": "mynet.local.read",
+      "confirmation_policy": "none",
+      "param_schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "condition_order": [],
+      "adapters": {
+        "preflight": "localapi:/api/v1/smart-gateway/state",
+        "execute": "mcp:get_smart_gateway_state",
+        "verify": "localapi:/api/v1/smart-gateway/state",
+        "recovery": "none"
+      },
+      "legacy_mappings": {
+        "mcp_tools": [
+          "get_smart_gateway_state"
+        ],
+        "gui_tools": [
+          "get_smart_gateway_state"
         ]
       }
     }
