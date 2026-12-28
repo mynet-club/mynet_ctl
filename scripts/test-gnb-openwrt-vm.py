@@ -19,7 +19,7 @@ CHECK = """set -eu
 test "$(uname -m)" = aarch64
 grep '^DISTRIB_RELEASE=' /etc/openwrt_release
 ./driver.test -test.v -test.run '^TestGNBProxyStatusMixedVersions$'
-./upgrade.test -test.v -test.timeout=30s -test.run '^Test(OpenWrtOwnershipBoundary|OpenWrtNativeApplyOwnershipAndGenerationV2|GNBFourPartVersionOrdering|TransactionGNBLegacyGuard|GenerationTransaction|GNBLegacyMisnamed1610Migration|GNBSuiteStatus)$'
+./upgrade.test -test.v -test.timeout=30s -test.run '^Test(OpenWrtOwnershipBoundary|OpenWrtNativeApplyOwnershipAndGenerationV2|GNBFourPartVersionOrdering|TransactionGNBLegacyGuard|GenerationTransaction|GNBRetiredArchiveSelection|GNBSuiteStatus)$'
 ip route show >before
 if opkg list-installed | grep -q '^mynet-gnb '; then echo FAIL-nonempty; exit 1; fi
 opkg install ./suite.ipk

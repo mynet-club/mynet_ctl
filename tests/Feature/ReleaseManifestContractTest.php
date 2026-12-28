@@ -845,9 +845,9 @@ class ReleaseManifestContractTest extends TestCase
         // Case 2: gnb 缺少必选能力 p2_proxy -> 422
         $candsNoFeat = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb'], [
             'gnb' => [
-                'version' => '1.6.10',
-                'build_id' => 'gh-gnb-1610-nofeat',
-                'provides' => ['gnb_proto' => ['version' => '1.6.10', 'features' => []]],
+                'version' => '1.7.0',
+                'build_id' => 'gh-gnb-170-nofeat',
+                'provides' => ['gnb_proto' => ['version' => '1.7.0', 'features' => []]],
             ],
         ]);
         $this->uploadBundle($this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $candsNoFeat, $installer, 'tgz'))
