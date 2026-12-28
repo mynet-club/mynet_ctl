@@ -1,3 +1,5 @@
+> **2026-12-28 智能网关正式产品链路双端五场景验收通过（25/25 PASS，未提交未发布）**　完成正式服务集成、DNS 正式接管（含 `SO_MARK 0x5353` 防自环与 `198.18.254.0/24` 源策略路由）、设备动态 ARP (`REACHABLE/STALE/DELAY`) 与 OpenWrt `/etc/config/dhcp` 静态绑定发现、纯本地模式 TUN/策略路由与 GNB 重启 `reconcile` 恢复、正式 WebUI (`/gui/`) 与 LuCI 闭环。Linux ARM64 (OrbStack) WebUI 与 OpenWrt 24.10.8 (VM 110 / VM 113) LuCI+WebUI 五大场景（分组出口、单机覆盖、保留与重启持久化、立即撤销+60s 超时恢复、停出口不漂移与恢复）全绿。证据：`/tmp/mynet-sg-e2e-linux-62oXLK`、`/tmp/mynet-sg-e2e-openwrt-final-7Mya5P`。详见 [smart-gateway.md §12.4](spec/smart-gateway.md)。
+
 > **2026-12-28 OpenWrt 商业版发行约定**　每个系统系列和架构仅向用户提供一个 `luci-app-mynet*.ipk` 或 `luci-app-mynet*.apk`。23.05、24.10 用 IPK，25.12 用 APK。Agent、Updater、完整 Probe 的受管 GNB 和 UTC 作为内置 V2 组件独立版本管理。下载页不列元包、分包或独立 TGZ。开发暂时收尾，单设备已升级，公网 beta 尚未发布。见[验收与交接](spec/gnb-beta-release-handoff.md)。
 
 > 2026-10-18 PC proxy/DNS：白名单小集生命周期已落码，自动化通过，未部署/未做真机数据面验收。见 [PC 生命周期合同](spec/pc-proxy-lifecycle.md) 及本文同日记录。
