@@ -1,0 +1,15 @@
+{
+  "version": "1.7.0-beta",
+  "gnb_source": "feb157b5397575d8cfb28f37cf12f5b64ab21c9e",
+  "repos": {
+    "mynet_agent": "32cdfa63dd44ace3e73e1621db75753a2bb39c6c",
+    "mynet_ios": "3f3675b31fc28bdf362ff51933bdd54846748308",
+    "mynet_android": "51fb5775a038cb9b79fbd00a31bc05c64b018d55",
+    "mynet_desktop": "0501a6a3d2f6c31d546ddee00c12d85cca22d771",
+    "mynet_gui": "c02467894e1e5c28660c2eda16747ec10020098b",
+    "mynet_openwrt": "5038552ec9bf6bc8efa82cd853559e8ccb212307",
+    "mynet_utc": "3da55cbbe3f20315e550f0f0dad49b5da41b4593",
+    "mynet_gnb_integration": "caf52eec8bfbd045557e497be2a38baaa7183fd3"
+  },
+  "inventory_sha256": "713be2f42e62832aac2fad2fd7f5ce5c5858694da085c368125c252e4dba9708"
+}
