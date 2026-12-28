@@ -279,3 +279,20 @@ Agent 32cdfa6 与 OpenWrt 5038552 的已提交快照运行 check-gnb-exit-contra
 三处受管文件、代次、事务及原有收据摘要一致，两台 Linux 默认路由、DNS 和 mynetd PID 一致。Mac 有独立变化。当地 09:14:10 系统记录 en13 失去链路、en0 和 DNS 变化，09:14:16 在用 Agent 检测出口 IP 变化，09:14:18–19 自动重载并刷新路由。GNB PID 变化，二进制相同。接口列表、IPv4 默认路由和 DNS 快照不同，VPN 列表、IPv6 默认路由、Agent、UTC 和 Desktop PID 未变。该事件在 09:13:55 隔离对照结束后、09:18:57 首次桥接测试前发生，未作为测试结果。未干预宿主网络，后两次快照一致。
 
 Agent 80fa445 与 CTL 93d8871 清理了旧版本别名及规则。新代码按摘要排除旧归档，两个 Linux 真签名旧包均被拦截，对照包可暂存。未更新实装客户端或渠道。升级包测试通过 107 项，缺独立系统服务跳过 1 项。CTL 受影响用例 17 个断言通过，ReleaseManifestContractTest 全类与 21dd279 基线均为 1 错 4 失败，涉及 OpenWrt 文件名冲突及组合登记 422。未解决这些既有问题。
+
+## 编译机签名候选复验（2026-12-28）
+
+本节更新前述缺少 feb157b 实物的结论。192.168.100.20 独立目录仅同步冻结输入，GNB caf52ee 导出 feb157b，Desktop 0501a6a 的平台矩阵只选 gnb，Agent 32cdfa6 提供打包工具。仅内部 beta。四包均验证 Ed25519 外签及清单签名、文件摘要、来源、四工具架构和 Probe 标记。取回的 21 个文件与编译机 SHA-256 一致。没有新索引或线上更新计划。
+
+| 首批构建 ID | pkg.tgz SHA-256 |
+|---|---|
+| local-1-darwin-amd64-d474c9008ecd917a | 25586cf50316e594ef82feffc77327267e3a49bdbcdb395ebfc1ecde90292ca0 |
+| local-1-darwin-arm64-6248a87b2e180e72 | aaf6c85534cdef8e462406535757a2f8874fb1f0adb09899e5b160bc6d2521b1 |
+| local-1-linux-amd64-f9e9e6bc1c4b573f | c269d047e70abc7fa6bebbb2ad529098fd66a9e341653a2e4435b483d3292dd2 |
+| local-1-linux-arm64-7be5f84be81c1974 | 93ac837b567803e2e845afd04ffe21110aa00378a044d935000dc683fc43e084 |
+
+使用上节两台 Orb 实装副本和两个架构 rc.20 完整安装包解出的原版 Updater。只在独立根离线导入，均拒绝篡改。Linux 两架构和 Mac amd64 都只替换 GNB，前后六份测试配置及其他组件摘要相同，按新代 ID 回退后原代与文件摘要一致。Linux 升级前、升级后、回退后各双向 5/5，每架构合计 30/30。amd64 在 Rosetta 下三阶段均双端回环直连，未开 TUN，四个 Mach-O 均未签 Apple 代码签名。
+
+Mac arm64 初包禁止采用。四个 Mach-O 的 ad hoc 签名均未通过 codesign 校验，rc.20 起点报 preflight gnb: signal: killed，未完成切换。在用代副本因同版本异构建拒绝导入，上一代仍无法恢复旧 GNB。包的 Ed25519 验签不覆盖 macOS 执行许可。
+
+本批三处宿主前后快照逐字节一致，含代次、受管文件、已记录进程、默认路由和 DNS。未控制在用服务。仍缺原生 macOS 实网、系统服务重启与回退、可信索引计划、Apple 分发签名及外部分发许可。出口 API 故障仍单独阻断依赖该接口的组合。
