@@ -9,6 +9,7 @@ use App\Models\BundleManifest;
 use App\Models\PackageCandidate;
 use App\Models\Release;
 use App\Models\ReleaseManifest;
+use App\Services\Manifest\BundleInstallerStore;
 use App\Services\Release\ReleaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -317,7 +318,7 @@ class ReleaseManifestContractTest extends TestCase
         int $sequence,
         array $target,
         array $candidateByPkg,
-        Release $installer,
+        Release|array $installer,
         string $installerKind,
         array $optionalPkgs = [],
         array $overrides = []
@@ -350,7 +351,7 @@ class ReleaseManifestContractTest extends TestCase
             'target' => $target,
             'recommended' => $recommended,
             'installers' => [
-                [
+                is_array($installer) ? $installer : [
                     'kind' => $installerKind,
                     'file' => $installer->filename,
                     'url' => "/d/{$edition}/{$installer->filename}",
@@ -619,18 +620,18 @@ class ReleaseManifestContractTest extends TestCase
         $liteLinuxRaw = $this->buildBundleJson('mynet-lite', '0.5.0', 'stable', 1, $linuxTarget, $liteLinuxCands, $liteLinuxInstaller, 'tgz');
         $this->uploadBundle($liteLinuxRaw)->assertCreated();
 
-        // 3. mynet-cli on linux/amd64/glibc (无需 desktop_shell / mynet-gui / mynet-tray，utc-client 可选)
+        // 3. mynet-cli on linux/amd64/glibc (无需 desktop_shell / mynet-gui / mynet-tray，utc-client 必需)
         $cliLinuxCands = $this->seedRegisteredPackageSet('stable', $linuxTarget, [
             'mynet-updater', 'mynet-agent', 'gnb', 'utc-client',
         ]);
         $cliLinuxInstaller = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
-        $cliLinuxRaw = $this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $cliLinuxCands, $cliLinuxInstaller, 'tgz', ['utc-client']);
+        $cliLinuxRaw = $this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $cliLinuxCands, $cliLinuxInstaller, 'tgz');
         $this->uploadBundle($cliLinuxRaw)->assertCreated();
 
         // 4. mynet-cli on openwrt/arm64 (带可选 luci-app-mynet 与 ipk 安装器)
         $openwrtTarget = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10', 'abi' => 'aarch64_generic'];
         $cliOwrtCands = $this->seedRegisteredPackageSet('stable', $openwrtTarget, [
-            'mynet-updater', 'mynet-agent', 'gnb', 'luci-app-mynet',
+            'mynet-updater', 'mynet-agent', 'gnb', 'utc-client', 'luci-app-mynet',
         ]);
         $cliOwrtInstaller = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'openwrt', 'arm64', 'ipk');
         $cliOwrtRaw = $this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $openwrtTarget, $cliOwrtCands, $cliOwrtInstaller, 'ipk', ['luci-app-mynet']);
@@ -669,7 +670,7 @@ class ReleaseManifestContractTest extends TestCase
             ->assertJsonCount(2, 'editions.mynet-cli.channels.stable');
     }
 
-    public function test_pu08_canonical_pu01_cli_and_desktop_fixtures_register_and_serve_exact_bytes(): void
+    public function test_pu08_legacy_pu01_cli_requires_utc_promotion_and_serves_resigned_bytes(): void
     {
         $fixtureDir = base_path('docs/knowledge-base/spec/fixtures/package-upgrade-v2.1');
         $vectors = json_decode((string) file_get_contents($fixtureDir.'/signing-vectors.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -707,6 +708,15 @@ class ReleaseManifestContractTest extends TestCase
             $inst['size']
         );
 
+        // 保留 PU01 原始签名向量，验证旧版可选 UTC 清单被拒绝。
+        $this->uploadBundle($cliRaw, $cliSig)->assertUnprocessable()
+            ->assertJsonPath('message', 'edition mynet-cli (linux) 缺少必需组件: utc-client');
+
+        $cliDoc['recommended']['utc-client'] = $cliDoc['optional_packages']['utc-client'];
+        unset($cliDoc['optional_packages']);
+        $cliDoc['key_id'] = $this->keyId;
+        $cliRaw = json_encode($cliDoc, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT)."\n";
+        $cliSig = $this->signV2Bytes($cliRaw, PackageContractV2::DOMAIN_BUNDLE_MANIFEST);
         $this->uploadBundle($cliRaw, $cliSig, ['edition' => 'mynet-cli', 'channel' => 'beta'])
             ->assertCreated()
             ->assertJsonPath('data.sequence', 14);
@@ -720,7 +730,7 @@ class ReleaseManifestContractTest extends TestCase
             PackageContractV2::DOMAIN_BUNDLE_MANIFEST,
             $served,
             $servedSig,
-            [$vectors['test_key_id'] => $vectors['test_public_key_b64']]
+            [$this->keyId => $this->publicKeyB64]
         );
     }
 
@@ -731,7 +741,7 @@ class ReleaseManifestContractTest extends TestCase
     public function test_pu08_rejects_revoked_index_signer_and_damaged_dependency_record(): void
     {
         $target = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'glibc'];
-        $candidates = $this->seedRegisteredPackageSet('stable', $target, ['mynet-updater', 'mynet-agent', 'gnb']);
+        $candidates = $this->seedRegisteredPackageSet('stable', $target, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client']);
         $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
         $oldKey = $this->keyId;
         $pair = sodium_crypto_sign_keypair();
@@ -751,7 +761,7 @@ class ReleaseManifestContractTest extends TestCase
     public function test_pu08_rejects_missing_components_wrong_digests_and_target_mismatches(): void
     {
         $linuxTarget = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'glibc'];
-        $cands = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb']);
+        $cands = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client']);
         $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
 
         // 1. 未认证 -> 401
@@ -832,7 +842,7 @@ class ReleaseManifestContractTest extends TestCase
         $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
 
         // Case 1: gnb 协议版本 1.5.0 不满足 mynet-agent 要求的 >=1.6.0,<2.0.0 -> 422
-        $candsBadProto = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb'], [
+        $candsBadProto = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'], [
             'gnb' => [
                 'version' => '1.5.0',
                 'build_id' => 'gh-gnb-150-bad',
@@ -843,7 +853,7 @@ class ReleaseManifestContractTest extends TestCase
             ->assertStatus(422);
 
         // Case 2: gnb 缺少必选能力 p2_proxy -> 422
-        $candsNoFeat = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb'], [
+        $candsNoFeat = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'], [
             'gnb' => [
                 'version' => '1.7.0',
                 'build_id' => 'gh-gnb-170-nofeat',
@@ -853,7 +863,7 @@ class ReleaseManifestContractTest extends TestCase
         $this->uploadBundle($this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $candsNoFeat, $installer, 'tgz'))
             ->assertStatus(422);
 
-        // Case 3: optional_packages 中的 utc-client 协议不满足 mynet-agent 可选依赖 >=2.0.0,<3.0.0 -> 422
+        // Case 3: recommended 中的 utc-client 协议不满足 mynet-agent 可选依赖 >=2.0.0,<3.0.0 -> 422
         $candsBadOpt = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'], [
             'utc-client' => [
                 'version' => '1.9.0',
@@ -861,11 +871,11 @@ class ReleaseManifestContractTest extends TestCase
                 'provides' => ['utc_proto' => ['version' => '1.9.0']],
             ],
         ]);
-        $this->uploadBundle($this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $candsBadOpt, $installer, 'tgz', ['utc-client']))
+        $this->uploadBundle($this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $linuxTarget, $candsBadOpt, $installer, 'tgz'))
             ->assertStatus(422);
 
         // Case 4: mynet-agent 要求 min_updater_version=2.0.0 但 mynet-updater 为 1.0.0 -> 422
-        $candsOldUpdater = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb'], [
+        $candsOldUpdater = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'], [
             'mynet-agent' => [
                 'version' => '0.5.1',
                 'build_id' => 'gh-agent-051-minupd',
@@ -883,7 +893,7 @@ class ReleaseManifestContractTest extends TestCase
     public function test_pu08_idempotency_conflict_rollback_no_silent_replace_and_corrupt_no_fallback(): void
     {
         $linuxTarget = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'glibc'];
-        $cands = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb']);
+        $cands = $this->seedRegisteredPackageSet('stable', $linuxTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client']);
         $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
 
         // 发布 seq 2
@@ -951,7 +961,7 @@ class ReleaseManifestContractTest extends TestCase
 
         $glibcTarget = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'glibc'];
         $muslTarget = ['os' => 'linux', 'arch' => 'amd64', 'libc' => 'musl'];
-        $glibcCands = $this->seedRegisteredPackageSet('stable', $glibcTarget, ['mynet-updater', 'mynet-agent', 'gnb']);
+        $glibcCands = $this->seedRegisteredPackageSet('stable', $glibcTarget, ['mynet-updater', 'mynet-agent', 'gnb', 'utc-client']);
         $installer = $this->seedInstallerRelease('mynet-cli', '0.5.0', 'stable', 'linux', 'amd64', 'tgz');
         $glibcRaw = $this->buildBundleJson('mynet-cli', '0.5.0', 'stable', 1, $glibcTarget, $glibcCands, $installer, 'tgz');
 
@@ -964,10 +974,11 @@ class ReleaseManifestContractTest extends TestCase
 
         // 3. 再登记同 os/arch 不同 libc（musl），验证未指定 libc 时报 422 消歧，指定后精确命中
         $muslCands = [];
-        foreach (['mynet-updater', 'mynet-agent', 'gnb'] as $pkg) {
+        foreach (['mynet-updater', 'mynet-agent', 'gnb', 'utc-client'] as $pkg) {
             $ver = match ($pkg) {
                 'mynet-updater' => '1.0.0',
                 'gnb' => '1.6.9',
+                'utc-client' => '2.0.0',
                 default => '0.5.0',
             };
             $muslCand = $this->makeCandidate($pkg, 'stable', $muslTarget, ['version' => $ver]);
@@ -1007,7 +1018,7 @@ class ReleaseManifestContractTest extends TestCase
         // ABI 无关的 openwrt/arm64/24.10 二进制候选，可同时被 aarch64_cortex-a53 与 aarch64_generic bundle 引用
         $sharedArm64Target = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10'];
         $sharedCands = $this->seedRegisteredPackageSet('beta', $sharedArm64Target, [
-            'mynet-updater', 'mynet-agent', 'gnb',
+            'mynet-updater', 'mynet-agent', 'gnb', 'utc-client',
         ]);
 
         $a53Target = ['os' => 'openwrt', 'arch' => 'arm64', 'libc' => 'musl', 'sdk_series' => '24.10', 'abi' => 'aarch64_cortex-a53'];
@@ -1015,11 +1026,37 @@ class ReleaseManifestContractTest extends TestCase
 
         $a53File = 'mynet-cli_openwrt_arm64_sdk-24.10_aarch64_cortex-a53_v0.5.0-rc.16.ipk';
         $genFile = 'mynet-cli_openwrt_arm64_sdk-24.10_aarch64_generic_v0.5.0-rc.16.ipk';
-        $a53Inst = $this->seedInstallerRelease('mynet-cli', '0.5.0-rc.16', 'beta', 'openwrt', 'arm64', 'ipk', $a53File);
-        $genInst = $this->seedInstallerRelease('mynet-cli', '0.5.0-rc.16', 'beta', 'openwrt', 'arm64', 'ipk', $genFile);
+        // 旧 releases 表无法区分同平台同架构的多个 ABI，使用 V2 按文件名登记。
+        $publish = function (string $file): array {
+            $bytes = "INSTALLER:{$file}";
+            $sig = $this->signV2Bytes($bytes, PackageContractV2::DOMAIN_LEGACY_FILE_V1);
+            $this->assertTrue(BundleInstallerStore::publish('mynet-cli', $file, $bytes, $sig));
+            $url = BundleInstallerStore::url('mynet-cli', $file);
+
+            return [
+                'kind' => 'ipk',
+                'file' => $file,
+                'url' => $url,
+                'size' => strlen($bytes),
+                'sha256' => hash('sha256', $bytes),
+                'signature_ref' => $url.'.sig',
+            ];
+        };
+        $a53Inst = $publish($a53File);
+        $genInst = $publish($genFile);
 
         $a53Raw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 1, $a53Target, $sharedCands, $a53Inst, 'ipk');
         $genRaw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 1, $genTarget, $sharedCands, $genInst, 'ipk');
+
+        // 在首次登记前验证，避免先触发同版本禁止替包的 409。
+        // 若候选显式限定了 abi=aarch64_generic，则禁止被 aarch64_cortex-a53 bundle 引用
+        $strictGenAgent = $this->makeCandidate('mynet-agent', 'beta', $genTarget, ['version' => '0.5.0-rc.16', 'build_id' => 'gh-strict-gen-agent']);
+        $this->registerPackageIndex('mynet-agent', 'beta', [$sharedCands['mynet-agent'], $strictGenAgent]);
+        $mismatchCands = $sharedCands;
+        $mismatchCands['mynet-agent'] = $strictGenAgent;
+        $badRaw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 1, $a53Target, $mismatchCands, $a53Inst, 'ipk');
+        $this->uploadBundle($badRaw)->assertUnprocessable()
+            ->assertJsonFragment(['message' => 'recommended.mynet-agent 候选目标（openwrt|arm64|musl|24.10|aarch64_generic|0）与 bundle 目标（openwrt|arm64|musl|24.10|aarch64_cortex-a53|0）不匹配']);
 
         $this->uploadBundle($a53Raw)->assertCreated();
         $this->uploadBundle($genRaw)->assertCreated();
@@ -1029,13 +1066,5 @@ class ReleaseManifestContractTest extends TestCase
             ->assertStatus(422);
         $this->assertSame($a53Raw, $this->get('/d/v2/mynet-cli/bundle-manifest.json?channel=beta&os=openwrt&arch=arm64&libc=musl&sdk_series=24.10&abi=aarch64_cortex-a53')->assertOk()->getContent());
         $this->assertSame($genRaw, $this->get('/d/v2/mynet-cli/bundle-manifest.json?channel=beta&os=openwrt&arch=arm64&libc=musl&sdk_series=24.10&abi=aarch64_generic')->assertOk()->getContent());
-
-        // 若候选显式限定了 abi=aarch64_generic，则禁止被 aarch64_cortex-a53 bundle 引用
-        $strictGenAgent = $this->makeCandidate('mynet-agent', 'beta', $genTarget, ['version' => '0.5.0-rc.16', 'build_id' => 'gh-strict-gen-agent']);
-        $this->registerPackageIndex('mynet-agent', 'beta', [$sharedCands['mynet-agent'], $strictGenAgent]);
-        $mismatchCands = $sharedCands;
-        $mismatchCands['mynet-agent'] = $strictGenAgent;
-        $badRaw = $this->buildBundleJson('mynet-cli', '0.5.0-rc.16', 'beta', 2, $a53Target, $mismatchCands, $a53Inst, 'ipk');
-        $this->uploadBundle($badRaw)->assertStatus(422);
     }
 }
