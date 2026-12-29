@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Release\Services\ReleaseDomainService;
 use App\Services\Release\ReleaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class ReleaseController extends Controller
         $product = $request->query('product');
         $data = $product
             ? $this->service->listByProduct($product)
-            : collect(['tui', 'utc', 'gnb'])->flatMap(fn ($p) => $this->service->listByProduct($p))->values()->all();
+            : collect(array_keys(ReleaseDomainService::PRODUCTS))->flatMap(fn ($p) => $this->service->listByProduct($p))->values()->all();
 
         return response()->json(['data' => $data]);
     }

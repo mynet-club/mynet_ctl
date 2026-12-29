@@ -12,6 +12,20 @@
         </div>
         <a href="/downloads">历史版本与独立组件 ↗</a>
       </div>
+      @if($mobile)
+        <p>MyNet 移动应用
+          @foreach($mobile as $os => $app)
+            <a href="/downloads?product=mynet#{{ $os }}">{{ $os === 'ios' ? 'iOS' : 'Android' }} {{ $app['version'] }}</a>
+          @endforeach
+        </p>
+      @endif
+      @if($latestReleases)
+        <p>Linux amd64 稳定版
+          @foreach($latestReleases as $key => $item)
+            <a href="/downloads?product={{ $key }}">{{ $products[$key]['name'] }} {{ $item->version }}</a>
+          @endforeach
+        </p>
+      @endif
       <div class="chooser">
         <div class="choices">
           <h2>操作系统</h2>

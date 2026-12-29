@@ -31,7 +31,7 @@
         {{-- 平台筛选 --}}
         <div class="flex flex-wrap gap-2 mb-6">
             <button data-platform="all" class="pf-btn active px-3 py-1.5 rounded-full text-xs font-medium bg-indigo-600 text-white transition-colors">全部</button>
-            @foreach(['linux' => 'Linux', 'darwin' => 'macOS', 'windows' => 'Windows', 'openwrt' => 'OpenWrt'] as $pKey => $pLabel)
+            @foreach(['linux' => 'Linux', 'darwin' => 'macOS', 'windows' => 'Windows', 'openwrt' => 'OpenWrt', 'ios' => 'iOS', 'android' => 'Android'] as $pKey => $pLabel)
             <button data-platform="{{ $pKey }}" class="pf-btn px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 transition-colors">{{ $pLabel }}</button>
             @endforeach
         </div>
@@ -52,7 +52,7 @@
                         @if($isLatest)
                         <span class="text-xs font-medium px-2 py-0.5 bg-green-100 text-green-700 rounded-full">Latest</span>
                         @endif
-                        <span class="font-mono font-semibold text-gray-900">{{ $versionGroup['version'] }}</span>
+                        <span class="font-mono font-semibold text-gray-900">{{ $versionGroup['mobile'] }} {{ $versionGroup['version'] }}</span>
                         @if(!($versionGroup['is_stable'] ?? true))
                         <span class="text-xs font-medium px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full">pre-release</span>
                         @endif
@@ -176,6 +176,9 @@ function copyText(text, el) {
         el.textContent = '已复制';
         setTimeout(() => { el.textContent = orig; }, 1500);
     });
+}
+if (['#android', '#ios'].includes(location.hash)) {
+    document.querySelector('.product-panel:not(.hidden) .pf-btn[data-platform="' + location.hash.slice(1) + '"]')?.click();
 }
 </script>
 @endpush

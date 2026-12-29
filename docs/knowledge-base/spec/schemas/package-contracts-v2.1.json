@@ -116,6 +116,8 @@
       "linux": ["amd64", "arm64", "armv7", "armv7-hardfp", "armv7-softfp", "armv6-softfp", "i386", "mips", "mips64", "mipsel", "mips64el", "mips-softfp", "mipsel-softfp", "arm64-softfp", "riscv64"],
       "openwrt": ["amd64", "arm64", "armv7", "armv7-hardfp", "armv7-softfp", "armv6-softfp", "i386", "mips", "mips64", "mipsel", "mips64el", "mips-softfp", "mipsel-softfp", "mipsel-muslsf", "arm64-softfp", "riscv64", "all"],
       "openwrt-sdk": ["amd64", "arm64", "armv7", "mips", "mips-sf", "mipsel", "mipsel-sf"],
+      "android": ["arm64"],
+      "ios": ["arm64"],
       "darwin": ["amd64", "arm64"],
       "windows": ["amd64", "arm64"],
       "freebsd": ["amd64", "arm64"],

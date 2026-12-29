@@ -131,9 +131,9 @@ Route::prefix('d')->group(function () {
     // 这里漏掉的原生安装器（exe/dmg/pkg）会被路由层 404 —— 与 H4 给 parseFilename 加的
     // 那三种不一致（2026-10-11 desktop 首次发布实测：件登记成功、下载面 404）。
     Route::get('/{product}/{filename}.sig', [ManifestController::class, 'releaseSignature'])
-        ->where(['product' => 'mynet|mynet-cli|mynet-lite', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)']);
+        ->where(['product' => 'mynet|mynet-cli|mynet-lite', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg|ipa)']);
     Route::get('/{product}/{filename}', [ManifestController::class, 'downloadRelease'])
-        ->where(['product' => '[a-z0-9_\-]+', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)']);
+        ->where(['product' => '[a-z0-9_\-]+', 'filename' => '.+\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg|ipa)']);
 });
 
 // ── Admin 登录（无需中间件） ──────────────────────────────

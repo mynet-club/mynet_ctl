@@ -49,6 +49,9 @@ class ReleaseService
         }
         // G4-D：未知扩展 / 空 kind 一律拒收 —— 否则会登记出 kind 空、
         // filename 不可反解析的假件，download_url 只能落 fallback 假链。
+        if (! $this->domain->acceptsArtifact($product, $platform, $ext)) {
+            throw new RuntimeException('移动应用必须登记为 MyNet Android APK 或 iOS IPA，GNB 仅登记组件归档');
+        }
         $kind = $this->domain->artifactKindForExt($ext);
         if ($kind === '') {
             throw new RuntimeException("未知的产物扩展名 .{$ext}，仅允许 installer（exe/dmg/pkg/ipk）、apk 或 archive（tgz/zip/tar.gz）");

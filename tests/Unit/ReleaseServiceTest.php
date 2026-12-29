@@ -45,6 +45,38 @@ class ReleaseServiceTest extends TestCase
     // kind 落库（upload → manifest 往返）
     // =========================================================================
 
+    public function test_mobile_apps_are_listed_without_changing_desktop_updates(): void
+    {
+        $this->withoutVite();
+        Storage::fake('local');
+        $this->upload('mynet', 'darwin', 'arm64', 'v0.5.0-rc.23', 'desktop.pkg');
+        $before = $this->manifest->getManifest('mynet');
+        $this->assertNotNull($before);
+        foreach (['ios' => 'ipa', 'android' => 'apk'] as $platform => $ext) {
+            $app = $this->upload('mynet', $platform, 'arm64', 'v1.7.0-beta', "app.$ext");
+            $this->assertSame("mynet_{$platform}_arm64_v1.7.0-beta.$ext", $app->filename);
+            $this->get("/d/mynet/{$app->filename}")->assertOk()->assertDownload($app->filename);
+            $this->getJson("/api/v2/releases/latest?product=mynet&platform=$platform&arch=arm64")
+                ->assertNotFound(); // 默认稳定版不能推荐 beta
+            $this->getJson('/api/v2/releases?product=mynet')->assertJsonFragment(['filename' => $app->filename]);
+            $this->getJson('/api/v2/releases')->assertJsonFragment(['filename' => $app->filename]);
+            $this->assertSame('mynet', app(\App\Domain\Release\Services\ReleaseDomainService::class)->parseFilename($app->filename)['product']);
+        }
+        $this->get('/')->assertOk()->assertSee('Android v1.7.0-beta')->assertSee('iOS v1.7.0-beta');
+        $this->get('/downloads?product=mynet')->assertOk()->assertSee('Android v1.7.0-beta')->assertSee('iOS v1.7.0-beta');
+        $this->assertSame($before['versions'], $this->manifest->getManifest('mynet')['versions']);
+        $this->assertSame('v0.5.0-rc.23', $this->manifest->getAppsIndex()['products']['mynet']['latest']);
+    }
+
+    public function test_gnb_mobile_component_cannot_be_an_app(): void
+    {
+        Storage::fake('local');
+        $this->upload('gnb', 'android', 'arm64', 'v1.7.0-beta', 'lib.zip');
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('移动应用');
+        $this->upload('gnb', 'android', 'arm64', 'v1.7.0-beta', 'app.apk');
+    }
+
     public function test_upload_persists_kind_installer_for_ipk(): void
     {
         Storage::fake('local');
@@ -269,7 +301,8 @@ class ReleaseServiceTest extends TestCase
             'version' => $version,
             'platform' => $platform,
             'arch' => $arch,
-            'is_stable' => true,
+            'is_stable' => ! str_contains($version, '-'),
+            'channel' => str_contains($version, '-') ? 'beta' : 'stable',
         ], $file);
     }
 }

@@ -20,7 +20,7 @@ class ReleaseDomainService
     // 2026-10-13 G4/C3-08 裁决：tui/client/@mynet 插件面整面退役 —— 不再出现在
     // 对外清单/上传白名单；历史 filename 仍可精确下载（见 ALL_PRODUCTS / parseFilename）。
     const PRODUCTS = [
-        'mynet' => ['name' => 'MyNet', 'alias' => null, 'lang' => 'rust', 'desc' => '桌面完整版（Tauri 桌面端 + mynetd 含 WebUI + gnb）'],
+        'mynet' => ['name' => 'MyNet', 'alias' => null, 'lang' => 'rust', 'desc' => '桌面完整版及 Android、iOS 应用（内含 GNB 组件）'],
         'mynet-lite' => ['name' => 'MyNet Lite', 'alias' => null, 'lang' => 'go', 'desc' => '轻量 WebUI 版（mynetd 含 WebUI + gnb；PC 附带 mynet_tray）'],
         'mynet-cli' => ['name' => 'MyNet CLI', 'alias' => null, 'lang' => 'go', 'desc' => '纯命令行版（mynetd + mynet + gnb，无托盘）'],
         'gnb' => ['name' => 'GNB',          'alias' => null,    'lang' => 'c',    'desc' => 'GNB P2P 组网核心'],
@@ -47,7 +47,11 @@ class ReleaseDomainService
     // ═══════════════════════════════════════════════════════════════════════
     // 平台
     // ═══════════════════════════════════════════════════════════════════════
+    const MOBILE_APPS = ['android' => 'apk', 'ios' => 'ipa'];
+
     const PLATFORMS = [
+        'android' => ['label' => 'Android', 'ext' => 'apk'],
+        'ios' => ['label' => 'iOS', 'ext' => 'ipa'],
         'linux' => ['label' => 'Linux',          'ext' => 'tgz'],
         'openwrt' => ['label' => 'OpenWrt',        'ext' => 'tgz'],
         'openwrt-sdk' => ['label' => 'OpenWrt SDK',    'ext' => 'tgz'],
@@ -71,7 +75,7 @@ class ReleaseDomainService
     // 读取端用落库值，不再运行时推断。
     // ═══════════════════════════════════════════════════════════════════════
     const ARTIFACT_KINDS = [
-        'installer' => ['exe', 'dmg', 'pkg', 'ipk'],
+        'installer' => ['exe', 'dmg', 'pkg', 'ipk', 'ipa'],
         'apk' => ['apk'],
         'archive' => ['tgz', 'zip', 'tar.gz'],
     ];
@@ -112,6 +116,8 @@ class ReleaseDomainService
         'linux' => ['amd64', 'arm64', 'armv7', 'armv7-hardfp', 'armv7-softfp', 'armv6-softfp', 'i386', 'mips', 'mips64', 'mipsel', 'mips64el', 'mips-softfp', 'mipsel-softfp', 'arm64-softfp', 'riscv64'],
         'openwrt' => ['amd64', 'arm64', 'armv7', 'armv7-hardfp', 'armv7-softfp', 'armv6-softfp', 'i386', 'mips', 'mips64', 'mipsel', 'mips64el', 'mips-softfp', 'mipsel-softfp', 'mipsel-muslsf', 'arm64-softfp', 'riscv64', 'all'],
         'openwrt-sdk' => ['amd64', 'arm64', 'armv7', 'mips', 'mips-sf', 'mipsel', 'mipsel-sf'],
+        'android' => ['arm64'],
+        'ios' => ['arm64'],
         'darwin' => ['amd64', 'arm64'],
         'windows' => ['amd64', 'arm64'],
         'freebsd' => ['amd64', 'arm64'],
@@ -174,6 +180,16 @@ class ReleaseDomainService
         }
 
         return '';
+    }
+
+    public function acceptsArtifact(string $product, string $platform, string $ext): bool
+    {
+        if (isset(self::MOBILE_APPS[$platform])) {
+            return ($product === 'mynet' && self::MOBILE_APPS[$platform] === $ext)
+                || ($product === 'gnb' && $this->artifactKindForExt($ext) === 'archive');
+        }
+
+        return $ext !== 'ipa' && ($ext !== 'apk' || in_array($platform, ['openwrt', 'openwrt-sdk'], true));
     }
 
     public function validatePlatform(string $platform): bool
@@ -245,7 +261,7 @@ class ReleaseDomainService
         // macOS pkg/dmg 与自更新归档（tgz/zip）是不同 artifact kind，都要能反解析
         // （否则 buildDownloadUrl 落到无前缀 fallback）。
         // 产品名允许连字符（mynet-lite / mynet-cli）及历史下划线（mynet_agent 等）；字段之间固定用下划线分隔。
-        if (! preg_match('/^([a-z0-9_\-]+)_(linux|openwrt-sdk|openwrt|darwin|windows|freebsd|openbsd)_([a-z0-9\-]+)_(v[0-9a-z.\-]+)\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg)$/i', $filename, $m)) {
+        if (! preg_match('/^([a-z0-9_\-]+)_(linux|openwrt-sdk|openwrt|darwin|android|ios|windows|freebsd|openbsd)_([a-z0-9\-]+)_(v[0-9a-z.\-]+)\.(tgz|zip|tar\.gz|ipk|apk|exe|dmg|pkg|ipa)$/i', $filename, $m)) {
             return null;
         }
 
@@ -265,6 +281,9 @@ class ReleaseDomainService
             }
         }
 
+        if (! $this->acceptsArtifact($product, $platform, $ext)) {
+            return null;
+        }
         $kind = $this->artifactKindForExt($ext);
 
         return compact('product', 'name', 'platform', 'arch', 'version', 'ext', 'kind');

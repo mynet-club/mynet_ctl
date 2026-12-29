@@ -29,7 +29,7 @@ class ReleaseAdminController extends Controller
 
         $releases = $query->orderByDesc('created_at')->paginate(30);
 
-        return view('admin.releases.index', compact('releases'));
+        return view('admin.releases.index', ['releases' => $releases, 'products' => ReleaseDomainService::ALL_PRODUCTS, 'platforms' => ReleaseDomainService::PLATFORMS]);
     }
 
     public function create()

@@ -77,7 +77,7 @@ class ManifestService
         // v10 恒小于 v9、v1.6.0.a 与 v1.6.0 序错，latest 会指错版本。
         $domain = new ReleaseDomainService;
         $latestVersions = [];
-        foreach (Release::where('status', 1)->select('product', 'version')->get() as $row) {
+        foreach (Release::where('status', 1)->whereNotIn('platform', array_keys(ReleaseDomainService::MOBILE_APPS))->select('product', 'version')->get() as $row) {
             $current = $latestVersions[$row->product] ?? null;
             if ($current === null || $domain->compareVersions($row->version, $current) > 0) {
                 $latestVersions[$row->product] = $row->version;
@@ -227,6 +227,8 @@ class ManifestService
         $internalProduct = $this->toInternalName($product);
 
         $releases = Release::where('product', $internalProduct)
+            // 移动端用平台限定的 releases/latest，独立版本不能改变桌面更新推荐。
+            ->whereNotIn('platform', array_keys(ReleaseDomainService::MOBILE_APPS))
             ->where('status', 1)
             ->orderBy('created_at', 'desc')
             ->get()
@@ -373,6 +375,8 @@ class ManifestService
         $subChannel = in_array($channel, ['stable', 'beta', 'dev'], true) ? $channel : 'stable';
 
         $releases = Release::where('product', $internalProduct)
+            // 移动端用平台限定的 releases/latest，独立版本不能改变桌面更新推荐。
+            ->whereNotIn('platform', array_keys(ReleaseDomainService::MOBILE_APPS))
             ->where('status', 1)
             ->orderBy('created_at', 'desc')
             ->get()

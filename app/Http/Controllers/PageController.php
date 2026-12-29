@@ -31,7 +31,14 @@ class PageController extends Controller
             }
         }
 
-        return view('pages.home', compact('latestReleases', 'products'));
+        $mobile = [];
+        foreach ($this->releaseService->listByProduct('mynet') as $row) {
+            if (isset(ReleaseDomainService::MOBILE_APPS[$row['platform']]) && empty($row['paused'])) {
+                $mobile[$row['platform']] ??= $row;
+            }
+        }
+
+        return view('pages.home', compact('latestReleases', 'products', 'mobile'));
     }
 
     public function downloads(Request $request)
@@ -51,9 +58,12 @@ class PageController extends Controller
             $grouped = [];
             foreach ($flat as $r) {
                 $ver = $r['version'];
-                if (! isset($grouped[$ver])) {
-                    $grouped[$ver] = [
+                $groupKey = isset(ReleaseDomainService::MOBILE_APPS[$r['platform']])
+                    ? $r['platform'].'/'.$ver : $ver;
+                if (! isset($grouped[$groupKey])) {
+                    $grouped[$groupKey] = [
                         'version' => $ver,
+                        'mobile' => isset(ReleaseDomainService::MOBILE_APPS[$r['platform']]) ? ReleaseDomainService::PLATFORMS[$r['platform']]['label'] : null,
                         'is_latest' => false,
                         'is_stable' => (bool) ($r['is_stable'] ?? false),
                         'changelog' => $r['changelog'] ?? '',
@@ -62,9 +72,9 @@ class PageController extends Controller
                     ];
                 }
                 if (! empty($r['is_latest'])) {
-                    $grouped[$ver]['is_latest'] = true;
+                    $grouped[$groupKey]['is_latest'] = true;
                 }
-                $grouped[$ver]['files'][] = array_merge($r, [
+                $grouped[$groupKey]['files'][] = array_merge($r, [
                     'display_product' => $this->releaseDomain->getProductFilenamePrefix($p),
                 ]);
             }

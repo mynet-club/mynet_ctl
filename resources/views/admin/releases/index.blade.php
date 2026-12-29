@@ -15,7 +15,7 @@
             <label class="block text-xs text-gray-500 mb-1">产品</label>
             <select name="product" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="">全部</option>
-                @foreach(['tui', 'gnb', 'utc', 'client'] as $p)
+                @foreach(array_keys($products) as $p)
                 <option value="{{ $p }}" {{ request('product') === $p ? 'selected' : '' }}>{{ $p }}</option>
                 @endforeach
             </select>
@@ -24,7 +24,7 @@
             <label class="block text-xs text-gray-500 mb-1">平台</label>
             <select name="platform" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="">全部</option>
-                @foreach(['linux', 'openwrt', 'darwin', 'windows'] as $p)
+                @foreach(array_keys($platforms) as $p)
                 <option value="{{ $p }}" {{ request('platform') === $p ? 'selected' : '' }}>{{ $p }}</option>
                 @endforeach
             </select>
