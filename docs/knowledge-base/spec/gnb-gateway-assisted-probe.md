@@ -34,12 +34,12 @@ MyNet 的 SaaS 架构使所有注册设备均可通过**租户网关**维持实�
 
 ### 2.1 注册、客户反代与官方回源（W1 设计，待实施）
 
-**固定链路**：以 slug 为 `dsplat` 的租户为例。以下约定优先于后文流程简图。GNB 当前仅维护 1.7.0-beta，合入作者正式 Release 并验收后转为 Stable。受管产品须编入 Probe，独立开源 MynetGNB 排除 Probe。产品边界与来源要求见[双线维护规划](mynetgnb-release-plan.md)。
+**固定链路**：以 MyNet Platform（slug 为 `mynet-platform`）为例。以下约定优先于后文流程简图。GNB 当前仅维护 1.7.0-beta，合入作者正式 Release 并验收后转为 Stable。受管产品须编入 Probe，独立开源 MynetGNB 排除 Probe。产品边界与来源要求见[双线维护规划](mynetgnb-release-plan.md)。
 
 ```text
 本地客户端 / mynetd
   └─ HTTPS/WSS → gwmn.dsplat.com:443       客户反代，公网服务端证书
-                   └─ mTLS → gw-dsplat.mynet.club:443   官方租户源站
+                   └─ mTLS → gw-mp.mynet.club:443   官方租户源站
                                 └─ 可信入口 → API / WS / 配对协调
 GNB → 租户授权的 UDP 索引、映射观测与 UTC/FWD 中继 → 直连成功后走 P2P
 ```
@@ -55,7 +55,7 @@ GNB → 租户授权的 UDP 索引、映射观测与 UTC/FWD 中继 → 直连�
 
 **回源校验**
 
-- 客户反代的 upstream、TLS SNI 和 HTTP Host 均固定为 `gw-dsplat.mynet.club`，开启上游证书链与主机名验证，配置客户端证书链和本地私钥，支持 WebSocket Upgrade。外部域名从已验证绑定生成，用于跳转、OAuth 回调和 Cookie 范围。禁止透传用户自带的租户或证书身份头。
+- 客户反代的 upstream、TLS SNI 和 HTTP Host 均固定为 `gw-mp.mynet.club`，开启上游证书链与主机名验证，配置客户端证书链和本地私钥，支持 WebSocket Upgrade。外部域名从已验证绑定生成，用于跳转、OAuth 回调和 Cookie 范围。禁止透传用户自带的租户或证书身份头。
 - 官方 TLS 入口须在握手时请求客户端证书。若与未绑定租户共用通配入口，可统一请求可选证书，再对已绑定租户逐请求强制验证，缺证拒绝。SNI、Host、证书登记的 tenant_id、gateway_id、有效绑定及用户所属租户必须一致。校验链、用途、有效期、序列号和吊销状态。HTTP/2 复用与 WSS 升级同样检查。
 - 入口清除外部身份头，仅经受保护的内部通道传递已验证上下文。API 沿用 `MYNET_GATEWAY_HOST` 的可信注入边界，在 `ResolveTenantFromGatewayDomain` 及 WS 鉴权中统一执行策略。现有自定义域匹配仅用于解析。证书证明反代身份，用户与设备仍须独立认证。短期网关令牌限定租户、网关、受众、权限和版本并绑定证书。禁止源站后端直通。
 - 客户反代终止外侧 TLS，可见应用明文。设备私钥留端，优先使用设备签名和短期凭证，配对指令由可信协调端签发并由设备验签。日志不得记录凭证、私钥或业务内容。
@@ -141,17 +141,17 @@ flowchart TB
 
 ## 6. 端到端实例：以租户网关 `gwmn.dsplat.com` 为例
 
-假设租户 `dsplat` 拥有 3 台设备：
+假设租户 `mynet-platform` 拥有 3 台设备：
 - **节点 A（`uuid=1002`）**：办公室 PC，位于顺序递增对称 NAT 后（`SYM_SEQ(+2)`）；
 - **节点 B（`uuid=1003`）**：家庭 NAS，位于锥形 NAT 后（`CONE`）；
 - **节点 C（`uuid=1004`）**：出差笔记本，当前合盖离线（`OFFLINE`）。
 
 ### 6.1 租户绑定与入口锁定（一次配置）
 
-1. **绑定域名**：`dsplat` 的租户 Owner 打开本地客户端或本地 WebUI 的租户管理，填写自有网关域名 `gwmn.dsplat.com`，按提示在 DNS 添加 TXT 记录完成归属校验并签署合规承诺。
-2. **配置反代**：客户反代安装后台签发的客户端证书，以 mTLS 回源至 `gw-dsplat.mynet.club`。预检通过后，`mynet.club` 为 `gwmn.dsplat.com` 签发**仅限 `dsplat` 租户范围**的短期网关令牌（不含其他租户权限）。
+1. **绑定域名**：`mynet-platform` 的租户 Owner 打开本地客户端或本地 WebUI 的租户管理，填写自有网关域名 `gwmn.dsplat.com`，按提示在 DNS 添加 TXT 记录完成归属校验并签署合规承诺。
+2. **配置反代**：客户反代安装后台签发的客户端证书，以 mTLS 回源至 `gw-mp.mynet.club`。预检通过后，`mynet.club` 为 `gwmn.dsplat.com` 签发**仅限 `mynet-platform` 租户范围**的短期网关令牌（不含其他租户权限）。
 3. **入口强锁定**：
-   - `dsplat` 的所有普通用户和客户端/Agent **只能通过 `gwmn.dsplat.com` 登录、拉配置、维持心跳与中继**；
+   - `mynet-platform` 的所有普通用户和客户端/Agent **只能通过 `gwmn.dsplat.com` 登录、拉配置、维持心跳与中继**；
    - 若 `gwmn.dsplat.com` 临时不可达，客户端直接提示“租户网关异常”，**禁止静默回退**到 `gw.mynet.club`；
    - 仅租户 Owner 仍可从本地租户管理经独立恢复接口修改/解绑 `gwmn.dsplat.com`（逃生口，不提供业务登录与转发）。
 
@@ -315,6 +315,6 @@ sequenceDiagram
 
 ### HTTP 来源与 UDP 观测分离
 
-- 以 dsplat 为例，HTTPS/WSS 仍访问 gwmn.dsplat.com，客户反代持证回源 gw-dsplat.mynet.club。Gateway 配置 `MYNET_GATEWAY_PROBE_HOST=probe-dsplat.mynet.club`。此值按进程配置，共用观测服务可配置 probe.mynet.club。该域名需另配 A 记录和 UDP 9101、9102 入站，仅作观测，不改变 GNB 安全索引或 UTC 地址。普通 HTTP 代理、CDN 与会重写源地址的 UDP 中转不适合做观测入口。
+- 以 MyNet Platform 为例，HTTPS/WSS 仍访问 gwmn.dsplat.com，客户反代持证回源 gw-mp.mynet.club。Gateway 配置 `MYNET_GATEWAY_PROBE_HOST=probe-dsplat.mynet.club`。此值按进程配置，共用观测服务可配置 probe.mynet.club。该域名需另配 A 记录和 UDP 9101、9102 入站，仅作观测，不改变 GNB 安全索引或 UTC 地址。普通 HTTP 代理、CDN 与会重写源地址的 UDP 中转不适合做观测入口。
 - 仅处理成功验签心跳的票据。Gateway 清除上游提供的同名头，随票据下发 X-MyNet-Probe-Host。受信反代缺少独立目标时不签发观测票据，直接入口保留原行为。新版客户端仅从同源 HTTPS 响应选取目标，只接受 probe.mynet.club 或 probe-单标签.mynet.club，限制为 IPv4 公网解析结果，端口固定。既有客户端需要升级才能识别独立目标。已部署的旧版本不会自动获得修改。
 - HTTP 来源仅供 HTTP 层使用，不能替代 UDP 映射。调度按租户、网络、节点和有效授权配对，不要求 HTTP 与 UDP 出口相同。普通 utcd TCP 连接未发现依赖此 HTTP 地址的校验。另有个人中转端点自动更新会在未配置 IPv4HostOverride 时使用 HTTP 观测缓存，经过代理时应显式指定可达的对外地址。本轮保留其原有行为。

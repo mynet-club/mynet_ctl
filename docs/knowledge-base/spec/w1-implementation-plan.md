@@ -6,18 +6,18 @@
 
 复用框架注册、域名管理、Console 登录、租户切换和 RBAC。MyNet 补齐绑定生效后的入口限制、反代持证回源和证书生命周期。复用 UTC 签发流程，Gateway Proxy CA 独立签发、独立信任。首期每租户一个生效外域，预留多个外域和多个反代实例。
 
-以租户 A（dsplat）为例，用户从本地客户端或本地 WebUI 操作。下列地址描述请求路由。客户自行管理外侧公网证书，MyNet 继续管理源站公网证书。
+以租户 A（MyNet Platform）为例，用户从本地客户端或本地 WebUI 操作。下列地址描述请求路由。客户自行管理外侧公网证书，MyNet 继续管理源站公网证书。
 
 ```text
 本地客户端 / mynetd
   └─ HTTPS/WSS → gwmn.dsplat.com:443          客户反代
-                   └─ mTLS → gw-dsplat.mynet.club:443
+                   └─ mTLS → gw-mp.mynet.club:443
                                 └─ 可信入口 → API / WS
 ```
 
 | 入口 | 绑定前 | 自有域名激活后 |
 |---|---|---|
-| gw-dsplat.mynet.club | 已有租户沿用原策略 | 保留 DNS 与服务，仅接受 A 的有效反代证书，直接请求拒绝，含 /console |
+| gw-mp.mynet.club | 已有租户沿用原策略 | 保留 DNS 与服务，仅接受 A 的有效反代证书，直接请求拒绝，含 /console |
 | gwmn.dsplat.com | 候选域仅供验证和预检 | A 的普通用户及 Agent 通过此域登录、维护、心跳和重连 |
 | gw.mynet.club、旧别名、其他入口 | 未绑定体验租户沿用受限服务 | 拒绝 A 的普通业务，故障时不自动回退 |
 | console.mynet.club/console | 框架管理入口 | 保持可用，支持已授权团队切换及有权限的恢复操作 |
@@ -54,7 +54,7 @@
 
 依赖 W1-1、W1-2，需确认实际 TLS 终止位置、入口配置维护方及内部可信通道。mynet_gui 的 `src/components/mynet/GatewayProxyGuide.vue` 已覆盖节点连接和 relay 的上游验链、Host、SNI 等配置。
 
-- 扩展生成模板，覆盖 HTTPS API、WSS Upgrade、Console 静态资源、深链接和配套认证请求。upstream、SNI、Host 均固定为 gw-dsplat.mynet.club，开启上游证书链和主机名验证，增加 proxy_ssl_certificate 与 proxy_ssl_certificate_key，引用反代本机文件。外部回调及 Cookie 范围来自已验证外域。
+- 扩展生成模板，覆盖 HTTPS API、WSS Upgrade、Console 静态资源、深链接和配套认证请求。upstream、SNI、Host 均固定为 gw-mp.mynet.club，开启上游证书链和主机名验证，增加 proxy_ssl_certificate 与 proxy_ssl_certificate_key，引用反代本机文件。外部回调及 Cookie 范围来自已验证外域。
 - 源站握手请求客户端证书。共享入口可选请求，已绑定源站逐请求强制验证专用链、用途、期限、序列号、吊销、实例和生效绑定。覆盖 HTTP/2 复用、TLS 恢复、WS 升级及静态资源。缺证直接拒绝，不通过重定向放行。
 - 清除外来证书及回源身份头，封闭后端直通，沿用 MYNET_GATEWAY_HOST 的可信注入边界。仅接受与该实例已授权域匹配的外域信息。保留框架的目标租户选择参数并走权限检查。证书只证明反代身份，用户、设备和 Operator 仍须认证。网关短期令牌限定租户、实例、受众、权限、版本及证书指纹。
 

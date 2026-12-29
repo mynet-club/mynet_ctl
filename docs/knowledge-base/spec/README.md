@@ -52,6 +52,7 @@
 | [wizard.md](wizard.md) | 安装向导：首次配置、Zone/节点选择、配置同步 | ⚠️ **冻结（旧线）** |
 | [service.md](service.md) | 服务三层启停（GNB 进程 → 路由注入 → 防火墙） | ⚠️ **冻结（旧线）** |
 | [proxy-split.md](proxy-split.md) | **代理分流（新线）**：三角色、双控、DNS 驱动域名分流、IP 兜底 | **现行** |
+| [smart-gateway.md](smart-gateway.md) | OpenWrt 与 Linux 智能网关 · DNS 保护、策略继承、来源与出口绑定、事务恢复、SG01–SG12 | 双端隔离 TUN 验证通过，待物理 LAN 验证 |
 | [proxy.md](proxy.md) | 代理分流操作契约 | ⚠️ **冻结（旧线）**，新线见 [proxy-split.md](proxy-split.md) |
 | [plugins.md](plugins.md) | 插件生命周期（heartbeat、updater、proxy）；心跳 HMAC 签名细节 | ⚠️ **冻结（旧线）** |
 | [debug-env.md](debug-env.md) | macOS 本地调试环境：vm（OpenWrt）/ vml（Debian+client） | ⚠️ **冻结（旧线）** |

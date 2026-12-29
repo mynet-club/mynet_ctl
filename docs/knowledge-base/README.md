@@ -2,6 +2,10 @@
 
 > [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · 当前仅维护 1.7.0-beta，合入作者正式版并验收后转为 1.7.0，再开 1.7.1-beta。受管版须带 Probe，独立开源 MynetGNB 排除 Probe。
 
+> [MyNet 全球运营纲要](mynet-operations.md) · 董事会讨论稿，涵盖租户运营、带宽市场、结算与首期试点。
+
+> [商业业务架构](spec/mynet-commercial-architecture.md) · [框架与 MyNet 模块归属及开发计划](spec/mynet-commercial-module-plan.md) · [线上签约、调度会员与技术缺口](spec/mynet-commercial-technical-plan.md) · [首期商业试点计划](mynet-pilot-plan.md)。租户可兼任客户、经营者与供应商，商业模块按合同范围开通。
+
 > [发布职责与入口](spec/release-ownership.md) · 客户端 v2 发布、100.20 直传与通用流水线
 
 > [两专项联合开发顺序与直接依赖（43 项）](spec/assistant-package-order.md) · 首轮已验收，[第二轮 PU02 与 AS02 交接](spec/round-02-pu02-as02.md)。
@@ -27,6 +31,8 @@
 - [mynetd Ops 合同](spec/mynetd-ops-contract.md)：执行器命令面/信封/B2（G3.a 冻结）。
 
 ## 0. 开工必读（新会话从这里进）
+
+- [P1 多出口与代理兜底交接](p1-handoff-2026-12-27.md) 记录运行规则、本地验证和真机验收范围。
 
 > **产品事实层（AI 产品知识库入口）**：回答「产品是什么、怎么装、怎么用、怎么排错」只看这组——
 > 产品形态 [brand-guide.md](brand-guide.md) §5 · [conventions.md](conventions.md) 产品标识 ｜
@@ -85,6 +91,7 @@
 | [spec/paths.md](spec/paths.md) | **路径 SSOT** — 存储 / 运行 / 投影 / 运行态 | 现行 |
 | [spec/data-models.md](spec/data-models.md) | 所有 JSON/conf 数据结构（唯一定义处） | 现行 |
 | [spec/proxy-split.md](spec/proxy-split.md) | **代理分流（新线）** | 现行 |
+| [OpenWrt 与 Linux 智能网关](spec/smart-gateway.md) | DNS 保护与健康、智能分流、内网设备分组、单机及整组固定出口 · [代码对照](spec/smart-gateway.md#baseline) · [开发与验收](spec/smart-gateway.md#delivery) | 双端隔离 TUN 验证通过，待物理 LAN 验证 |
 | [spec/route-apply-unification.md](spec/route-apply-unification.md) | 路由写入归一（L6 单入口） | 现行 |
 | [spec/route-firewall-split.md](spec/route-firewall-split.md) | 路由 / 防火墙分工 — L5 驱动 vs L6 系统 | 现行 |
 | [spec/proxy-conf-design.md](spec/proxy-conf-design.md) | proxy.conf 设计 — route.conf 延续 + 热读取（v3） | 现行 |

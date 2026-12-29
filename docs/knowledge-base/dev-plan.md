@@ -6,6 +6,10 @@
 
 # MyNet 开发计划
 
+> [OpenWrt 与 Linux 智能网关](spec/smart-gateway.md) · [现有代码与改造清单](spec/smart-gateway.md#baseline) · [SG01–SG12 开发顺序](spec/smart-gateway.md#delivery) · [验收矩阵](spec/smart-gateway.md#acceptance)。首版包含 DNS 保护与健康、智能分流、设备分组、单机及整组固定出口。双端隔离 TUN 往返已通过，待验证物理 LAN 和宿主 DNS。
+
+> [UTC 个人带宽贡献计划](spec/utc-contributor.md) · 待实施。开放个人注册、独立 UTC 下载或使用中开启贡献、设备绑定、自愿共享、跨租户授权调度与收益核验。另列受控 AI 云服务代理中转，独立授权，地区合规审核通过前关闭。
+
 > [Probe V2 待办](spec/gnb-probe-v2-todo.md) · 多出口与静默策略、运营商和省份优先级、历史数据辅助调度。独立规划，未实施。
 
 > [租户网关辅助探测 W1–W4（规格 §7）](spec/gnb-gateway-assisted-probe.md) · W1 已本地联调，W2 冷离线 30 分钟对照通过，W3 已接入两种索引停推，安全索引支持按需调度与精准队列，W4 已接入单索引观测、UDP 明确拒绝识别、按类型调度与热 FWD 选路，已完成隔离 TUN 功能联测，双严格对称 NAT 保持中继，待真实 NAT 与统计性能验收。按 W1 注册、自有域名强制与客户反代持证回源至 `gw-<slug>.mynet.club`（§2.1） → W2 离线停推与 NAT 观测 → W3 可插拔探测控制 → W4 中继与直连切换推进。GNB 当前仅维护 1.7.0-beta，合入作者正式 Release 并验收后转为 Stable。受管产品须编入 Probe，独立开源 MynetGNB 排除 Probe。性能对照见 §7.4。Owner 解绑恢复从本地客户端或本地 WebUI 发起。
