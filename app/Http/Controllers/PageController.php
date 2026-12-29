@@ -60,6 +60,9 @@ class PageController extends Controller
                 $ver = $r['version'];
                 $groupKey = isset(ReleaseDomainService::MOBILE_APPS[$r['platform']])
                     ? $r['platform'].'/'.$ver : $ver;
+                if (! empty($r['history_only'])) {
+                    $groupKey .= '/history/'.$r['build'];
+                }
                 if (! isset($grouped[$groupKey])) {
                     $grouped[$groupKey] = [
                         'version' => $ver,

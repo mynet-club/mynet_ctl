@@ -29,7 +29,14 @@ class ReleaseAdminController extends Controller
 
         $releases = $query->orderByDesc('created_at')->paginate(30);
 
-        return view('admin.releases.index', ['releases' => $releases, 'products' => ReleaseDomainService::ALL_PRODUCTS, 'platforms' => ReleaseDomainService::PLATFORMS]);
+        $history = collect($this->service->mobileHistory())
+            ->when($product, fn ($items) => $items->where('product', $product))
+            ->when($platform, fn ($items) => $items->where('platform', $platform));
+        if ($request->filled('status') || ! $releases->onFirstPage()) {
+            $history = collect();
+        }
+
+        return view('admin.releases.index', ['history' => $history, 'releases' => $releases, 'products' => ReleaseDomainService::ALL_PRODUCTS, 'platforms' => ReleaseDomainService::PLATFORMS]);
     }
 
     public function create()

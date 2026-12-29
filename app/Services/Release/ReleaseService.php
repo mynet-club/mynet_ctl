@@ -208,11 +208,31 @@ class ReleaseService
      */
     public function listByProduct(string $product): array
     {
-        return Release::active()
-            ->where('product', $product)
-            ->orderByDesc('created_at')
-            ->get()
-            ->toArray();
+        $rows = Release::active()->where('product', $product)->orderByDesc('created_at')->get()->toArray();
+        if ($product === 'mynet') {
+            array_push($rows, ...$this->mobileHistory());
+        }
+
+        return $rows;
+    }
+
+    // 原签名件留在原渠道。只读记录不参与 latest、更新清单和本地文件下载。
+    public function mobileHistory(): array
+    {
+        $history = json_decode(file_get_contents(resource_path('mynet-mobile-history.json')), true, 512, JSON_THROW_ON_ERROR);
+        $rows = [];
+        foreach ($history as $row) {
+            if (Release::where('product', 'mynet')->where('platform', $row['platform'])
+                ->where('sha256', $row['sha256'])->exists()) {
+                continue;
+            }
+            $rows[] = $row + [
+                'history_only' => true, 'is_latest' => false, 'is_stable' => false, 'paused' => true,
+                'changelog' => "历史版本 · 构建 {$row['build']} · 内置 GNB {$row['gnb']['label']} · 协议 {$row['gnb']['protocol']}\n{$row['signing']}",
+            ];
+        }
+
+        return $rows;
     }
 
     /**

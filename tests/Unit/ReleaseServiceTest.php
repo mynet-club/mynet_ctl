@@ -45,6 +45,20 @@ class ReleaseServiceTest extends TestCase
     // kind 落库（upload → manifest 往返）
     // =========================================================================
 
+    public function test_original_mobile_history_is_read_only(): void
+    {
+        $this->withoutVite();
+        $response = $this->getJson('/api/v2/releases?product=mynet')->assertOk()->assertJsonCount(2, 'data');
+        foreach (['ios' => ['1.7.0', 26], 'android' => ['1.7.0-beta', 10774]] as $os => [$version, $build]) {
+            $response->assertJsonFragment(['platform' => $os, 'build' => $build, 'app_version' => $version, 'history_only' => true]);
+            $this->assertNull($this->service->getLatest('mynet', $os, 'arm64'));
+        }
+        $this->assertNull($this->manifest->getManifest('mynet'));
+        $this->get('/downloads?product=mynet')->assertOk()->assertSee('构建 10774')->assertSee('构建 26')
+            ->assertSee('Dev 1.7.0')->assertDontSee('/d/mynet/mynet-ios_');
+        $this->assertDatabaseCount('releases', 0);
+    }
+
     public function test_mobile_apps_are_listed_without_changing_desktop_updates(): void
     {
         $this->withoutVite();

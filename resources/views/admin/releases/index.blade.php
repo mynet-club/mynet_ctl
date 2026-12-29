@@ -8,6 +8,14 @@
 
 @section('content')
 
+@foreach($history as $item)
+    <div class="mb-3 rounded-xl bg-white p-4">
+        <a href="{{ $item['source_url'] }}">MyNet {{ $item['platform'] === 'ios' ? 'iOS' : 'Android' }} {{ $item['version'] }} · 原发布记录 ↗</a>
+        <p class="text-sm">{{ $item['changelog'] }}</p>
+        <code class="text-xs break-all">SHA-256 {{ $item['sha256'] }}</code>
+    </div>
+@endforeach
+
 {{-- 筛选栏 --}}
 <div class="bg-white rounded-xl border border-gray-200 p-4 mb-6">
     <form method="GET" class="flex flex-wrap gap-3 items-end">

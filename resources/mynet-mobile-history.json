@@ -1,0 +1,52 @@
+[
+  {
+    "product": "mynet",
+    "platform": "ios",
+    "arch": "arm64",
+    "version": "v1.7.0",
+    "app_version": "1.7.0",
+    "build": 26,
+    "app_id": "club.mynet.gnb",
+    "tag": "v1.7.0-beta",
+    "commit": "c42242c62e1ef026af948feb50cb4ad0c3aa8423",
+    "gnb": {
+      "version": "1.7.0",
+      "label": "Dev 1.7.0",
+      "protocol": "1.7.0",
+      "revision": "feb157b5397575d8cfb28f37cf12f5b64ab21c9e"
+    },
+    "channel": "beta",
+    "kind": "installer",
+    "filename": "mynet-ios_1.7.0-beta_arm64.ipa",
+    "file_size": 13110880,
+    "sha256": "afc94d36668813c454290ba3650813f714ddae5029b901560271d53de7acb70f",
+    "created_at": "2026-12-29T00:57:20Z",
+    "source_url": "https://github.com/mynet-club/mynet_ios/releases/tag/v1.7.0-beta",
+    "signing": "开发签名，仅限描述文件登记设备，描述文件到期时间 2027-12-29 00:21:02 UTC"
+  },
+  {
+    "product": "mynet",
+    "platform": "android",
+    "arch": "arm64",
+    "version": "v1.7.0-beta",
+    "app_version": "1.7.0-beta",
+    "build": 10774,
+    "app_id": "club.mynet.gnb",
+    "tag": "v1.7.0-beta",
+    "commit": "6b67a4ce984e9b6db69880b950bbe27e79b362b4",
+    "gnb": {
+      "version": "1.7.0",
+      "label": "Dev 1.7.0",
+      "protocol": "1.7.0",
+      "revision": "feb157b5397575d8cfb28f37cf12f5b64ab21c9e"
+    },
+    "channel": "beta",
+    "kind": "apk",
+    "filename": "mynet_android_android_arm64_v1.7.0-beta.apk",
+    "file_size": 24795355,
+    "sha256": "fd23ac9dceaad141086d19b3e54acbd230c20511945e94e737b86ec837ab7520",
+    "created_at": "2026-12-28T16:04:00Z",
+    "source_url": "https://github.com/mynet-club/mynet_android/releases/tag/v1.7.0-beta",
+    "signing": "APK 签名证书 SHA-256 14b8d542cdb65bdddfc56b9a929504792d6248b521ac85ac7a2355016a1dded3"
+  }
+]

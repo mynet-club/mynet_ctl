@@ -83,8 +83,12 @@
                                 @if($file['file_size'] ?? null)
                                 <span class="text-xs text-gray-400 hidden sm:block">{{ number_format($file['file_size'] / 1048576, 1) }} MB</span>
                                 @endif
+                                @if(!empty($file['history_only']))
+                                <a href="{{ $file['source_url'] }}" class="text-xs text-indigo-600">原发布记录</a>
+                                @else
                                 <a href="/d/{{ $file['display_product'] ?? $file['product'] }}/{{ $file['filename'] }}"
                                    class="text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">下载</a>
+                                @endif
                                 @if($file['sha256'] ?? null)
                                 <button onclick="copyText('{{ $file['sha256'] }}', this)"
                                         class="text-xs text-gray-400 hover:text-gray-700 font-mono hidden sm:block transition-colors"
