@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Domain\Release\Services\ReleaseDomainService;
 use App\Models\Release;
 use App\Services\Manifest\ManifestService;
 use App\Services\Release\ReleaseService;
@@ -74,7 +75,7 @@ class ReleaseServiceTest extends TestCase
                 ->assertNotFound(); // 默认稳定版不能推荐 beta
             $this->getJson('/api/v2/releases?product=mynet')->assertJsonFragment(['filename' => $app->filename]);
             $this->getJson('/api/v2/releases')->assertJsonFragment(['filename' => $app->filename]);
-            $this->assertSame('mynet', app(\App\Domain\Release\Services\ReleaseDomainService::class)->parseFilename($app->filename)['product']);
+            $this->assertSame('mynet', app(ReleaseDomainService::class)->parseFilename($app->filename)['product']);
         }
         $this->get('/')->assertOk()->assertSee('Android v1.7.0-beta')->assertSee('iOS v1.7.0-beta');
         $this->get('/downloads?product=mynet')->assertOk()->assertSee('Android v1.7.0-beta')->assertSee('iOS v1.7.0-beta');

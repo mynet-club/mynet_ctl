@@ -366,7 +366,7 @@ class ManifestService
      *
      * 仅返回未熔断（paused=false）、渠道匹配且携带有效签名的最高版本。
      *
-     * @param  string       $product  产品名（默认 mynet）
+     * @param  string  $product  产品名（默认 mynet）
      * @param  string|null  $channel  订阅渠道（stable|beta|dev，默认 stable）
      */
     public function getTauriUpdaterManifest(string $product = 'mynet', ?string $channel = null): ?array
@@ -514,6 +514,7 @@ class ManifestService
         if ($tauriArch === null) {
             return null;
         }
+
         return match ($p) {
             'darwin', 'macos' => "darwin-{$tauriArch}",
             'windows', 'win' => "windows-{$tauriArch}",

@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Services\Release\ReleaseService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\CreatesCtlTables;
 use Tests\TestCase;
 
@@ -216,7 +220,7 @@ class ManifestEndpointTest extends TestCase
 
         $this->get('/d/gnb/gnb_linux_amd64_v1.6.0.tgz')->assertNotFound();
 
-        $cnt = \Illuminate\Support\Facades\DB::table('releases')
+        $cnt = DB::table('releases')
             ->where('filename', 'gnb_linux_amd64_v1.6.0.tgz')
             ->value('download_cnt');
         $this->assertSame(0, (int) $cnt, '缺失文件返回 404 时不得污染下载计数');
@@ -234,8 +238,8 @@ class ManifestEndpointTest extends TestCase
 
     public function test_upload_rejects_prerelease_version_on_stable_channel(): void
     {
-        $service = app(\App\Services\Release\ReleaseService::class);
-        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('mynet-lite_darwin_arm64_v0.5.0-rc.5.tgz', 'FAKE-TAR');
+        $service = app(ReleaseService::class);
+        $file = UploadedFile::fake()->createWithContent('mynet-lite_darwin_arm64_v0.5.0-rc.5.tgz', 'FAKE-TAR');
 
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('禁止发布到 stable 渠道');
@@ -252,10 +256,10 @@ class ManifestEndpointTest extends TestCase
 
     public function test_upload_rejects_duplicate_filename_with_409_conflict(): void
     {
-        $service = app(\App\Services\Release\ReleaseService::class);
-        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('gnb_linux_amd64_v1.6.0.tgz', 'FAKE-TAR');
+        $service = app(ReleaseService::class);
+        $file = UploadedFile::fake()->createWithContent('gnb_linux_amd64_v1.6.0.tgz', 'FAKE-TAR');
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\ConflictHttpException::class);
+        $this->expectException(ConflictHttpException::class);
 
         $service->upload([
             'product' => 'gnb',
