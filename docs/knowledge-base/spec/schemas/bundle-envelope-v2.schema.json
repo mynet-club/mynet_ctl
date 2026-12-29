@@ -315,6 +315,30 @@
       ],
       "additionalProperties": true,
       "properties": {
+        "friend_lan": {
+          "type": "object",
+          "description": "仅跨账号设备。host 为空时该对端禁止接入，allow 是允许的目的网段，receive 是可通过对端访问的网段。",
+          "required": ["stamp", "peers"],
+          "properties": {
+            "stamp": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "peers": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["node_id", "host", "allow", "receive", "issue", "accept"],
+                "properties": {
+                  "node_id": { "$ref": "#/$defs/NodeId" },
+                  "host": { "type": "string" },
+                  "allow": { "type": "array", "items": { "type": "string" } },
+                  "receive": { "type": "array", "items": { "type": "string" } },
+                  "issue": { "type": "array", "items": { "type": "string" } },
+                  "accept": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
         "identity": {
           "type": "object",
           "required": [
