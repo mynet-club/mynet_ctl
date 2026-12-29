@@ -10,6 +10,19 @@ use RuntimeException;
 
 class PackageContractV2Test extends TestCase
 {
+    public function test_beta_rc_legacy_and_v2_order(): void
+    {
+        $release = new ReleaseDomainService;
+        $versions = ['1.6.9.2', '1.7.0-beta', '1.7.0-beta-rc.1', '1.7.0-beta-rc.2', '1.7.0-beta-rc.10', '1.7.0', '1.7.1-beta'];
+        foreach ($versions as $i => $a) {
+            $this->assertTrue($release->validateVersion('v'.$a));
+            foreach ($versions as $j => $b) {
+                $this->assertSame($i <=> $j, $release->compareVersions('v'.$a, $b));
+                $this->assertSame($i <=> $j, PackageContractV2::compareVersions($a, $b));
+            }
+        }
+    }
+
     private function specDir(): string
     {
         return dirname(__DIR__, 2).'/docs/knowledge-base/spec';

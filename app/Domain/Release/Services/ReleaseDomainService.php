@@ -304,7 +304,24 @@ class ReleaseDomainService
      */
     public function compareVersions(string $a, string $b): int
     {
-        return version_compare(ltrim($a, 'v'), ltrim($b, 'v'));
+        return self::compareLegacyVersions($a, $b);
+    }
+
+    public static function compareLegacyVersions(string $a, string $b): int
+    {
+        $a = ltrim($a, 'v');
+        $b = ltrim($b, 'v');
+        // PHP ranks beta-rc.N below beta. Use V2 ordering for this family,
+        // retaining historical PHP semantics for unrelated and nonstandard labels.
+        if (str_contains($a, '-beta-rc.') || str_contains($b, '-beta-rc.')) {
+            try {
+                return PackageContractV2::compareVersions($a, $b);
+            } catch (\InvalidArgumentException|\RuntimeException) {
+                // Some historic manifest labels are outside the V2 grammar.
+            }
+        }
+
+        return version_compare($a, $b);
     }
 
     /**

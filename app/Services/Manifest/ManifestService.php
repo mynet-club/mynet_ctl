@@ -568,8 +568,7 @@ class ManifestService
      */
     private function compareVersionDesc(string $a, string $b): int
     {
-        $clean = fn (string $v) => ltrim($v, 'v');
-        $cmp = version_compare($clean($b), $clean($a));
+        $cmp = ReleaseDomainService::compareLegacyVersions($b, $a);
         if ($cmp !== 0) {
             return $cmp;
         }
