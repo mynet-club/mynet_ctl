@@ -2,7 +2,9 @@
 
 > 状态：**接口冻结**（2026-10-13）。改字段/语义须双侧同步并 bump `ops_schema`。
 > 范围：`mynetd/localapi` / `cmd/mynetd` 经 `Server.Ops` 分派到执行器（`mynet` 子命令）。
-> 原则：mynetd 纯通信；系统能力（探测解析、OS 路由、进程、驱动配置）只在执行器。
+> 原则：mynetd 在进程内采集节点状态、对端活动与 DNS Hook 状态。其余系统操作仍经执行器分派。
+
+本机 `readOps` 对 `node-status --json`、`node-status --json --activity` 和 `proxy dns-hook status` 使用组合根注入的只读函数。成功快照按参数分别复用 1 秒，变更时失效，采集错误不缓存。未注入的伴随服务保留原有 Ops 传输。响应字段和 CLI 合同不变。
 
 ## 1. 调用形态
 
@@ -78,11 +80,13 @@ HTTP 层（`/api/v1/command`）包装为 `{success, data|message+stdout+stderr+a
 - `shared/creds`（会话/凭证原语）
 - `mynetd/commands`（纯词表）
 
+**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON` 和 `DNSHookStatusText`。采集可读取 PID、网卡、路由和对端状态，不得调用命令分派入口或修改系统。此例外不适用于 `mynetd/localapi`。
+
 **组合根豁免**：`cmd/mynetd/main.go` 允许 import `shared/config` 仅用于 wiring
 （ProxyLoad/Save 等注入源构造），行级标 `GUARD-OK <原因>`；guard B2 全量扫
 （含存量），豁免行进审计日志。意图状态（var/tunnel-state.json）唯一读写口 =
 `shared/tunnelstate`（写者：执行器 `mynet service start|stop` 与 localapi 命令面；
-读者：mynetd 开机恢复）——mynetd 不做进程判活，判活问 `mynet service status` 退出码。
+读者：mynetd 开机恢复）。开机恢复流程仍通过以下方式判活：读取 `mynet service status` 退出码。
 - 经 `Ops` 注入的执行器调用
 
 **迁移前已知违例**（G3.b 清单）：

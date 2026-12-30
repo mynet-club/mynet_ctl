@@ -56,18 +56,11 @@ gnb / wireguard 各自的协议与目录结构**不能也不打算破坏**。
 - gnb 落盘的私钥是 `clamp(SHA512(seed))`（128 hex），公钥 64 hex——**这是驱动的事实，只能遵循**。
   磁盘只存驱动原生密钥格式（gnb=128hex、wg=wg.conf 的 base64 44）；hex↔base64 只留 DB/上报边界。
 
-### 1.2 mynetd 是纯通信层
+### 1.2 mynetd 负责通信和高频只读状态采集
 
-**mynetd 只做通信；系统能力全在执行器。**
+**节点状态、对端活动和 DNS Hook 状态由 mynetd 在进程内采集。** 本机 API 与 SSE 共用短期快照，配置或连接变更后失效。CLI 复用同一套读取逻辑。采集不得写回配置、迁移状态、操作驱动生命周期或修改系统设置。
 
-```
-mynetd：心跳组装 · WS + 身份密钥 · 取指令/结果上报 · 读 system.json · 命令分派
-执行器：桌面 exec mynet <子命令> ｜ OpenWrt lua -e "..."
-```
-
-mynetd **不含**：探测解析、OS 路由/防火墙写入、驱动配置生成、进程生命周期、
-`gnb_ctl -s`/`wg show` 的解析、gopsutil。
-**不要往 mynetd 里加系统能力**——加了就是把「常驻的重活」做回来了。
+`cmd/mynetd` 组合根可按 B2 的行级注入约定绑定只读采集函数。`mynetd/localapi` 只消费快照，不引入执行器包或任意命令入口。路由、防火墙、DNS 写入、驱动配置生成和进程启停仍由独立执行器负责。其他系统能力按现有 Ops 合同分派。
 
 ### 1.3 relay 不做鉴权
 
@@ -244,7 +237,7 @@ operator / platform / plugin / ticket / sms / form / knowledge / conversation �
   | 类 | 红线 | 为什么是红线 |
   |---|---|---|
   | **A 安全** | A1 硬编码凭据 · A2 私钥泄露 · A3 敏感文件名（`.env`/`*.pem`/`*.key`/`id_rsa*`/`*.private`，**豁免判据见下，与 A1/A2 不同**）· **A4 归档内容扫描**（`.tgz`/`.tar*`/`.zip` 入库前列内容清单，按 A3 同一套敏感名 + `credential*.json` 查） | 事后清 git 历史代价大 |
-  | **B 结构** | **B1 `mynet_gnb/src/` 只读**（按 `--absolute-git-dir` 判仓，bare+worktree 也算；非 gnb 仓明说「跳过」不装通过）· **B2 mynetd 不得依赖系统能力** · **B3 relaypolicy 不得含鉴权** · **B4 业务对象不得含驱动术语** | 架构约束违反后会**静默扩散**，事后重构成本高 |
+  | **B 结构** | **B1 `mynet_gnb/src/` 只读**（按 `--absolute-git-dir` 判仓，bare+worktree 也算；非 gnb 仓明说「跳过」不装通过）· **B2 mynetd 仅可按 §1.2 注入只读状态采集，系统写操作经执行器** · **B3 relaypolicy 不得含鉴权** · **B4 业务对象不得含驱动术语** | 架构约束违反后会**静默扩散**，事后重构成本高 |
   | **C 产物** | C1 格式化 bug 产物文件名 · C2 端口漂移（**断言 SSOT**：提到 `mynetd` 的行其 loopback 端口必须 = 8096，不再只枚举已知错值；`scripts/e2e/`·`debug/`·`tests/` 的临时端口除外）· C3 命名漂移（前缀 ≠`mynet_*`/`mynet-lite_*`/`mynet-cli_*` 现役产品名；`mynet_agent_*` 仅历史件）· **C4 编译产物不得入库**（后缀/`dist`·`bin`·`build`·`out` 目录 **+ 无扩展名裸二进制的魔数**：ELF / Mach-O 单 arch 与 fat / PE） | 已发生过，静态可查 |
 
   B 类是**最重要的那一类**——「整理式重建」时新架构约束最容易在实现时被忘掉。
