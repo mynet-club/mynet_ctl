@@ -80,7 +80,7 @@ HTTP 层（`/api/v1/command`）包装为 `{success, data|message+stdout+stderr+a
 - `shared/creds`（会话/凭证原语）
 - `mynetd/commands`（纯词表）
 
-**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON`、`DNSHookStatusText`、`MetricsJSON` 和 `ProxyExitsJSON`。采集可读取 PID、系统指标、网卡、路由和对端状态，不得调用命令分派入口或修改系统。GNB 对端状态只读解析本机 `gnb.map`，文件缺失、不可读或布局不兼容时保留可独立获取的接口状态，不回退到 `gnb_ctl`。出口快照只读本地配置与驱动状态，不触发迁移或后台探测写入。Windows 设备标识读取使用原生注册表接口，保留独立身份优先级。此例外不适用于 `mynetd/localapi`。
+**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON`、`DNSHookStatusText`、`MetricsJSON`、`ProxyExitsJSON`、`ConfigIdentityJSON`、`ConfigStatusJSON`、`ConfigRuntimeJSON`、`ConfigFormJSON`、`DomainBaselineJSON` 和 `GatewayDNSStatusJSON`。采集可读取 PID、系统指标、网卡、路由和对端状态，不得调用命令分派入口或修改系统。GNB 对端状态只读解析本机 `gnb.map`，文件缺失、不可读或布局不兼容时保留可独立获取的接口状态，不回退到 `gnb_ctl`。出口快照只读本地配置与驱动状态，不触发迁移或后台探测写入。配置身份、运行形态、网关和域名状态由精确参数匹配的只读快照返回，保留原有字段，禁止调用配置写入、同步、刷新和凭据续期。mynetd 启动时按安装目录缓存机器标识，Windows 使用原生注册表接口，macOS 使用 IOKit，Linux/OpenWrt 读取系统文件或网卡。保留独立身份优先级，云端确认且本地提交成功后同步更新缓存。此例外不适用于 `mynetd/localapi`。
 
 **组合根豁免**：`cmd/mynetd/main.go` 允许 import `shared/config` 仅用于 wiring
 （ProxyLoad/Save 等注入源构造），行级标 `GUARD-OK <原因>`；guard B2 全量扫
