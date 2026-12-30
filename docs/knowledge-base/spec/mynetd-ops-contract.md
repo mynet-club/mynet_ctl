@@ -2,7 +2,7 @@
 
 > 状态：**接口冻结**（2026-10-13）。改字段/语义须双侧同步并 bump `ops_schema`。
 > 范围：`mynetd/localapi` / `cmd/mynetd` 经 `Server.Ops` 分派到执行器（`mynet` 子命令）。
-> 原则：mynetd 在进程内采集节点状态、对端活动与 DNS Hook 状态。其余系统操作仍经执行器分派。
+> 原则：mynetd 在进程内采集节点状态、对端活动、DNS Hook 状态与心跳指标。其余系统操作仍经执行器分派。
 
 本机 `readOps` 对 `node-status --json`、`node-status --json --activity` 和 `proxy dns-hook status` 使用组合根注入的只读函数。成功快照按参数分别复用 1 秒，变更时失效，采集错误不缓存。未注入的伴随服务保留原有 Ops 传输。响应字段和 CLI 合同不变。
 
@@ -16,7 +16,7 @@ Ops func(argv []string) (any, error)
 | 实现 | 平台 | 行为 |
 |---|---|---|
 | `defaultExecMynet` | 桌面/Windows | `exec mynet <argv...>`，超时见下 |
-| `execMynet`（注入实现） | OpenWrt 及全平台 | **全平台统一** `exec mynet <argv...>`（`cmd/mynetd/main.go:635-636`）；旧 lua 执行器（`executor_lua.go`）已不存在 |
+| `execMynet`（注入实现） | OpenWrt 及全平台 | 上述三组只读参数及 `metrics --json` 精确匹配时在进程内直接采集，绕过 HTTP 快照缓存。其他参数仍执行 `mynet <argv...>` |
 | 测试注入 | 全部 | 假 Ops 验超时/非零退出/坏 JSON/部分状态 |
 
 **超时**：按命令分级（`commands.go:16-27` `ExecTimeoutFor`）——默认 **60s**；`service start|stop|reload|restart` **120s**（等驱动 flock）；`update` **15min**。调用方不得假设无限等待。
@@ -80,7 +80,7 @@ HTTP 层（`/api/v1/command`）包装为 `{success, data|message+stdout+stderr+a
 - `shared/creds`（会话/凭证原语）
 - `mynetd/commands`（纯词表）
 
-**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON` 和 `DNSHookStatusText`。采集可读取 PID、网卡、路由和对端状态，不得调用命令分派入口或修改系统。此例外不适用于 `mynetd/localapi`。
+**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON`、`DNSHookStatusText` 和 `MetricsJSON`。采集可读取 PID、系统指标、网卡、路由和对端状态，不得调用命令分派入口或修改系统。GNB 对端状态只读解析本机 `gnb.map`，文件缺失、不可读或布局不兼容时保留可独立获取的接口状态，不回退到 `gnb_ctl`。此例外不适用于 `mynetd/localapi`。
 
 **组合根豁免**：`cmd/mynetd/main.go` 允许 import `shared/config` 仅用于 wiring
 （ProxyLoad/Save 等注入源构造），行级标 `GUARD-OK <原因>`；guard B2 全量扫
