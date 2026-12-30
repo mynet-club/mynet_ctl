@@ -16,7 +16,7 @@ Ops func(argv []string) (any, error)
 | 实现 | 平台 | 行为 |
 |---|---|---|
 | `defaultExecMynet` | 桌面/Windows | `exec mynet <argv...>`，超时见下 |
-| `execMynet`（注入实现） | OpenWrt 及全平台 | 上述三组只读参数及 `metrics --json` 精确匹配时在进程内直接采集，绕过 HTTP 快照缓存。其他参数仍执行 `mynet <argv...>` |
+| `execMynet`（注入实现） | OpenWrt 及全平台 | 上述三组只读参数、`metrics --json` 及 `proxy exits --json` 精确匹配时在进程内直接采集，绕过 HTTP 快照缓存。其他参数仍执行 `mynet <argv...>` |
 | 测试注入 | 全部 | 假 Ops 验超时/非零退出/坏 JSON/部分状态 |
 
 **超时**：按命令分级（`commands.go:16-27` `ExecTimeoutFor`）——默认 **60s**；`service start|stop|reload|restart` **120s**（等驱动 flock）；`update` **15min**。调用方不得假设无限等待。
@@ -80,7 +80,7 @@ HTTP 层（`/api/v1/command`）包装为 `{success, data|message+stdout+stderr+a
 - `shared/creds`（会话/凭证原语）
 - `mynetd/commands`（纯词表）
 
-**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON`、`DNSHookStatusText` 和 `MetricsJSON`。采集可读取 PID、系统指标、网卡、路由和对端状态，不得调用命令分派入口或修改系统。GNB 对端状态只读解析本机 `gnb.map`，文件缺失、不可读或布局不兼容时保留可独立获取的接口状态，不回退到 `gnb_ctl`。此例外不适用于 `mynetd/localapi`。
+**只读采集豁免**：仅 `cmd/mynetd/runtime_status.go` 可通过 B2 行级标注引入 `mynet` 根包，绑定 `NodeStatusJSON`、`DNSHookStatusText`、`MetricsJSON` 和 `ProxyExitsJSON`。采集可读取 PID、系统指标、网卡、路由和对端状态，不得调用命令分派入口或修改系统。GNB 对端状态只读解析本机 `gnb.map`，文件缺失、不可读或布局不兼容时保留可独立获取的接口状态，不回退到 `gnb_ctl`。出口快照只读本地配置与驱动状态，不触发迁移或后台探测写入。Windows 设备标识读取使用原生注册表接口，保留独立身份优先级。此例外不适用于 `mynetd/localapi`。
 
 **组合根豁免**：`cmd/mynetd/main.go` 允许 import `shared/config` 仅用于 wiring
 （ProxyLoad/Save 等注入源构造），行级标 `GUARD-OK <原因>`；guard B2 全量扫
