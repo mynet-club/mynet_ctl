@@ -3,7 +3,7 @@
 > **SSOT 位置**：`mynet_ctl/docs/knowledge-base/spec/`
 > **机器可读形态**：[schemas/tips-kb.schema.json](schemas/tips-kb.schema.json)
 > **适用**：`mynet_ctl`（分发）· `mynet_agent`（本机缓存透出）· `mynet_gui`（基线与消费）· `mynet_api`（云端透出）；小助手与 tips 两条消费线
-> **状态** 统一知识库 v20261229.2，客户端使用本机入口。
+> **状态** 统一知识库 v20261230.2，客户端使用本机入口。
 
 ## 0. 范围
 

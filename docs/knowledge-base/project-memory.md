@@ -1,3 +1,11 @@
+> 2026-12-30 · [VM110 新版空白配置补验](spec/smart-gateway-replacement.md) 本地 API 从 revision=0 新建组及单机例外，首次启用、服务重启、撤销、超时恢复和空闲 210 秒首问通过。源码复核一致，基线已恢复。原始记录 /tmp/sgint.IrPUpdEa/blank/run.6me4avfb。
+
+> 2026-12-30 · [智能网关新版验收 §10](spec/smart-gateway-replacement.md) 只验新版手动重新设置，无自动升级，不再要求旧配置迁移或降级。修复负例探针误移除候选、切换时 DNS 中断及重启后设备晚到的首问问题。Linux 和 VM110 连续查询共 3560 次通过，VM110、113 硬重置后首轮双端三协议通过，环境已恢复。SG6、SG7 仍部分验收，实装第三方 DNS、物理掉电、低配多日及五端联测待补。证据 /tmp/sgint.IrPUpdEa/INDEX.md。
+
+> 2026-12-30 · [智能网关终审复测 §9](spec/smart-gateway-replacement.md) 已修正上游邻居阻塞旧代理启停。Linux 与 OpenWrt 的拒绝、资料保存、启停、混合策略、主动撤销通过，OpenWrt 超时后连续三轮回程通过。首测曾见 DNS SERVFAIL，未确定根因。SG6/7 仍部分验收，保留兼容引擎。证据 /tmp/sg6.Cu4DPrxD/review/INDEX.md。
+
+> 2026-12-30 · [智能网关统一入口与存量迁移 SG1–SG7](spec/smart-gateway-replacement.md) 三仓工作树已集成，SG6、SG7 仍未验收。Linux 双终端和 OpenWrt 110/113 的受控路径、故障恢复及旧书签已有部分实测。旧引擎继续保留。详见专项 §8 和本机 /tmp/sg6.Cu4DPrxD/INDEX.md。历史 25/25 不代表本次替代验收通过。
+
 > **2026-12-28 智能网关正式产品链路双端五场景验收通过（25/25 PASS，未提交未发布）**　完成正式服务集成、DNS 正式接管（含 `SO_MARK 0x5353` 防自环与 `198.18.254.0/24` 源策略路由）、设备动态 ARP (`REACHABLE/STALE/DELAY`) 与 OpenWrt `/etc/config/dhcp` 静态绑定发现、纯本地模式 TUN/策略路由与 GNB 重启 `reconcile` 恢复、正式 WebUI (`/gui/`) 与 LuCI 闭环。Linux ARM64 (OrbStack) WebUI 与 OpenWrt 24.10.8 (VM 110 / VM 113) LuCI+WebUI 五大场景（分组出口、单机覆盖、保留与重启持久化、立即撤销+60s 超时恢复、停出口不漂移与恢复）全绿。证据：`/tmp/mynet-sg-e2e-linux-62oXLK`、`/tmp/mynet-sg-e2e-openwrt-final-7Mya5P`。详见 [smart-gateway.md §12.4](spec/smart-gateway.md)。
 
 > **2026-12-28 OpenWrt 商业版发行约定**　每个系统系列和架构仅向用户提供一个 `luci-app-mynet*.ipk` 或 `luci-app-mynet*.apk`。23.05、24.10 用 IPK，25.12 用 APK。Agent、Updater、完整 Probe 的受管 GNB 和 UTC 作为内置 V2 组件独立版本管理。下载页不列元包、分包或独立 TGZ。开发暂时收尾，单设备已升级，公网 beta 尚未发布。见[验收与交接](spec/gnb-beta-release-handoff.md)。

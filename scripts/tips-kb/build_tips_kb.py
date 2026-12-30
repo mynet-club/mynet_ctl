@@ -7,7 +7,7 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent / "tips-kb.json"
 SOURCE = OUT.parents[2] / "docs/knowledge-base/public/help.md"
-VERSION = "v20261229.2"
+VERSION = "v20261230.2"
 
 
 def build():

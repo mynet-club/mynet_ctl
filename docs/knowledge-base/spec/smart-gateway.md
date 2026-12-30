@@ -1,5 +1,8 @@
 # OpenWrt 与 Linux 智能网关设计及开发计划
 
+> 2026-12-30 · [智能网关统一入口与存量迁移 SG1–SG7](smart-gateway-replacement.md) 已确认设计，待开发验收。OpenWrt 与 Linux 共用网关控制，直接管理设备和分组，兼容存量代理及 DNS，验收后退出旧分流入口。历史 25/25 不代表本次替代验收通过。
+
+
 > 2026-12-28 · OpenWrt 24.10.8 (VM 110 / VM 113) 与 Linux ARM64 正式产品链路五场景（LuCI + 本地 WebUI）25/25 验收通过；物理家庭 LAN 与公网多跳出口仍待后续实网验证。适用于本地网关模式。本文记录产品决策、建议实现、代码差距与验收条件。新接口、数值目标和里程碑均未作为已交付能力发布。
 
 [产品流程](#experience) · [设备与出口](#policy) · [DNS](#dns) · [数据路径](#datapath) · [配置与恢复](#transaction) · [代码对照](#baseline) · [开发顺序](#delivery) · [验收](#acceptance)

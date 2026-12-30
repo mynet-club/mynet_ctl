@@ -1,3 +1,11 @@
+> 2026-12-30 · [VM110 新版空白配置补验](spec/smart-gateway-replacement.md) 本地 API 从 revision=0 新建组及单机例外，首次启用、服务重启、撤销、超时恢复和空闲 210 秒首问通过。源码复核一致，基线已恢复。原始记录 /tmp/sgint.IrPUpdEa/blank/run.6me4avfb。
+
+> 2026-12-30 · [智能网关新版验收 §10](spec/smart-gateway-replacement.md) 只验新版手动重新设置，无自动升级，不再要求旧配置迁移或降级。修复负例探针误移除候选、切换时 DNS 中断及重启后设备晚到的首问问题。Linux 和 VM110 连续查询共 3560 次通过，VM110、113 硬重置后首轮双端三协议通过，环境已恢复。SG6、SG7 仍部分验收，实装第三方 DNS、物理掉电、低配多日及五端联测待补。证据 /tmp/sgint.IrPUpdEa/INDEX.md。
+
+> 2026-12-30 · [智能网关终审复测 §9](spec/smart-gateway-replacement.md) 已修正上游邻居阻塞旧代理启停。Linux 与 OpenWrt 的拒绝、资料保存、启停、混合策略、主动撤销通过，OpenWrt 超时后连续三轮回程通过。首测曾见 DNS SERVFAIL，未确定根因。SG6/7 仍部分验收，保留兼容引擎。证据 /tmp/sg6.Cu4DPrxD/review/INDEX.md。
+
+> 2026-12-30 · [智能网关统一入口与存量迁移 SG1–SG7](spec/smart-gateway-replacement.md) 三仓工作树已集成，SG6、SG7 仍未验收。Linux 双终端和 OpenWrt 110/113 的受控路径、故障恢复及旧书签已有部分实测。旧引擎继续保留。详见专项 §8 和本机 /tmp/sg6.Cu4DPrxD/INDEX.md。历史 25/25 不代表本次替代验收通过。
+
 > 2026-10-15执行入口：[v1交付收口Playbook](spec/v1-delivery-closure-playbook.md)。DC工作包是H/O/L既有任务的交付拆分，不新增或覆盖本表任务ID；自动化通过与实机验收分别登记。
 
 > [MynetGNB 首版与双线维护规划](spec/mynetgnb-release-plan.md) · 当前仅维护 1.7.0-beta，合入作者正式版并验收后转为 1.7.0，再开 1.7.1-beta。受管版须带 Probe，独立开源 MynetGNB 排除 Probe。
