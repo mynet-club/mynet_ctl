@@ -1,3 +1,5 @@
+> 2026-12-31 · [九项夜测及证据](spec/performance-20261231.md) · [性能优化 TODO](spec/performance-todo.md) 跟踪空载 CPU、后台轮询、内存增长、持续吞吐和低配设备验收。
+
 > 2026-12-30 · [VM110 新版空白配置补验](spec/smart-gateway-replacement.md) 本地 API 从 revision=0 新建组及单机例外，首次启用、服务重启、撤销、超时恢复和空闲 210 秒首问通过。源码复核一致，基线已恢复。原始记录 /tmp/sgint.IrPUpdEa/blank/run.6me4avfb。
 
 > 2026-12-30 · [智能网关新版验收 §10](spec/smart-gateway-replacement.md) 只验新版手动重新设置，无自动升级，不再要求旧配置迁移或降级。修复负例探针误移除候选、切换时 DNS 中断及重启后设备晚到的首问问题。Linux 和 VM110 连续查询共 3560 次通过，VM110、113 硬重置后首轮双端三协议通过，环境已恢复。SG6、SG7 仍部分验收，实装第三方 DNS、物理掉电、低配多日及五端联测待补。证据 /tmp/sgint.IrPUpdEa/INDEX.md。
