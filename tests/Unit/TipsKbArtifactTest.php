@@ -15,7 +15,7 @@ class TipsKbArtifactTest extends TestCase
         'tc-overview', 'tc-collect-site', 'tc-step-a-config', 'tc-step-b-keys',
         'tc-step-c-adjacency', 'tc-step-d-routing', 'tc-step-e-firewall', 'tc-peering-zip',
         'tc-count-diagnosis', 'tc-platform-quickref', 'tc-decision-tree',
-        'nc-check-model', 'nc-q1-large-packet', 'nc-q2-stop-failed', 'nc-q3-old-pubkey',
+        'nc-check-model', 'nc-lan-direct', 'nc-q1-large-packet', 'nc-q2-stop-failed', 'nc-q3-old-pubkey',
         'nc-q4-restore-backup', 'nc-q5-peering-items', 'nc-q6-commands', 'nc-product-rules',
         'help-what-is-mynet', 'help-basic-concepts', 'help-registration', 'help-login',
         'help-create-ip-pool', 'help-general-faq',
