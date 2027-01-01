@@ -410,7 +410,7 @@ LAN 入口 → 识别来源与已生效策略版本 → 权限、管理与内网
 ~~~sh
 set -eu
 D="$(mktemp -d)"
-(cd mynet_gnb && make -C tests OUT="$D" "$D/test_sg02" "$D/test_proxy_multi_exit")
+(cd mynet_gnb_main && make -C tests OUT="$D" "$D/test_sg02" "$D/test_proxy_multi_exit")
 "$D/test_proxy_multi_exit"
 (cd mynet_agent && MYNET_SG02_TEST_BIN="$D/test_sg02" go test -race -count=1 -v ./shared/domain -run '^TestGatewayPins(Pair|Boundaries)$')
 (cd mynet_agent && go test -race -count=1 -v ./mynet -run '^TestGatewayDNS(ViewUDP|ViewStale|ForwarderPriorityAndNFTSink)$')
