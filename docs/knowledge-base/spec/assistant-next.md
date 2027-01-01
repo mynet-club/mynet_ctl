@@ -1,5 +1,7 @@
 # MCP、BYO 与官方助手下一阶段计划
 
+> [同账号设备远程调试与升级](byo-remote-mcp.md) 已有独立开发分支，双机实装验收待完成。
+
 > **2026-12-21 增量验收**　[独立复核与待验项](assistant-completion-report.md) · AS05、AS12、AS15 已修复部分接口差异，仍需桌面真机和云端联调。
 
 2026-12-20 · [完工验收报告](assistant-completion-report.md) · [原任务及验收表](assistant-v2-plan.md) · [动作清单](assistant-v2-actions.md) · [第五轮记录](fifth-round-review.md)
