@@ -11,6 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="/portal-1218.css">
 </head>
+@php $tenantQuery = \App\Services\Release\TenantDownload::suffix(); @endphp
 <body class="min-h-full bg-gray-50 text-gray-900 flex flex-col">
 
     {{-- 顶部导航 --}}
@@ -18,14 +19,14 @@
         <div class="max-w-6xl mx-auto px-4 sm:px-6">
             <div class="flex items-center justify-between h-16">
                 <div class="flex items-center gap-8">
-                    <a href="/" class="flex items-center gap-2 font-bold text-lg text-gray-900 hover:opacity-85 transition-opacity">
+                    <a href="/{{ $tenantQuery }}" class="flex items-center gap-2 font-bold text-lg text-gray-900 hover:opacity-85 transition-opacity">
                         <img src="/images/icon.png" alt="MyNet" class="h-8 w-8 rounded-xl">
                         <span>MyNet <span class="text-indigo-600 font-mono text-sm font-normal">CTL</span></span>
                     </a>
                     <nav class="hidden md:flex items-center gap-6 text-sm font-medium">
-                        <a href="/" class="nav-link {{ request()->is('/') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">首页</a>
-                        <a href="/downloads" class="nav-link {{ request()->is('downloads*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">下载</a>
-                        <a href="/openwrt" class="nav-link {{ request()->is('openwrt*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">OpenWrt</a>
+                        <a href="/{{ $tenantQuery }}" class="nav-link {{ request()->is('/') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">首页</a>
+                        <a href="/downloads{{ $tenantQuery }}" class="nav-link {{ request()->is('downloads*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">下载</a>
+                        <a href="/openwrt{{ $tenantQuery }}" class="nav-link {{ request()->is('openwrt*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">OpenWrt</a>
                         <a href="/tools" class="nav-link {{ request()->is('tools*') ? 'text-indigo-600' : 'text-gray-600 hover:text-gray-900' }} transition-colors">工具</a>
                         <a class="nav-link text-gray-600 hover:text-indigo-600" href="/#opengnb">OpenGNB</a>
                         <div class="relative group">
@@ -53,9 +54,9 @@
             </div>
             {{-- 移动端导航 --}}
             <div id="mobile-menu" class="hidden md:hidden border-t border-gray-100 py-3 space-y-1">
-                <a href="/" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">首页</a>
-                <a href="/downloads" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">下载</a>
-                <a href="/openwrt" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">OpenWrt</a>
+                <a href="/{{ $tenantQuery }}" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">首页</a>
+                <a href="/downloads{{ $tenantQuery }}" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">下载</a>
+                <a href="/openwrt{{ $tenantQuery }}" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">OpenWrt</a>
                 <a href="/tools" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">工具</a>
                 <a href="/setup" class="block px-2 py-2 text-sm font-medium text-gray-700 hover:text-indigo-600">配置部署</a>
                 <a href="/#opengnb" class="block px-2 py-2 text-sm font-medium">OpenGNB</a>
@@ -66,6 +67,9 @@
 
     {{-- 主内容 --}}
     <main class="flex-1">
+        @if($tenantQuery && request()->is('/', 'downloads', 'openwrt'))
+            <p class="text-center py-2">下载文件名将包含租户域名 <strong>{{ \App\Services\Release\TenantDownload::domain() }}</strong></p>
+        @endif
         @yield('content')
     </main>
 

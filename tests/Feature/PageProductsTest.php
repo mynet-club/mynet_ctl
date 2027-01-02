@@ -31,6 +31,32 @@ class PageProductsTest extends TestCase
         $this->seedTestReleases();
     }
 
+    public function test_tenant_is_carried_between_download_pages(): void
+    {
+        $this->get('/?tenant=MyNet.Xiawo.ai')->assertOk()
+            ->assertSee('/downloads?tenant=mynet.xiawo.ai', false)
+            ->assertSee('const tenant = "mynet.xiawo.ai"', false);
+        $this->get('/downloads?tenant=mynet.xiawo.ai')->assertOk()
+            ->assertSee('.tgz?tenant=mynet.xiawo.ai', false);
+        $this->get('/openwrt?tenant=mynet.xiawo.ai')->assertOk()
+            ->assertSee('${d.url}?tenant=mynet.xiawo.ai', false);
+    }
+
+    public function test_tenant_changes_only_the_attachment_name(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \App\Services\Manifest\BundleInstallerStore::publish('mynet', 'client.exe', 'bytes', 'signature');
+        $url = '/d/v2/mynet/installers/client.exe';
+        $response = $this->get($url.'?tenant=mynet.xiawo.ai')->assertOk()
+            ->assertDownload('client@mynet.xiawo.ai.exe');
+        $this->assertSame('bytes', file_get_contents($response->getFile()->getPathname()));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $this->get($url.'.sig?tenant=mynet.xiawo.ai')->assertDownload('client.exe.sig');
+        foreach (['', '?tenant[]=bad', '?tenant=127.0.0.1', '?tenant=a.test%0D%0A', '?tenant=../bad'] as $query) {
+            $this->get($url.$query)->assertDownload('client.exe');
+        }
+    }
+
     public function test_downloads_page_tabs_match_domain_ssot(): void
     {
         $response = $this->get('/downloads');

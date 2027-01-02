@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Services\Manifest\BundleInstallerStore;
 use App\Services\Manifest\PackageIndexService;
+use App\Services\Release\TenantDownload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -51,6 +52,6 @@ class BundleInstallerController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
 
-        return response()->download($disk->path($path), $file);
+        return TenantDownload::send($disk->path($path), $file);
     }
 }

@@ -4,6 +4,8 @@
 @section('description', '查询你的 OpenWrt 路由器支持的架构，推荐安装包下载链接')
 
 @section('content')
+@php $tenantQuery = \App\Services\Release\TenantDownload::suffix(); @endphp
+
 
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-10">
     <h1 class="text-3xl font-bold text-gray-900 mb-2">OpenWrt 设备检测</h1>
@@ -263,11 +265,11 @@ function showResult(data) {
                     <span class="font-medium text-sm text-gray-900">${d.product_label || d.product}</span>
                     <span class="text-xs text-gray-400 ml-2">${d.version}</span>
                 </div>
-                <a href="${d.url}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors">下载</a>
+                <a href="${d.url}{{ $tenantQuery }}" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors">下载</a>
             </div>
         `).join('');
     } else {
-        dlContainer.innerHTML = '<p class="text-sm text-gray-400">暂无推荐下载，请前往 <a href="/downloads" class="text-indigo-600">下载页</a> 手动选择</p>';
+        dlContainer.innerHTML = '<p class="text-sm text-gray-400">暂无推荐下载，请前往 <a href="/downloads{{ $tenantQuery }}" class="text-indigo-600">下载页</a> 手动选择</p>';
     }
 
     document.getElementById('detect-result').scrollIntoView({ behavior: 'smooth', block: 'start' });

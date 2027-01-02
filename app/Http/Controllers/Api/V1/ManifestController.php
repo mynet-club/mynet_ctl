@@ -7,6 +7,7 @@ use App\Models\Release;
 use App\Services\Manifest\ManifestService;
 use App\Services\Manifest\PackageIndexService;
 use App\Services\Release\ReleaseService;
+use App\Services\Release\TenantDownload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -152,6 +153,6 @@ class ManifestController extends Controller
             $request->userAgent() ?? ''
         );
 
-        return response()->download($absolutePath, $filename);
+        return TenantDownload::send($absolutePath, $filename);
     }
 }

@@ -2,6 +2,8 @@
 @section('title', '下载 MyNet')
 @section('description', '按系统和架构下载 MyNet Desktop、Lite 或 CLI，查看签名和 SHA-256，了解 OpenGNB 组网引擎。')
 @section('content')
+@php $tenantQuery = \App\Services\Release\TenantDownload::suffix(); @endphp
+
 <div class="release">
   <section class="shelf">
     <div class="frame">
@@ -10,19 +12,19 @@
           <h1>下载 MyNet</h1>
           <p>选择设备系统和使用方式，获取对应的安装包。</p>
         </div>
-        <a href="/downloads">历史版本与独立组件 ↗</a>
+        <a href="/downloads{{ $tenantQuery }}">历史版本与独立组件 ↗</a>
       </div>
       @if($mobile)
         <p>MyNet 移动应用
           @foreach($mobile as $os => $app)
-            <a href="/downloads?product=mynet#{{ $os }}">{{ $os === 'ios' ? 'iOS' : 'Android' }} {{ $app['version'] }}</a>
+            <a href="/downloads{{ $tenantQuery ? $tenantQuery.'&' : '?' }}product=mynet#{{ $os }}">{{ $os === 'ios' ? 'iOS' : 'Android' }} {{ $app['version'] }}</a>
           @endforeach
         </p>
       @endif
       @if($latestReleases)
         <p>Linux amd64 稳定版
           @foreach($latestReleases as $key => $item)
-            <a href="/downloads?product={{ $key }}">{{ $products[$key]['name'] }} {{ $item->version }}</a>
+            <a href="/downloads{{ $tenantQuery ? $tenantQuery.'&' : '?' }}product={{ $key }}">{{ $products[$key]['name'] }} {{ $item->version }}</a>
           @endforeach
         </p>
       @endif
@@ -37,7 +39,7 @@
           <h2>客户端版本</h2>
           <div id="editions"></div>
           <div id="target-picker" hidden><label for="target">架构与固件</label> <select id="target"></select></div>
-          <a id="router-help" href="/openwrt" hidden>查询路由器兼容性 →</a>
+          <a id="router-help" href="/openwrt{{ $tenantQuery }}" hidden>查询路由器兼容性 →</a>
         </div>
         <div class="result" aria-live="polite">
           <div class="kicker"><span></span> BETA　/　测试通道</div>
@@ -49,14 +51,14 @@
             <p id="notice"></p>
             <a id="manifest">发行清单 ↗</a>
           </div>
-          <noscript><a href="/downloads">前往版本下载页</a></noscript>
+          <noscript><a href="/downloads{{ $tenantQuery }}">前往版本下载页</a></noscript>
         </div>
       </div>
     </div>
   </section>
   <div class="frame">
     <section class="utility" aria-label="安装帮助">
-      <a href="/openwrt"><b>OpenWrt 兼容查询 ↗</b><p>核对固件版本与处理器架构</p></a>
+      <a href="/openwrt{{ $tenantQuery }}"><b>OpenWrt 兼容查询 ↗</b><p>核对固件版本与处理器架构</p></a>
       <a href="/setup"><b>配置部署 ↗</b><p>登录并获取节点配置文件</p></a>
       <a href="/tools"><b>脚本与插件 ↗</b><p>查找可用的辅助工具</p></a>
     </section>
@@ -72,7 +74,7 @@
         <strong>gnbdev / opengnb</strong><p>上游项目 · GNU GPL v3</p>
         <a href="https://github.com/gnbdev/opengnb">查看源代码 ↗</a>
         <a href="https://github.com/gnbdev/opengnb/releases">上游发行版 ↗</a>
-        <a href="/downloads?product=gnb">MyNet 的 GNB 构建 →</a>
+        <a href="/downloads{{ $tenantQuery ? $tenantQuery.'&' : '?' }}product=gnb">MyNet 的 GNB 构建 →</a>
       </div>
     </section>
   </div>
@@ -113,7 +115,11 @@
  function file(item) {
    const card=node('div','')
    const link=node('a','↓　下载 '+item.kind.toUpperCase()+'　·　'+(item.size/1048576).toFixed(1)+' MB')
-   link.href=url(item.url);link.download=item.file;link.className='download'
+   const download = new URL(url(item.url))
+   const tenant = @json(\App\Services\Release\TenantDownload::domain())
+   if (tenant) download.searchParams.set('tenant', tenant)
+   else link.download=item.file
+   link.href=download.href;link.className='download'
    const details=node('details','')
    const signature=node('a','下载 Ed25519 签名 ↗')
    signature.href=url(item.signature_ref)

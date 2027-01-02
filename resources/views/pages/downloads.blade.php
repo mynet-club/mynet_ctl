@@ -4,10 +4,12 @@
 @section('description', '下载 MyNet 客户端、GNB 和 UTC 各平台二进制文件')
 
 @section('content')
+@php $tenantQuery = \App\Services\Release\TenantDownload::suffix(); @endphp
+
 
 <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
     <h1 class="text-3xl font-bold text-gray-900 mb-2">版本下载</h1>
-    <p class="text-gray-500 mb-8">按产品查找历史版本和独立组件。<a href="/" class="text-indigo-600">下载最新 Beta 安装包 →</a></p>
+    <p class="text-gray-500 mb-8">按产品查找历史版本和独立组件。<a href="/{{ $tenantQuery }}" class="text-indigo-600">下载最新 Beta 安装包 →</a></p>
 
     {{-- 产品 tab --}}
     <div class="flex gap-2 mb-8 border-b border-gray-200" id="product-tabs">
@@ -86,7 +88,7 @@
                                 @if(!empty($file['history_only']))
                                 <a href="{{ $file['source_url'] }}" class="text-xs text-indigo-600">原发布记录</a>
                                 @else
-                                <a href="/d/{{ $file['display_product'] ?? $file['product'] }}/{{ $file['filename'] }}"
+                                <a href="/d/{{ $file['display_product'] ?? $file['product'] }}/{{ $file['filename'] }}{{ $tenantQuery }}"
                                    class="text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">下载</a>
                                 @endif
                                 @if($file['sha256'] ?? null)
@@ -128,7 +130,7 @@ document.querySelectorAll('.product-tab').forEach(btn => {
             p.classList.toggle('hidden', p.dataset.product !== product);
         });
 
-        history.replaceState(null, '', '?product=' + product);
+        history.replaceState(null, '', '?product=' + product + @json(\App\Services\Release\TenantDownload::suffix('&')));
     });
 });
 

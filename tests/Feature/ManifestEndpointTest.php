@@ -198,6 +198,9 @@ class ManifestEndpointTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('releases/gnb_linux_amd64_v1.6.0.tgz', 'TARBALL-BYTES');
 
+        $this->get('/d/gnb/gnb_linux_amd64_v1.6.0.tgz?tenant=mynet.xiawo.ai')
+            ->assertDownload('gnb_linux_amd64_v1.6.0@mynet.xiawo.ai.tgz');
+
         $response = $this->get('/d/gnb/gnb_linux_amd64_v1.6.0.tgz');
 
         $response->assertOk();
