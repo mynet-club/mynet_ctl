@@ -187,7 +187,8 @@ class ReleaseManifestController extends Controller
      */
     public function bundleCatalog(): JsonResponse
     {
-        return response()->json($this->service->getBundleCatalog());
+        return response()->json($this->service->getBundleCatalog())
+            ->header('Access-Control-Allow-Origin', 'https://www.mynet.club');
     }
 
     /**
@@ -209,7 +210,8 @@ class ReleaseManifestController extends Controller
             return response()->json(['message' => "No bundle manifest found for edition: {$edition}"], 404);
         }
 
-        return $this->rawBundleResponse($record);
+        return $this->rawBundleResponse($record)
+            ->header('Access-Control-Allow-Origin', 'https://www.mynet.club');
     }
 
     /**

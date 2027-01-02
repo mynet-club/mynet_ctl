@@ -1,3 +1,5 @@
+> 2027-01-02 · **MyNet Proxy 自助配对正式发布与全链路生产验收通过（`mynet_api` `v0.1.0-rc.18` / `e5d396b`，`mynet_proxy` `dev/nginx-http01` / `828743a`）**：已在构建机 `.20` 全量测试通过并部署上线；`mynet.xiawo.ai` 已完成真实公网 DNS TXT 校验、真实浏览器 `ego-browser` OAuth PKCE 自动配对（实例 `5294223057976579`，mTLS 证书有效期至 `2027-04-02`）、HTTPS/WSS/Console 三项真实签名预检、`preserve_legacy=true` 并行激活、租户首页 `/`、租户域 `/console/dashboard` 登录与业务数据读取、双域 `zone-context` 一致性、Proxy 重启自动恢复与 mTLS 心跳验收；临时验收管理员已停用；旧入口 `gwmn.dsplat.com`、`mynet-gateway.service`、`SecureIndexRoster` 与 `user_sessions`（329/63）全程零影响。
+
 > 2026-12-31 · [九项夜测及证据](spec/performance-20261231.md) · [性能优化 TODO](spec/performance-todo.md) 跟踪空载 CPU、后台轮询、内存增长、持续吞吐和低配设备验收。
 
 > 2026-12-30 · [VM110 新版空白配置补验](spec/smart-gateway-replacement.md) 本地 API 从 revision=0 新建组及单机例外，首次启用、服务重启、撤销、超时恢复和空闲 210 秒首问通过。源码复核一致，基线已恢复。原始记录 /tmp/sgint.IrPUpdEa/blank/run.6me4avfb。

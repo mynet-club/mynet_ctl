@@ -639,6 +639,7 @@ class ReleaseManifestContractTest extends TestCase
 
         // 5. 逐档查询并做原始字节域隔离验签（短路径 + /d/v2 路径 + sequence + release_version）
         $cliResp = $this->get('/d/mynet-cli/bundle-manifest.json?channel=stable&os=linux&arch=amd64&libc=glibc')
+            ->assertHeader('Access-Control-Allow-Origin', 'https://www.mynet.club')
             ->assertOk()
             ->assertHeader('X-Bundle-Schema', '2')
             ->assertHeader('X-Bundle-Edition', 'mynet-cli')
@@ -663,6 +664,7 @@ class ReleaseManifestContractTest extends TestCase
 
         // 目录端点 /d/v2/bundles.json 覆盖三档 edition
         $this->getJson('/d/v2/bundles.json')
+            ->assertHeader('Access-Control-Allow-Origin', 'https://www.mynet.club')
             ->assertOk()
             ->assertJsonPath('schema', 2)
             ->assertJsonCount(1, 'editions.mynet.channels.stable')
